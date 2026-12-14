@@ -355,12 +355,13 @@ async function initMap(){
  for(const [c,f] of pending.splice(0))f(c);
  getJSON('map/detail.json',false).then(d=>{for(const k of ['roads','urban','admin1'])map.getSource(k).setData(topojson.feature(d,d.objects[k]))}).catch(()=>{});
  tryOnline();onboarding()}
-async function tryOnline(){try{await fetch('https://a.basemaps.cartocdn.com/rastertiles/voyager/1/0/0.png',{mode:'no-cors'});online=true}catch(e){online=false}
- if(!online)return;map.addSource('osm',{type:'raster',tiles:['a','b','c','d'].map(s=>`https://${s}.basemaps.cartocdn.com/${isDark()?'dark_all':'rastertiles/voyager'}/{z}/{x}/{y}@2x.png`),tileSize:256,attribution:'© OpenStreetMap · © CARTO',maxzoom:19});
- map.addLayer({id:'osm',type:'raster',source:'osm',minzoom:5,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],5,0,7,1]}},'hexf');
+const OSMP=()=>isDark()?{'raster-brightness-min':.92,'raster-brightness-max':.08,'raster-hue-rotate':180,'raster-saturation':-.35,'raster-contrast':.08}:{'raster-brightness-min':0,'raster-brightness-max':1,'raster-hue-rotate':0,'raster-saturation':-.1,'raster-contrast':0};
+async function tryOnline(){try{await fetch('https://tile.openstreetmap.org/0/0/0.png',{mode:'no-cors'});online=true}catch(e){online=false}
+ if(!online)return;map.addSource('osm',{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap',maxzoom:19});
+ map.addLayer({id:'osm',type:'raster',source:'osm',minzoom:5,paint:{...OSMP(),'raster-opacity':['interpolate',['linear'],['zoom'],5,0,7,1]}},'hexf');
  for(const id of ['lbl-city2','lbl-city4','lbl-city6','lbl-city8','lbl-city99','lbl-geo'])map.setLayerZoomRange(id,map.getLayer(id).minzoom,7)}
 function applyTheme(){if(!mapReady)return;const T=TH();map.setPaintProperty('bg','background-color',T.sea);
- if(online&&map.getSource('osm'))try{map.getSource('osm').setTiles(['a','b','c','d'].map(x=>`https://${x}.basemaps.cartocdn.com/${isDark()?'dark_all':'rastertiles/voyager'}/{z}/{x}/{y}@2x.png`))}catch(e){}
+ if(online&&map.getLayer('osm'))for(const [k,v] of Object.entries(OSMP()))map.setPaintProperty('osm',k,v);
  const set=(id,p,v)=>{if(map.getLayer(id))map.setPaintProperty(id,p,v)};
  set('land','fill-color',T.land);set('urban','fill-color',T.urban);set('lakes','fill-color',T.sea);set('rivers','line-color',T.river);set('rivers2','line-color',T.river);set('admin1','line-color',T.admin);set('borders','line-color',T.border);
  for(const t of [1,2,3]){set('road'+t,'line-color',t===1?T.road2:T.road);set('road'+t+'c','line-color',T.casing)}
