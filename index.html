@@ -261,10 +261,10 @@ const TH=()=>isDark()?{sea:'#0e1622',land:'#1d2129',urban:'#272c36',border:'#5a6
 const HASGL=(()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
 const dataP=Promise.all([getJSON('map/base.json',true),getJSON('places.json',true),getJSON('countries_info.json',true)]);
 const STUB={on(){},addControl(){},jumpTo(){},easeTo(){},flyTo(){},fitBounds(){},getZoom:()=>14,getContainer:()=>document.body,project:()=>({x:0,y:0}),getLayer:()=>null,getSource:()=>null,getStyle:()=>({layers:[]}),touchZoomRotate:{disableRotation(){}},getCanvas:()=>({style:{}})};
-maplibregl.addProtocol('yg',async p=>{const m=p.url.match(/^yg:\/\/([^/]+)\/(\d+-\d+)/);try{const r=await fetch(BASE+'fonts/'+m[1]+'/'+m[2]+'.json');if(!r.ok)throw 0;const b=atob(await r.json()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return {data:u.buffer}}catch(e){return {data:new ArrayBuffer(0)}}});
+maplibregl.addProtocol('yg',async p=>{const m=p.url.match(/^yg:\/\/([^/]+)\/(\d+-\d+)/);if(m&&!/^NotoSans(Regular|Medium|Italic)$/.test(m[1])){try{const r=await fetch(OFM+'fonts/'+m[1]+'/'+m[2]+'.pbf');return {data:await r.arrayBuffer()}}catch(e){return {data:new ArrayBuffer(0)}}}try{const r=await fetch(BASE+'fonts/'+m[1]+'/'+m[2]+'.json');if(!r.ok)throw 0;const b=atob(await r.json()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return {data:u.buffer}}catch(e){return {data:new ArrayBuffer(0)}}});
 const map=!HASGL?STUB:new maplibregl.Map({container:'map',style:{version:8,glyphs:'yg://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':TH().sea}}]},center:[S.pos[1],S.pos[0]],zoom:14.5,maxZoom:18.5,minZoom:1,renderWorldCopies:false,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
 map.touchZoomRotate.disableRotation();
-HASGL&&map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Natural Earth · UNESCO'}),'bottom-right');
+HASGL&&map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Natural Earth · UNESCO · Wikidata'}),'bottom-right');
 let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);
 const meEl=document.createElement('div');meEl.className='me';
 const me=HASGL?new maplibregl.Marker({element:meEl}).setLngLat([S.pos[1],S.pos[0]]).addTo(map):{setLngLat(){return this}};
@@ -317,16 +317,30 @@ async function initMap(){
  for(const c of pending.splice(0))checkCountry(c);
  getJSON('map/detail.json',false).then(d=>{for(const k of ['roads','urban','admin1'])map.getSource(k).setData(topojson.feature(d,d.objects[k]))}).catch(()=>{});
  tryOnline();onboarding()}
-function done(){$('#load').classList.add('done');setTimeout(()=>$('#load').remove(),700)}
-const OSMP=()=>isDark()?{'raster-brightness-min':.92,'raster-brightness-max':.08,'raster-hue-rotate':180,'raster-saturation':-.35,'raster-contrast':.08}:{'raster-brightness-min':0,'raster-brightness-max':1,'raster-hue-rotate':0,'raster-saturation':-.15,'raster-contrast':0};
-async function tryOnline(){try{await fetch('https://tile.openstreetmap.org/0/0/0.png',{mode:'no-cors'});online=true}catch(e){online=false}
- if(!online)return;map.addSource('osm',{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap',maxzoom:19});
- map.addLayer({id:'osm',type:'raster',source:'osm',minzoom:5,paint:{...OSMP(),'raster-opacity':['interpolate',['linear'],['zoom'],5,0,7,1]}},'hexf');
- for(const id of ['lbl-city2','lbl-city4','lbl-city6','lbl-city8','lbl-city99'])map.setLayerZoomRange(id,map.getLayer(id).minzoom,7)}
-function setPaintColor(){if(!mapReady)return;map.setPaintProperty('hexf','fill-color',S.color);map.setPaintProperty('terr','line-color',S.color);map.setPaintProperty('dots','circle-color',S.color)}
+function done(){setTimeout(()=>document.querySelectorAll('.maplibregl-ctrl-attrib').forEach(e=>e.classList.remove('maplibregl-compact-show')),1500);$('#load').classList.add('done');setTimeout(()=>$('#load').remove(),700)}
+/* Mapa de calles limpio (OpenFreeMap): solo calles, agua, parques, edificios y nombres; sin tiendas ni iconos.
+   Dentro de Claude no se puede cargar y se queda el mapa propio. */
+const OFM='https://tiles.openfreemap.org/';
+const ofmStyle=()=>OFM+'styles/'+(isDark()?'dark':'positron');
+const NOISE=/poi|housenumber|aeroway|aerialway|shield|airport|railway|transit|ferry|oneway/i;
+let ofmIds=[],ofmKey='';
+async function tryOnline(){if(/claude/i.test(location.hostname))return;
+ let st;try{const r=await fetch(ofmStyle());if(!r.ok&&isDark())st=await (await fetch(OFM+'styles/positron')).json();else st=await r.json()}catch(e){return}
+ if(!st||!st.layers)return;online=true;loadOfm(st)}
+function loadOfm(st){
+ for(const id of ofmIds)if(map.getLayer(id))map.removeLayer(id);ofmIds=[];
+ for(const [k,v] of Object.entries(st.sources||{})){const id='ofm-'+k;if(!map.getSource(id))map.addSource(id,v)}
+ for(const l of st.layers){
+  if(NOISE.test(l.id))continue;
+  const L=JSON.parse(JSON.stringify(l));
+  if(L.layout&&L.layout['icon-image']){if(!/^(label|place)_/.test(l.id))continue;for(const k of Object.keys(L.layout))if(k.startsWith('icon-'))delete L.layout[k];if(L.layout['text-anchor']&&Array.isArray(L.layout['text-anchor']))delete L.layout['text-anchor'];if(L.layout['text-offset'])delete L.layout['text-offset']}L.id='ofm-'+l.id;if(L.source)L.source='ofm-'+L.source;
+  if(L.layout&&L.layout['text-field'])L.layout['text-field']=['coalesce',['get','name:es'],['get','name:latin'],['get','name']];
+  try{map.addLayer(L,'hexf');ofmIds.push(L.id)}catch(e){}}
+ for(const l of map.getStyle().layers)if(!l.id.startsWith('ofm-')&&!['hexf','hexl','terr','dots','chest','mons'].includes(l.id)&&l.id!=='bg')map.setLayoutProperty(l.id,'visibility','none')}
+async function refreshOnline(){if(!online)return;const k=ofmStyle();if(k===ofmKey)return;ofmKey=k;try{loadOfm(await (await fetch(k)).json())}catch(e){}}
 function applyTheme(){if(!mapReady)return;const T=TH();map.setPaintProperty('bg','background-color',T.sea);
  const set=(id,p,v)=>{if(map.getLayer(id))map.setPaintProperty(id,p,v)};
- if(online&&map.getLayer('osm'))for(const [k,v] of Object.entries(OSMP()))set('osm',k,v);
+ if(online){refreshOnline();return}
  set('land','fill-color',T.land);set('urban','fill-color',T.urban);set('lakes','fill-color',T.sea);set('rivers','line-color',T.river);set('rivers2','line-color',T.river);set('admin1','line-color',T.admin);set('borders','line-color',T.border);
  for(const t of [1,2,3]){set('road'+t,'line-color',t===1?T.road2:T.road);set('road'+t+'c','line-color',T.casing)}
  for(const id of ['mons','lbl-city2','lbl-city4','lbl-city6','lbl-city8','lbl-city99','lbl-country']){set(id,'text-color',id==='lbl-country'?(isDark()?'#eef0f4':'#1f2230'):T.label);set(id,'text-halo-color',T.halo)}
