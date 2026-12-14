@@ -342,7 +342,7 @@ async function applyMapMode(){if(!online||!mapReady)return;const sat=S.ms!=='str
   if(L.layout&&L.layout['text-field'])L.layout['text-field']=['coalesce',['get','name:es'],['get','name:latin'],['get','name']];
   if(sat){L.paint=L.paint||{};
    if(L.type==='symbol'){L.paint['text-color']='#ffffff';L.paint['text-halo-color']='rgba(0,0,0,.75)';L.paint['text-halo-width']=1.4;delete L.paint['text-halo-blur']}
-   if(L.type==='line'){L.paint['line-color']=/boundary/.test(l.id)?'rgba(255,255,255,.75)':/motorway/.test(l.id)?'rgba(255,214,120,.55)':'rgba(255,255,255,.35)';delete L.paint['line-opacity']}}
+   if(L.type==='line'){L.paint['line-color']=/boundary/.test(l.id)?'rgba(255,255,255,.75)':/motorway/.test(l.id)?'rgba(255,214,120,.45)':'rgba(255,255,255,.18)';L.paint['line-opacity']=/boundary/.test(l.id)?1:['interpolate',['linear'],['zoom'],10,.5,14,1]}}
   try{map.addLayer(L,'hexf');ofmIds.push(L.id)}catch(e){}}
  for(const l of map.getStyle().layers)if(!l.id.startsWith('ofm-')&&!OWN.includes(l.id)&&l.id!=='sat')map.setLayoutProperty(l.id,'visibility','none');
  const T=TH();map.setPaintProperty('mons','text-color',sat?'#fff':T.label);map.setPaintProperty('mons','text-halo-color',sat?'rgba(0,0,0,.75)':T.halo);
