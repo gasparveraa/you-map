@@ -106,7 +106,9 @@ nav button.on[data-n]::after{display:none}
 .pills button.on{background:var(--ink);color:var(--card)}
 .stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:22px 10px}
 .stamp{display:grid;justify-items:center;text-align:center;gap:7px;align-content:start}
-.stamp .hx{width:72px;height:82px;display:grid;place-items:center}
+.stamp .hx{width:72px;height:82px;display:grid;place-items:center;position:relative}
+.hx img.pi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stamp.lock .hx img.pi{filter:grayscale(1);opacity:.45}
 .stamp .hx svg{width:32px;height:32px;fill:#fff}
 .stamp.lock .hx{background:var(--soft)!important}
 .stamp.lock .hx svg{fill:var(--mute);opacity:.5}
@@ -172,6 +174,17 @@ textarea{width:100%;min-height:80px;background:var(--soft);border:0;border-radiu
 .mbox p{color:var(--mute);margin:0 0 20px}
 .mbox .acts{flex-direction:column}
 .mhex{width:92px;height:104px;margin:0 auto;display:grid;place-items:center}
+.phw{position:relative;margin:-28px -22px 18px;border-radius:30px 30px 0 0;overflow:hidden;background:var(--soft);aspect-ratio:16/10}
+.phw img{width:100%;height:100%;object-fit:cover;display:block}
+.phw .badge{position:absolute;left:16px;bottom:-1px;width:54px;height:61px;display:grid;place-items:center;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+.phw .badge svg{width:26px;height:26px;fill:#fff}
+.phw.lock img{filter:grayscale(.85)}
+.cred{position:absolute;right:10px;bottom:8px;font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);text-decoration:none}
+.phw.noimg{display:none}
+.phw.noimg+.mhex{display:grid}
+.phw:not(.noimg)+.mhex{display:none}
+.desc{color:var(--ink)!important;font-size:15px;margin-top:-4px!important}
+.more-link{display:inline-block;font-weight:700;color:var(--paint);margin:-8px 0 18px;text-decoration:none}
 .mhex svg{width:42px;height:42px;fill:#fff}
 .reward{display:inline-block;font:600 15px var(--hd);background:var(--sun);color:var(--sunink);border-radius:999px;padding:6px 16px;margin:-6px 0 20px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -197,15 +210,18 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 /* ---------- Catálogo ---------- */
 const RAR=[{n:'Común',c:'#8b95a7',xp:100},{n:'Raro',c:'#12a4c9',xp:250},{n:'Épico',c:'#8b4dff',xp:500},{n:'Legendario',c:'#f2b100',xp:1000}];
 const G={t:'M12 2l3.5 20h-7z M7 22h10',r:'M5 22V12a7 7 0 0114 0v10zM11 1h2v5h-2z',h:'M2 8l10-6 10 6zM4 10h3v9H4zM10.5 10h3v9h-3zM17 10h3v9h-3zM2 20h20v2H2z',s:'M12 1a3 3 0 110 6 3 3 0 010-6zM8.5 8h7l-1 9h-5zM6 18h12v4H6z',n:'M1 21L8.5 8l4.5 7 3-4 7 10z',p:'M1 12c5-6 17-6 22 0v3h-2v7h-3v-7H6v7H3v-7H1z',c:'M3 22V7h3v3h3V7h2v3h2V7h2v3h3V7h3v15h-7v-5a2 2 0 00-4 0v5z',m:'M7 22V7l5-6 5 6v15zM10 9h4v2h-4zM10 13h4v2h-4z',x:'M1 21l6-10 3 4 4-7 9 13zM15 3a2 2 0 110 4 2 2 0 010-4z',k:'M2 22V11l5-3v3l5-3v3l5-3v14zM18 22V4h4v18z'};
-const KINDN={w:'Maravilla',u:'Patrimonio de la Humanidad',c:'Capital'};
+const KINDN={w:'Maravilla',u:'Patrimonio de la Humanidad',c:'Capital',l:'Lugar emblemático'};
 const ICO={star:'M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z',lock:'M7 10V7a5 5 0 0110 0v3h2v12H5V10zm2 0h6V7a3 3 0 00-6 0z'};
 let P=[],PI={},CI={},MIDX={},CPOLY=[],FLAGS=null;
 
 /* ---------- Estado ---------- */
 const KEY='youmap-v1';
-const blank=()=>({v:3,name:'Explorador',color:'#2e5bff',hex:{},mons:{},ci:{},xp:0,km:0,days:{},streak:0,best:0,last:'',ach:{},claimed:{},chests:{},flights:0,pos:[40.4169,-3.7035],seen:0});
+const blank=()=>({v:4,name:'Explorador',color:'#2e5bff',hex:{},mons:{},ci:{},xp:0,km:0,days:{},streak:0,best:0,last:'',ach:{},claimed:{},chests:{},flights:0,pos:[40.4169,-3.7035],seen:0});
 const fix=o=>{const s=Object.assign(blank(),o&&typeof o==='object'?o:{});if(s.color==='#ff5a3c')s.color='#2e5bff';return s};
 let S;try{S=fix(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=blank()}
+const RES=10,CELLKM2=0.01505;
+function migrate(){if(S.hr===RES)return;const o={};for(const c in S.hex){try{if(h3.getResolution(c)===9){for(const ch of h3.cellToChildren(c,RES))o[ch]=Math.max(o[ch]||0,S.hex[c])}else o[c]=S.hex[c]}catch(e){}}S.hex=o;S.hr=RES;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+migrate();
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveLocal,800)};
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -226,11 +242,11 @@ const MQ=[];let mOpen=false;
 function modal(html,acts){MQ.push([html,acts]);if(!mOpen)nextModal()}
 function nextModal(){const q=MQ.shift();if(!q){$('#modal').classList.remove('open');mOpen=false;return}mOpen=true;const [html,acts=[['Seguir','btn',null]]]=q;$('#mbox').innerHTML=html+'<div class="acts">'+acts.map((a,i)=>`<button class="${a[1]}" data-m="${i}">${esc(a[0])}</button>`).join('')+'</div>';$('#modal').classList.add('open');$('#mbox').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const f=acts[+b.dataset.m][2];nextModal();f&&f()};const f=$('#mbox [data-m]');f&&f.focus()}
 $('#modal').onclick=e=>{if(e.target.id==='modal')nextModal()};
-const hexIcon=(bg,path)=>`<div class="hx" style="background:${bg}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg></div>`;
+const hexIcon=(bg,path,im)=>`<div class="hx" style="background:${bg}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${im?`<img class="pi" alt="" loading="lazy" src="${esc('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(im)+'?width=220')}" onerror="this.remove()">`:''}</div>`;
 const flagImg=(iso,cls)=>{const s=FLAGS&&FLAGS[iso];return s?`<img class="${cls}" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}">`:`<span class="${cls}"></span>`};
 
 /* ---------- Carga ---------- */
-const loadState={got:0,tot:4.6e6};
+const loadState={got:0,tot:6.6e6};
 function prog(){$('#loadB').style.width=Math.max(4,Math.min(1,loadState.got/loadState.tot)*100)+'%'}
 async function getJSON(path,track){const r=await fetch(BASE+path);if(!r.ok)throw new Error(path+' '+r.status);if(!track||!r.body)return r.json();
   const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;loadState.got+=value.length;prog()}
@@ -249,7 +265,7 @@ maplibregl.addProtocol('yg',async p=>{const m=p.url.match(/^yg:\/\/([^/]+)\/(\d+
 const map=!HASGL?STUB:new maplibregl.Map({container:'map',style:{version:8,glyphs:'yg://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':TH().sea}}]},center:[S.pos[1],S.pos[0]],zoom:14.5,maxZoom:18.5,minZoom:1,renderWorldCopies:false,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
 map.touchZoomRotate.disableRotation();
 HASGL&&map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Natural Earth · UNESCO'}),'bottom-right');
-let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],9);
+let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);
 const meEl=document.createElement('div');meEl.className='me';
 const me=HASGL?new maplibregl.Marker({element:meEl}).setLngLat([S.pos[1],S.pos[0]]).addTo(map):{setLngLat(){return this}};
 const EMPTY={type:'FeatureCollection',features:[]};
@@ -269,8 +285,10 @@ function layers(T){const hl={'text-color':T.label,'text-halo-color':T.halo,'text
   L.push({id:id+'c',type:'line',source:'roads',filter:['==',['get','t'],t],minzoom:mz+1,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':T.casing,'line-width':['interpolate',['exponential',1.5],['zoom'],mz,1,10,t===1?5:3.5,16,t===1?16:11]}});
   L.push({id,type:'line',source:'roads',filter:['==',['get','t'],t],minzoom:mz,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':t===1?T.road2:T.road,'line-width':['interpolate',['exponential',1.5],['zoom'],mz,.5,10,t===1?3.5:2,16,t===1?13:8]}})}
  L.push({id:'borders',type:'line',source:'borders',paint:{'line-color':T.border,'line-width':['interpolate',['linear'],['zoom'],1,.6,6,1.4,12,2.5]}});
- L.push({id:'hexf',type:'fill',source:'hex',paint:{'fill-color':['get','col'],'fill-opacity':['get','op']}});
- L.push({id:'hexl',type:'line',source:'hex',minzoom:12,paint:{'line-color':T.hexLine,'line-width':1.2,'line-opacity':.85}});
+ L.push({id:'dots',type:'circle',source:'dots',maxzoom:11.5,paint:{'circle-color':S.color,'circle-radius':['interpolate',['linear'],['zoom'],1,3,6,4.5,10,6],'circle-stroke-color':'#fff','circle-stroke-width':1.5,'circle-opacity':['interpolate',['linear'],['zoom'],9.5,1,11.5,0],'circle-stroke-opacity':['interpolate',['linear'],['zoom'],9.5,1,11.5,0]}});
+ L.push({id:'hexf',type:'fill',source:'hex',minzoom:8,paint:{'fill-color':S.color,'fill-opacity':['interpolate',['linear'],['get','n'],1,.38,6,.5,20,.62]}});
+ L.push({id:'hexl',type:'line',source:'hex',minzoom:14.5,paint:{'line-color':T.hexLine,'line-width':.8,'line-opacity':['interpolate',['linear'],['zoom'],14.5,0,15.5,.55]}});
+ L.push({id:'terr',type:'line',source:'terr',minzoom:8,layout:{'line-join':'round'},paint:{'line-color':S.color,'line-width':['interpolate',['linear'],['zoom'],8,1,14,2.5,18,4],'line-opacity':.95}});
  L.push({id:'chest',type:'symbol',source:'chest',minzoom:13,layout:{'icon-image':'chest','icon-size':.55,'icon-allow-overlap':true}});
  L.push({id:'mons',type:'symbol',source:'mons',layout:{'icon-image':['get','img'],'icon-size':['interpolate',['linear'],['zoom'],1,.32,6,.45,12,.62,16,.74],'symbol-sort-key':['get','so'],'icon-padding':1,'text-field':['step',['zoom'],'',13,['get','n']],'text-font':[BIG],'text-size':12,'text-offset':[0,1.9],'text-anchor':'top','text-optional':true,'text-max-width':9},paint:hl});
  L.push({id:'lbl-sea',type:'symbol',source:'marine',maxzoom:7,filter:['<=',['get','ml'],4],layout:{'text-field':['get','n'],'text-font':[ITA],'text-size':['interpolate',['linear'],['zoom'],1,10,6,14],'text-max-width':7},paint:{'text-color':T.water,'text-halo-color':T.sea,'text-halo-width':1}});
@@ -290,7 +308,8 @@ async function initMap(){
  const clabels={type:'FeatureCollection',features:countries.features.filter(f=>f.properties.lx!=null).map(f=>({type:'Feature',geometry:{type:'Point',coordinates:[f.properties.lx,f.properties.ly]},properties:{n:(CI[f.properties.iso]||{}).n||f.properties.n,ml:f.properties.ml||3}}))};
  const add=(id,data)=>map.addSource(id,{type:'geojson',data,tolerance:.45,buffer:64});
  add('land',L('land'));add('countries',countries);add('borders',L('borders'));add('lakes',L('lakes'));add('rivers',L('rivers'));add('cities',L('cities'));add('marine',L('marine'));add('clabels',clabels);
- for(const k of ['roads','urban','admin1','hex','chest','mons'])map.addSource(k,{type:'geojson',data:EMPTY});
+ for(const k of ['roads','urban','admin1','chest','mons'])map.addSource(k,{type:'geojson',data:EMPTY});
+ for(const k of ['hex','terr','dots'])map.addSource(k,{type:'geojson',data:EMPTY,tolerance:0,buffer:16});
  for(const cat in G)for(let r=0;r<4;r++)for(const u of [0,1])map.addImage(`m-${cat}-${r}-${u}`,hexImg(cat,r,u),{pixelRatio:2});
  map.addImage('chest',chestImg(),{pixelRatio:2});
  for(const l of layers(TH()))map.addLayer(l);
@@ -304,6 +323,7 @@ async function tryOnline(){try{await fetch('https://tile.openstreetmap.org/0/0/0
  if(!online)return;map.addSource('osm',{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap',maxzoom:19});
  map.addLayer({id:'osm',type:'raster',source:'osm',minzoom:5,paint:{...OSMP(),'raster-opacity':['interpolate',['linear'],['zoom'],5,0,7,1]}},'hexf');
  for(const id of ['lbl-city2','lbl-city4','lbl-city6','lbl-city8','lbl-city99'])map.setLayerZoomRange(id,map.getLayer(id).minzoom,7)}
+function setPaintColor(){if(!mapReady)return;map.setPaintProperty('hexf','fill-color',S.color);map.setPaintProperty('terr','line-color',S.color);map.setPaintProperty('dots','circle-color',S.color)}
 function applyTheme(){if(!mapReady)return;const T=TH();map.setPaintProperty('bg','background-color',T.sea);
  const set=(id,p,v)=>{if(map.getLayer(id))map.setPaintProperty(id,p,v)};
  if(online&&map.getLayer('osm'))for(const [k,v] of Object.entries(OSMP()))set('osm',k,v);
@@ -320,25 +340,32 @@ const cname=iso=>(CI[iso]||{}).n||'';
 function updVisited(){if(map.getLayer('visited'))map.setFilter('visited',['in',['get','iso'],['literal',Object.keys(S.ci)]])}
 
 /* ---------- Lugares en el mapa ---------- */
-const radius=p=>p.k==='w'?2:p.k==='c'?4:(p.cat==='n'||p.cat==='x')?6:3;
-function buildIndex(){MIDX={};for(const p of P){p.cell=h3.latLngToCell(p.y,p.x,9);for(const c of h3.gridDisk(p.cell,radius(p)))(MIDX[c]=MIDX[c]||[]).push(p)}}
+// distancia a la que se sella cada lugar, en metros
+const radius=p=>p.rad||(p.k==='c'?1200:(p.cat==='n'||p.cat==='x')?1500:p.k==='u'?500:350);
+function buildIndex(){MIDX={};for(const p of P){const b=h3.latLngToCell(p.y,p.x,5);(MIDX[b]=MIDX[b]||[]).push(p)}}
+function nearPlaces(lat,lng){const out=[];for(const b of h3.gridDisk(h3.latLngToCell(lat,lng,5),1))for(const p of MIDX[b]||[])out.push(p);return out}
 function renderMons(){const s=map.getSource('mons');if(!s)return;s.setData({type:'FeatureCollection',features:P.map(p=>({type:'Feature',geometry:{type:'Point',coordinates:[p.x,p.y]},properties:{id:p.id,n:p.n,img:`m-${p.cat}-${p.r}-${S.mons[p.id]?1:0}`,so:(3-p.r)*2+(p.k==='c'?1:0)}}))})}
 
-/* ---------- Hexágonos ---------- */
-function resFor(z){z+=1;return z>=15?9:z>=13?8:z>=11?7:z>=9?6:z>=7?5:z>=5?4:3}
-const aggC={};let aggDirty=true;
-function cellsAt(r){if(r===9)return S.hex;if(aggDirty){for(const k in aggC)delete aggC[k];aggDirty=false}if(!aggC[r]){const o={};for(const c in S.hex){const p=h3.cellToParent(c,r);o[p]=(o[p]||0)+1}aggC[r]=o}return aggC[r]}
+/* ---------- Hexágonos ----------
+   Cada hexágono mide siempre lo mismo en el mundo real (unos 130 m de ancho): al alejar el mapa se ven
+   más pequeños, como las calles. De lejos, unos puntos marcan las zonas que has pintado. */
 function inView(lng,lat,pad=0){const c=map.getContainer(),p=map.project([lng,lat]),w=c.clientWidth,h=c.clientHeight;return p.x>=-w*pad&&p.x<=w*(1+pad)&&p.y>=-h*pad&&p.y<=h*(1+pad)}
-function renderHex(){const src=map.getSource('hex');if(!src)return;
-  const r=resFor(map.getZoom()),cs=cellsAt(r),F=[];
-  for(const c in cs){const [la,ln]=h3.cellToLatLng(c);if(!inView(ln,la,.4))continue;const b=h3.cellToBoundary(c,true);let mn=180,mx=-180;for(const p of b){mn=Math.min(mn,p[0]);mx=Math.max(mx,p[0])}if(mx-mn>180)continue;const n=cs[c];
-    F.push({type:'Feature',geometry:{type:'Polygon',coordinates:[b]},properties:{col:S.color,op:r===9?Math.min(.85,.6+.06*Math.log2(n)):Math.min(.85,.58+.07*Math.log2(n+1))}})}
-  src.setData({type:'FeatureCollection',features:F});renderChests()}
-let rT=0;const scheduleRender=()=>{if(rT)return;rT=setTimeout(()=>{rT=0;if(mapReady)renderHex()},200)};
-map.on('moveend',scheduleRender);
+const hexFeat=c=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(c,true)]},properties:{n:S.hex[c]}});
+let HF={},dirtyHex=true,dirtyDots=true,dirtyTerr=true,terrT=0,rT=0;
+function renderHex(){if(!map.getSource('hex'))return;
+  if(dirtyHex){HF={};for(const c in S.hex)HF[c]=hexFeat(c);DOTS.clear();for(const c in S.hex)DOTS.add(h3.cellToParent(c,6));dirtyHex=false;dirtyDots=true}
+  if(dirtyDots){dirtyDots=false;map.getSource('dots').setData({type:'FeatureCollection',features:[...DOTS].map(p=>{const [la,ln]=h3.cellToLatLng(p);return {type:'Feature',geometry:{type:'Point',coordinates:[ln,la]},properties:{}}})})}
+  map.getSource('hex').setData({type:'FeatureCollection',features:Object.values(HF)});
+  renderTerr();renderChests()}
+function renderTerr(){if(!dirtyTerr||terrT)return;terrT=setTimeout(()=>{terrT=0;dirtyTerr=false;const cells=Object.keys(S.hex);let F=[];
+  if(cells.length){try{F=h3.cellsToMultiPolygon(cells,true).map(poly=>({type:'Feature',geometry:{type:'Polygon',coordinates:poly},properties:{}}))}catch(e){}}
+  const s=map.getSource('terr');s&&s.setData({type:'FeatureCollection',features:F})},700)}
+function addHex(c){if(HF[c])HF[c].properties.n=S.hex[c];else{HF[c]=hexFeat(c);const p=h3.cellToParent(c,6);if(!DOTS.has(p)){DOTS.add(p);dirtyDots=true}dirtyTerr=true}scheduleRender()}
+const DOTS=new Set();
+const scheduleRender=()=>{if(rT)return;rT=setTimeout(()=>{rT=0;if(mapReady)renderHex()},250)};
 const hsh=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
-const isChest=c=>hsh(c)%83===7;
-function renderChests(){const s=map.getSource('chest');if(!s)return;const F=[];for(const c of h3.gridDisk(curCell,7))if(isChest(c)&&!S.chests[c]){const [la,ln]=h3.cellToLatLng(c);F.push({type:'Feature',geometry:{type:'Point',coordinates:[ln,la]},properties:{}})}s.setData({type:'FeatureCollection',features:F})}
+const isChest=c=>hsh(c)%331===7;
+function renderChests(){const s=map.getSource('chest');if(!s)return;const F=[];for(const c of h3.gridDisk(curCell,18))if(isChest(c)&&!S.chests[c]){const [la,ln]=h3.cellToLatLng(c);F.push({type:'Feature',geometry:{type:'Point',coordinates:[ln,la]},properties:{}})}s.setData({type:'FeatureCollection',features:F})}
 
 /* ---------- Pintar ---------- */
 let hudF=false;const hud=()=>{if(hudF)return;hudF=true;requestAnimationFrame(()=>{hudF=false;drawHud()})};
@@ -351,16 +378,16 @@ function checkCountry(c){const p4=h3.cellToParent(c,4);if(C4[p4])return;C4[p4]=1
   S.ci[ct.iso]=Date.now();addXP(300);updVisited();
   modal(`${FLAGS&&FLAGS[ct.iso]?flagImg(ct.iso,'fbig'):''}<h2>${esc(cname(ct.iso))}</h2><p>¡País nuevo! Ya has pisado ${Object.keys(S.ci).length}.</p><div class="reward">+300 XP</div>`,[['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(ct.iso)}],['Seguir','btn alt',null]])}
 function visit(c){
-  const d=day(),n=S.hex[c]||0;S.hex[c]=n+1;d.v++;aggDirty=true;
-  if(n===0){d.h++;addXP(10);
+  const d=day(),n=S.hex[c]||0;S.hex[c]=n+1;d.v++;addHex(c);
+  if(n===0){d.h++;addXP(2);
     if(mapReady)checkCountry(c);else pending.push(c);
     if(isChest(c)&&!S.chests[c]){S.chests[c]=Date.now();d.ch++;const x=50+hsh(c+'x')%101;addXP(x);toast('Cofre abierto',x)}
-  }else{addXP(1);if(n>=5)d.rv=1}
-  let un=0;for(const p of MIDX[c]||[])if(!S.mons[p.id]){S.mons[p.id]=Date.now();d.m++;addXP(RAR[p.r].xp);unlockModal(p);un++}
+  }else if(n>=5)d.rv=1;
+  let un=0;const [cla,cln]=h3.cellToLatLng(c);for(const p of nearPlaces(cla,cln))if(!S.mons[p.id]&&hav([cla,cln],[p.y,p.x])<=radius(p)+60){S.mons[p.id]=Date.now();d.m++;addXP(RAR[p.r].xp);unlockModal(p);un++}
   if(un)renderMons();
-  checkAch();save();scheduleRender();hud()}
+  checkAch();save();hud()}
 let follow=0;
-function moveTo(p,km){S.pos=p;me.setLngLat([p[1],p[0]]);if(km>0){S.km+=km;day().km+=km}const c=h3.latLngToCell(p[0],p[1],9);if(c!==curCell){curCell=c;visit(c)}const t=Date.now();if(t-follow>300){follow=t;if(!inView(p[1],p[0],-.22))map.easeTo({center:[p[1],p[0]],duration:400})}}
+function moveTo(p,km){S.pos=p;me.setLngLat([p[1],p[0]]);if(km>0){S.km+=km;day().km+=km}const c=h3.latLngToCell(p[0],p[1],RES);if(c!==curCell){curCell=c;visit(c)}const t=Date.now();if(t-follow>300){follow=t;if(!inView(p[1],p[0],-.22))map.easeTo({center:[p[1],p[0]],duration:400})}}
 
 /* caminar tocando el mapa (cuando no hay GPS) */
 let walk=null;
@@ -368,7 +395,7 @@ function walkTo(to,next){const from=S.pos.slice(),d=hav(from,to);if(d<3){next&&n
 function step(ts){if(!walk)return;if(!walk.last)walk.last=ts;const dt=Math.min(.1,(ts-walk.last)/1000);walk.last=ts;let a=Math.max(140,walk.d/7)*dt;
   while(a>0&&walk.done<walk.d){const s=Math.min(15,a,walk.d-walk.done);walk.done+=s;a-=s;const f=walk.done/walk.d;moveTo([walk.from[0]+(walk.to[0]-walk.from[0])*f,walk.from[1]+(walk.to[1]-walk.from[1])*f],s/1000)}
   if(walk.done>=walk.d){const n=walk.next;walk=null;hint('');n&&n();return}hint('Caminando, quedan '+dist(walk.d-walk.done));requestAnimationFrame(step)}
-function flyTo(p,label){walk=null;S.flights++;S.pos=p;me.setLngLat([p[1],p[0]]);curCell=h3.latLngToCell(p[0],p[1],9);map.flyTo({center:[p[1],p[0]],zoom:14.5,duration:2200});toast('Aterrizas en '+label);setTimeout(()=>visit(curCell),2300);save()}
+function flyTo(p,label){walk=null;S.flights++;S.pos=p;me.setLngLat([p[1],p[0]]);curCell=h3.latLngToCell(p[0],p[1],RES);map.flyTo({center:[p[1],p[0]],zoom:14.5,duration:2200});toast('Aterrizas en '+label);setTimeout(()=>visit(curCell),2300);save()}
 map.on('click',e=>{const f=map.getLayer('mons')?map.queryRenderedFeatures(e.point,{layers:['mons']}):[];if(f.length){const p=PI[f[0].properties.id];if(p)placeModal(p);return}
   if(gpsId!==null)return;
   const to=[e.lngLat.lat,e.lngLat.lng],d=hav(S.pos,to);
@@ -383,9 +410,9 @@ function gpsStop(){if(gpsId!==null)try{navigator.geolocation.clearWatch(gpsId)}c
 function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no deja usar tu ubicación. Toca el mapa y tu personaje caminará hasta allí. Para caminar de verdad, abre You Map desde gasparveraa.github.io/you-map.</p>')}
 function onFix(p){const {latitude:la,longitude:ln,accuracy:ac}=p.coords,pt=[la,ln],t=p.timestamp||Date.now();
   if(ac>80){hint('Buscando mejor señal GPS');return}
-  if(!lastFix){lastFix={pt,t};S.pos=pt;me.setLngLat([ln,la]);map.easeTo({center:[ln,la],zoom:16,duration:800});curCell=h3.latLngToCell(la,ln,9);visit(curCell);hint('Pintando mientras caminas',2500);return}
+  if(!lastFix){lastFix={pt,t};S.pos=pt;me.setLngLat([ln,la]);map.easeTo({center:[ln,la],zoom:16,duration:800});curCell=h3.latLngToCell(la,ln,RES);visit(curCell);hint('Pintando mientras caminas',2500);return}
   const d=hav(lastFix.pt,pt),dt=(t-lastFix.t)/1000,kmh=dt>0?d/dt*3.6:0;lastFix={pt,t};
-  if(kmh>25){hint('Vas muy rápido: en coche no se pinta');S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,9);return}
+  if(kmh>25){hint('Vas muy rápido: en coche no se pinta');S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);return}
   if($('#hint').textContent)hint('');const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],d/n/1000)}
 $('#loc').onclick=()=>{
   if(gpsId!==null){gpsStop();toast('GPS apagado');return}
@@ -400,21 +427,24 @@ function demo(){const go=()=>{let i=0;const nx=()=>{i++;if(i<DEMO.length)walkTo(
 /* ---------- Ventanas de lugares ---------- */
 const monHex=(p,u)=>`<div class="mhex hx" style="background:${u?RAR[p.r].c:'var(--soft)'}"><svg viewBox="0 0 24 24" style="fill:${u?'#fff':RAR[p.r].c}"><path d="${G[p.cat]}"/></svg></div>`;
 const where=p=>[p.city,cname(p.iso)].filter(Boolean).map(esc).join(', ');
-function unlockModal(p){modal(`${monHex(p,1)}<h2>${esc(p.n)}</h2><p>${where(p)}<br>Sellado en tu pasaporte.</p><div class="reward">+${RAR[p.r].xp} XP</div>`)}
+const photo=(f,w)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width='+w;
+const photoBox=(p,u)=>p.im?`<div class="phw${u?'':' lock'}"><img alt="" src="${esc(photo(p.im,720))}" onerror="this.parentNode.classList.add('noimg')"><div class="badge hx" style="background:${RAR[p.r].c}"><svg viewBox="0 0 24 24"><path d="${G[p.cat]}"/></svg></div><a class="cred" href="${esc('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.im))}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></div>`:'';
+const learn=p=>p.q?`<a class="more-link" href="https://www.wikidata.org/wiki/Special:GoToLinkedPage/eswiki/${esc(p.q)}" target="_blank" rel="noopener">Saber más</a><br>`:'';
+function unlockModal(p){modal(`${photoBox(p,1)}${monHex(p,1)}<h2>${esc(p.n)}</h2><p>${where(p)}<br>Sellado en tu pasaporte.</p><div class="reward">+${RAR[p.r].xp} XP</div>`)}
 function placeModal(p){const u=S.mons[p.id],d=hav(S.pos,[p.y,p.x]);
   const go=u||gpsId!==null?[]:d<30000?[['Ir caminando','btn',()=>{closeSheet();walkTo([p.y,p.x])}]]:[['Volar cerca','btn',()=>{closeSheet();flyTo([p.y-.012,p.x],p.city||p.n)}]];
-  modal(`${monHex(p,u)}<h2>${esc(p.n)}</h2><p>${KINDN[p.k]}, ${where(p)}<br>${u?'Ya lo tienes sellado.':'A '+dist(d)+' de ti. Vale '+RAR[p.r].xp+' XP.'}</p>`,[...go,['Ver en el mapa',go.length?'btn alt':'btn',()=>{closeSheet();map.flyTo({center:[p.x,p.y],zoom:15})}],['Cerrar','btn alt',null]])}
+  modal(`${photoBox(p,u)}${monHex(p,u)}<h2>${esc(p.n)}</h2>${p.d?`<p class="desc">${esc(p.d[0].toUpperCase()+p.d.slice(1))}.</p>`:''}<p>${where(p)}<br>${u?'Ya lo tienes sellado.':'A '+dist(d)+' de ti. Vale '+RAR[p.r].xp+' XP.'}</p>${learn(p)}`,[...go,['Ver en el mapa',go.length?'btn alt':'btn',()=>{closeSheet();map.flyTo({center:[p.x,p.y],zoom:15})}],['Cerrar','btn alt',null]])}
 
 /* ---------- Misiones y medallas ---------- */
-const MG=[[{id:'h10',t:'Pinta 10 hexágonos nuevos',g:10,k:'h',x:60},{id:'h25',t:'Pinta 25 hexágonos nuevos',g:25,k:'h',x:120},{id:'h50',t:'Pinta 50 hexágonos nuevos',g:50,k:'h',x:220}],
+const MG=[[{id:'h10',t:'Pinta 30 hexágonos nuevos',g:30,k:'h',x:60},{id:'h25',t:'Pinta 80 hexágonos nuevos',g:80,k:'h',x:120},{id:'h50',t:'Pinta 150 hexágonos nuevos',g:150,k:'h',x:220}],
  [{id:'k1',t:'Camina 1 km',g:1,k:'km',x:50},{id:'k3',t:'Camina 3 km',g:3,k:'km',x:120},{id:'k5',t:'Camina 5 km',g:5,k:'km',x:200}],
- [{id:'ch',t:'Abre un cofre dorado',g:1,k:'ch',x:100},{id:'rv',t:'Vuelve a un sitio que ya hayas pisado 5 veces',g:1,k:'rv',x:40},{id:'mn',t:'Sella un lugar del pasaporte',g:1,k:'m',x:300},{id:'v40',t:'Pisa 40 hexágonos',g:40,k:'v',x:60}]];
+ [{id:'ch',t:'Abre un cofre dorado',g:1,k:'ch',x:100},{id:'rv',t:'Vuelve a un sitio que ya hayas pisado 5 veces',g:1,k:'rv',x:40},{id:'mn',t:'Sella un lugar del pasaporte',g:1,k:'m',x:300},{id:'v40',t:'Pisa 150 hexágonos',g:150,k:'v',x:60}]];
 function missions(){const h=hsh(today());return [MG[0][h%3],MG[1][(h>>>4)%3],MG[2][(h>>>8)%4]]}
 const progOf=x=>{const d=S.days[today()];return d?d[x.k]:0};
 const claimed=x=>(S.claimed[today()]||[]).includes(x.id);
 function claim(id){const x=missions().find(m=>m.id===id);if(!x||claimed(x)||progOf(x)<x.g)return;(S.claimed[today()]=S.claimed[today()]||[]).push(id);addXP(x.x);toast('Recompensa cobrada',x.x);checkAch();save();rMe()}
 function stats(){const got=P.filter(p=>S.mons[p.id]);return {nh:Object.keys(S.hex).length,km:S.km,nm:got.length,leg:got.filter(p=>p.r===3).length,nu:got.filter(p=>p.k==='u').length,ncap:got.filter(p=>p.k==='c').length,nc:Object.keys(S.ci).length,st:S.best,ch:Object.keys(S.chests).length}}
-const ACH=[['h1','Primer paso',s=>s.nh>=1],['h50','Barrio conocido',s=>s.nh>=50],['h250','Conquistador',s=>s.nh>=250],['h1k','Mil hexágonos',s=>s.nh>=1000],
+const ACH=[['h1','Primer paso',s=>s.nh>=1],['h50','Barrio conocido',s=>s.nh>=300],['h250','Conquistador',s=>s.nh>=1500],['h1k','Explorador urbano',s=>s.nh>=7000],
 ['k1','Primer kilómetro',s=>s.km>=1],['k10','10 km',s=>s.km>=10],['k42','Maratón',s=>s.km>=42.195],['k100','100 km',s=>s.km>=100],
 ['m1','Primer sello',s=>s.nm>=1],['m5','5 sellos',s=>s.nm>=5],['m20','20 sellos',s=>s.nm>=20],['m50','50 sellos',s=>s.nm>=50],['leg','Legendario',s=>s.leg>=1],['u1','Patrimonio',s=>s.nu>=1],['cap1','Capitalino',s=>s.ncap>=1],['cap10','10 capitales',s=>s.ncap>=10],
 ['c2','2 países',s=>s.nc>=2],['c5','5 países',s=>s.nc>=5],['c15','15 países',s=>s.nc>=15],['s3','3 días seguidos',s=>s.st>=3],['s7','Una semana',s=>s.st>=7],['s30','Un mes',s=>s.st>=30],['b1','Buscatesoros',s=>s.ch>=1],['b10','Pirata',s=>s.ch>=10]];
@@ -426,7 +456,7 @@ function openSheet(t){tab=t;document.querySelectorAll('#nav button').forEach(b=>
 const closeSheet=()=>openSheet('map');
 $('#nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)openSheet(b.dataset.tab)};
 $('#lvl').onclick=()=>openSheet('me');
-const stampHTML=(p,d)=>{const u=S.mons[p.id];return `<button class="stamp${u?'':' lock'}" data-id="${p.id}">${hexIcon(RAR[p.r].c,G[p.cat])}<b>${esc(p.n)}</b><small>${u?esc(cname(p.iso)):dist(d)}</small></button>`};
+const stampHTML=(p,d)=>{const u=S.mons[p.id];return `<button class="stamp${u?'':' lock'}" data-id="${p.id}">${hexIcon(RAR[p.r].c,G[p.cat],p.im)}<b>${esc(p.n)}</b><small>${u?esc(cname(p.iso)):dist(d)}</small></button>`};
 
 function rPass(){if(pv==='land')return rLand();
  const n=Object.keys(S.mons).length;
@@ -482,16 +512,16 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   <div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
  </details>
- <p class="mute" style="font-size:13px;margin-top:24px">Mapa: Natural Earth y OpenStreetMap. Lugares: UNESCO. Banderas: flag-icons.</p>`;
+ <p class="mute" style="font-size:13px;margin-top:24px">Mapa: Natural Earth y OpenStreetMap. Lugares: UNESCO y Wikidata. Fotos: Wikimedia Commons, cada una con su autor y licencia en su página. Banderas: flag-icons.</p>`;
  $('#nm').onchange=e=>{S.name=e.target.value.trim().slice(0,24)||'Explorador';save()};
  $('#sheetIn').onclick=e=>{const cl=e.target.closest('[data-claim]');if(cl){claim(cl.dataset.claim);return}
-  const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();renderHex();rMe();$('#sheetIn details').open=true;return}
+  const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(!a)return;
   if(a==='demo'){closeSheet();demo()}
   if(a==='copy'){const t=JSON.stringify(S);$('#bk').value=t;$('#bk').select();try{navigator.clipboard.writeText(t).then(()=>toast('Código copiado'),()=>toast('Selecciona el texto y cópialo'))}catch(err){toast('Selecciona el texto y cópialo')}}
   if(a==='load'){try{const o=JSON.parse($('#bk').value);if(!o||!o.hex)throw 0;modal('<h2>¿Cargar este progreso?</h2><p>Sustituirá al que tienes ahora en este dispositivo.</p>',[['Cargar','btn',()=>{S=fix(o);afterLoad();toast('Progreso cargado')}],['Cancelar','btn alt',null]])}catch(err){toast('Ese código no es válido')}}
   if(a==='reset')modal('<h2>¿Borrar todo?</h2><p>Perderás hexágonos, sellos, medallas y nivel. No se puede deshacer.</p>',[['Borrar todo','btn',()=>{S=fix({name:S.name,color:S.color,seen:1});afterLoad();toast('Progreso borrado')}],['Cancelar','btn alt',null]])}}
-function afterLoad(){aggDirty=true;for(const k in C4)delete C4[k];curCell=h3.latLngToCell(S.pos[0],S.pos[1],9);me.setLngLat([S.pos[1],S.pos[0]]);map.jumpTo({center:[S.pos[1],S.pos[0]],zoom:14.5});saveLocal();if(mapReady){renderMons();renderHex();updVisited()}hud();if(tab!=='map')openSheet(tab)}
+function afterLoad(){migrate();dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);me.setLngLat([S.pos[1],S.pos[0]]);map.jumpTo({center:[S.pos[1],S.pos[0]],zoom:14.5});saveLocal();if(mapReady){renderMons();renderHex();updVisited()}hud();if(tab!=='map')openSheet(tab)}
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(mOpen)nextModal();else if(tab!=='map')closeSheet()}});
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});

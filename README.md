@@ -11,6 +11,7 @@ Pinta el mundo a pie. El mapa está dividido en hexágonos y cada uno que pisas 
 ## Datos
 
 - Mapa base: Natural Earth (dominio público). Calles: © OpenStreetMap · © CARTO.
-- Lugares: Lista del Patrimonio Mundial de la UNESCO.
+- Lugares: Lista del Patrimonio Mundial de la UNESCO y Wikidata (CC0).
+- Fotos: Wikimedia Commons, enlazadas desde la app con su página de autor y licencia.
 - Banderas: flag-icons (MIT).
 - Librerías: MapLibre GL JS, h3-js, topojson-client.
