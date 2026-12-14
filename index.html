@@ -316,7 +316,7 @@ const MQ=[];let mOpen=false;
 function modal(html,acts){MQ.push([html,acts]);if(!mOpen)nextModal()}
 function nextModal(){const q=MQ.shift();if(!q){$('#modal').classList.remove('open');mOpen=false;return}mOpen=true;const [html,acts=[['Seguir','btn',null]]]=q;$('#mbox').innerHTML=html+'<div class="acts">'+acts.map((a,i)=>`<button class="${a[1]}" data-m="${i}">${esc(a[0])}</button>`).join('')+'</div>';$('#modal').classList.add('open');$('#mbox').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const f=acts[+b.dataset.m][2];nextModal();f&&f()};const f=$('#mbox [data-m]');f&&f.focus()}
 $('#modal').onclick=e=>{if(e.target.id==='modal')nextModal()};
-const hexIcon=(bg,path,im)=>`<div class="hx" style="background:${bg}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${im?`<img class="pi" alt="" loading="lazy" src="${esc('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(im)+'?width=220')}" onerror="this.remove()">`:''}</div>`;
+const hexIcon=(bg,path,im)=>`<div class="hx" style="background:${bg}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${im?`<img class="pi" alt="" loading="lazy" src="${esc('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(im)+'?width=250')}" onerror="this.remove()">`:''}</div>`;
 const flagImg=(iso,cls)=>{const s=FLAGS&&FLAGS[iso];return s?`<img class="${cls}" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}">`:`<span class="${cls}"></span>`};
 
 /* ---------- Carga ---------- */
@@ -363,7 +363,14 @@ function bubble(p,im){const c=document.createElement('canvas');c.width=112;c.hei
  else{x.fillStyle=RAR[p.r].c;x.fillRect(0,0,112,112);glyph(x,p.cat,56,52,38,'#fff')}
  x.restore();if(u)tick(x,91,86,15);
  return x.getImageData(0,0,112,132)}
-const thumbURL=p=>{const f=p.im;if(!f||!p.h||/\.(tiff?|pdf|djvu|webm|ogv|ogg)$/i.test(f))return null;const e=encodeURIComponent(f.replace(/ /g,'_'));return `https://upload.wikimedia.org/wikipedia/commons/thumb/${p.h[0]}/${p.h}/${e}/120px-${e}${/\.svg$/i.test(f)?'.png':''}`};
+/* Wikimedia solo sirve las fotos en tamaños fijos (120, 250, 330, 500, 960…); otros tamaños dan error 429 */
+const thumbURL=(p,w=120)=>{const f=p.im;if(!f||!p.h)return null;const e=encodeURIComponent(f.replace(/ /g,'_')),b=`https://upload.wikimedia.org/wikipedia/commons/thumb/${p.h[0]}/${p.h}/${e}/`;
+ if(/\.tiff?$/i.test(f))return b+`lossy-page1-${w}px-${e}.jpg`;if(/\.(pdf|djvu|webm|ogv|ogg)$/i.test(f))return null;return b+`${w}px-${e}${/\.svg$/i.test(f)?'.png':''}`};
+const origURL=p=>p.h?`https://upload.wikimedia.org/wikipedia/commons/${p.h[0]}/${p.h}/${encodeURIComponent(p.im.replace(/ /g,'_'))}`:'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(p.im);
+/* src con plan B: si una foto falla, prueba un tamaño más pequeño y luego la original */
+function imgSrc(p,w){const st=[960,500,330,250,120].filter(x=>x<=w),l=st.map(x=>thumbURL(p,x)).filter(Boolean);l.push(origURL(p));return `src="${esc(l[0])}" data-alt="${esc(l.slice(1).join(' '))}"`}
+function imgAlt(el,done){const l=(el.dataset.alt||'').split(' ').filter(Boolean);if(l.length){el.dataset.alt=l.slice(1).join(' ');el.src=l[0]}else done&&done(el)}
+window.imgAlt=imgAlt;
 const PIMG={},PQ=[];let phBusy=0;
 function phPump(){while(phBusy<6&&PQ.length){const id=PQ.pop(),p=PI[id.split('~')[2]],u=p&&thumbURL(p);if(!u)continue;
  phBusy++;const im=new Image();im.crossOrigin='anonymous';im.decoding='async';
@@ -629,7 +636,7 @@ function demo(){const go=()=>{let i=0;const nx=()=>{i++;if(i<DEMO.length)walkTo(
 const monHex=(p,u)=>`<div class="mhex hx" style="background:${u?RAR[p.r].c:'var(--soft)'}"><svg viewBox="0 0 24 24" style="fill:${u?'#fff':RAR[p.r].c}"><path d="${G[p.cat]}"/></svg></div>`;
 const where=p=>[p.city,cname(p.iso)].filter(Boolean).map(esc).join(', ');
 const photo=(f,w)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width='+w;
-const photoBox=(p,u)=>p.im?`<div class="phw${u?'':' lock'}"><img alt="" src="${esc(photo(p.im,720))}" onerror="this.parentNode.classList.add('noimg')"><div class="badge hx" style="background:${RAR[p.r].c}"><svg viewBox="0 0 24 24"><path d="${G[p.cat]}"/></svg></div><a class="cred" href="${esc('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.im))}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></div>`:'';
+const photoBox=(p,u)=>p.im?`<div class="phw${u?'':' lock'}"><img alt="" ${imgSrc(p,960)} onerror="imgAlt(this,e=>e.parentNode.classList.add('noimg'))"><div class="badge hx" style="background:${RAR[p.r].c}"><svg viewBox="0 0 24 24"><path d="${G[p.cat]}"/></svg></div><a class="cred" href="${esc('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.im))}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></div>`:'';
 const learn=p=>p.q?`<a class="more-link" href="https://www.wikidata.org/wiki/Special:GoToLinkedPage/eswiki/${esc(p.q)}" target="_blank" rel="noopener">Saber más</a><br>`:'';
 function unlockModal(p){modal(`${photoBox(p,1)}${monHex(p,1)}<h2>${esc(p.n)}</h2><p>${where(p)}<br>Sellado en tu pasaporte.</p><div class="reward">+${RAR[p.r].xp} XP</div>`)}
 function placeModal(p){const u=S.mons[p.id],d=hav(S.pos,[p.y,p.x]);
@@ -672,7 +679,7 @@ let FC=null;function fcount(){if(FC&&FC.n===Object.keys(S.mons).length)return FC
 const pct=(g,t)=>t?Math.max(g?3:0,g/t*100):0;
 const ICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function card(p,d){const u=S.mons[p.id],R=RAR[p.r];
- return `<button class="pc${u?' got':''}" data-id="${p.id}"><div class="pp" style="--rc:${R.c}"><svg class="pg" viewBox="0 0 24 24"><path d="${G[p.cat]}"/></svg>${p.im?`<img alt="" loading="lazy" src="${esc(photo(p.im,400))}" onerror="this.remove()">`:''}${p.r?`<span class="rr r${p.r}">${R.n}</span>`:''}${u?`<span class="st">${ICK}</span>`:''}</div><b>${esc(p.n)}</b><small>${u?'Sellado':esc(dist(d))}</small></button>`}
+ return `<button class="pc${u?' got':''}" data-id="${p.id}"><div class="pp" style="--rc:${R.c}"><svg class="pg" viewBox="0 0 24 24"><path d="${G[p.cat]}"/></svg>${p.im?`<img alt="" loading="lazy" ${imgSrc(p,500)} onerror="imgAlt(this,e=>e.remove())">`:''}${p.r?`<span class="rr r${p.r}">${R.n}</span>`:''}${u?`<span class="st">${ICK}</span>`:''}</div><b>${esc(p.n)}</b><small>${u?'Sellado':esc(dist(d))}</small></button>`}
 const withD=ps=>ps.map(p=>[p,hav(S.pos,[p.y,p.x])]);
 const shead=(t,f,extra='')=>`<div class="sh"><h3>${t}${extra}</h3>${f?`<button class="link" data-f="${f}">Ver todo</button>`:''}</div>`;
 const qmatch=q=>p=>norm(p.n+' '+(p.city||'')+' '+cname(p.iso)).includes(q);
