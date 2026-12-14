@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 
 <style>
-#map{position:fixed;inset:0;background:var(--sea)}
+#map{position:fixed;inset:0;background:radial-gradient(circle at 50% 45%,#0b1630 0,#04070f 70%)}
 .maplibregl-ctrl-bottom-right{bottom:calc(92px + var(--sb))}
 .maplibregl-ctrl-attrib{background:transparent!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:var(--mute)!important}
@@ -262,7 +262,7 @@ const HASGL=(()=>{try{const c=document.createElement('canvas');return !!(c.getCo
 const dataP=Promise.all([getJSON('map/base.json',true),getJSON('places.json',true),getJSON('countries_info.json',true)]);
 const STUB={on(){},addControl(){},jumpTo(){},easeTo(){},flyTo(){},fitBounds(){},getZoom:()=>14,getContainer:()=>document.body,project:()=>({x:0,y:0}),getLayer:()=>null,getSource:()=>null,getStyle:()=>({layers:[]}),touchZoomRotate:{disableRotation(){}},getCanvas:()=>({style:{}})};
 maplibregl.addProtocol('yg',async p=>{const m=p.url.match(/^yg:\/\/([^/]+)\/(\d+-\d+)/);if(m&&!/^NotoSans(Regular|Medium|Italic)$/.test(m[1])){try{const r=await fetch(OFM+'fonts/'+m[1]+'/'+m[2]+'.pbf');return {data:await r.arrayBuffer()}}catch(e){return {data:new ArrayBuffer(0)}}}try{const r=await fetch(BASE+'fonts/'+m[1]+'/'+m[2]+'.json');if(!r.ok)throw 0;const b=atob(await r.json()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return {data:u.buffer}}catch(e){return {data:new ArrayBuffer(0)}}});
-const map=!HASGL?STUB:new maplibregl.Map({container:'map',style:{version:8,glyphs:'yg://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':TH().sea}}]},center:[S.pos[1],S.pos[0]],zoom:14.5,maxZoom:18.5,minZoom:1,renderWorldCopies:false,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
+const map=!HASGL?STUB:new maplibregl.Map({container:'map',style:{version:8,projection:{type:'globe'},sky:{'sky-color':'#2f6fd6','sky-horizon-blend':.5,'horizon-color':'#cfe3ff','horizon-fog-blend':.5,'fog-color':'#2f6fd6','fog-ground-blend':.5,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,7,1,10,0]},glyphs:'yg://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':TH().sea}}]},center:[S.pos[1],S.pos[0]],zoom:14.5,maxZoom:18.5,minZoom:1,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
 map.touchZoomRotate.disableRotation();
 HASGL&&map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Natural Earth · UNESCO · Wikidata'}),'bottom-right');
 let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);
@@ -290,7 +290,7 @@ function layers(T){const hl={'text-color':T.label,'text-halo-color':T.halo,'text
  L.push({id:'hexl',type:'line',source:'hex',minzoom:14.5,paint:{'line-color':T.hexLine,'line-width':.8,'line-opacity':['interpolate',['linear'],['zoom'],14.5,0,15.5,.55]}});
  L.push({id:'terr',type:'line',source:'terr',minzoom:8,layout:{'line-join':'round'},paint:{'line-color':S.color,'line-width':['interpolate',['linear'],['zoom'],8,1,14,2.5,18,4],'line-opacity':.95}});
  L.push({id:'chest',type:'symbol',source:'chest',minzoom:13,layout:{'icon-image':'chest','icon-size':.55,'icon-allow-overlap':true}});
- L.push({id:'mons',type:'symbol',source:'mons',layout:{'icon-image':['get','img'],'icon-size':['interpolate',['linear'],['zoom'],1,.32,6,.45,12,.62,16,.74],'symbol-sort-key':['get','so'],'icon-padding':1,'text-field':['step',['zoom'],'',13,['get','n']],'text-font':[BIG],'text-size':12,'text-offset':[0,1.9],'text-anchor':'top','text-optional':true,'text-max-width':9},paint:hl});
+ L.push({id:'mons',type:'symbol',source:'mons',minzoom:3.5,layout:{'icon-image':['get','img'],'icon-size':['interpolate',['linear'],['zoom'],1,.32,6,.45,12,.62,16,.74],'symbol-sort-key':['get','so'],'icon-padding':['interpolate',['linear'],['zoom'],3.5,26,8,10,13,2],'text-field':['step',['zoom'],'',13,['get','n']],'text-font':[BIG],'text-size':12,'text-offset':[0,1.9],'text-anchor':'top','text-optional':true,'text-max-width':9},paint:hl});
  L.push({id:'lbl-sea',type:'symbol',source:'marine',maxzoom:7,filter:['<=',['get','ml'],4],layout:{'text-field':['get','n'],'text-font':[ITA],'text-size':['interpolate',['linear'],['zoom'],1,10,6,14],'text-max-width':7},paint:{'text-color':T.water,'text-halo-color':T.sea,'text-halo-width':1}});
  for(const [lo,b,mz] of [[-1,2,1],[2,4,2.5],[4,6,4.5],[6,8,6],[8,99,8]])L.push({id:'lbl-city'+b,type:'symbol',source:'cities',minzoom:mz,filter:['all',['<=',['get','mz'],b],['>',['get','mz'],lo]],layout:{'text-field':['get','n'],'text-font':[b<=4?BIG:REG],'text-size':['interpolate',['linear'],['zoom'],2,b<=2?13:11,10,b<=4?18:14],'symbol-sort-key':['-',0,['get','pop']],'text-variable-anchor':['top','bottom','left','right'],'text-radial-offset':.4,'text-max-width':8},paint:hl});
  L.push({id:'lbl-country',type:'symbol',source:'clabels',maxzoom:7.5,layout:{'text-field':['get','n'],'text-font':[BIG],'text-size':['interpolate',['linear'],['get','ml'],1,15,3,13,6,10],'text-max-width':7,'symbol-sort-key':['get','ml']},paint:{...hl,'text-color':isDark()?'#eef0f4':'#1f2230'}});
@@ -321,26 +321,35 @@ function done(){setTimeout(()=>document.querySelectorAll('.maplibregl-ctrl-attri
 /* Mapa de calles limpio (OpenFreeMap): solo calles, agua, parques, edificios y nombres; sin tiendas ni iconos.
    Dentro de Claude no se puede cargar y se queda el mapa propio. */
 const OFM='https://tiles.openfreemap.org/';
-const ofmStyle=()=>OFM+'styles/'+(isDark()?'dark':'positron');
+const SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const ofmStyle=()=>OFM+'styles/'+(S.ms==='str'&&isDark()?'dark':'positron');
 const NOISE=/poi|housenumber|aeroway|aerialway|shield|airport|railway|transit|ferry|oneway/i;
-let ofmIds=[],ofmKey='';
-async function tryOnline(){if(/claude/i.test(location.hostname))return;
- let st;try{const r=await fetch(ofmStyle());if(!r.ok&&isDark())st=await (await fetch(OFM+'styles/positron')).json();else st=await r.json()}catch(e){return}
- if(!st||!st.layers)return;online=true;loadOfm(st)}
-function loadOfm(st){
+const SATKEEP=/^(boundary|highway_(major|motorway)_inner|highway[-_]name|label_|place_|water_name|waterway_line_label)/;
+const OWN=['hexf','hexl','terr','dots','chest','mons','bg'];
+let ofmIds=[],ofmKey='',styleCache={};
+async function getStyle(u){if(!styleCache[u]){const r=await fetch(u);if(!r.ok)throw 0;styleCache[u]=await r.json()}return styleCache[u]}
+async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(OFM+'styles/positron')}catch(e){return}online=true;applyMapMode()}
+async function applyMapMode(){if(!online||!mapReady)return;const sat=S.ms!=='str',key=(sat?'sat':'str')+isDark();if(key===ofmKey)return;ofmKey=key;
+ let st;try{st=await getStyle(ofmStyle())}catch(e){try{st=await getStyle(OFM+'styles/positron')}catch(_){return}}
  for(const id of ofmIds)if(map.getLayer(id))map.removeLayer(id);ofmIds=[];
+ if(map.getLayer('sat'))map.removeLayer('sat');
+ if(sat){if(!map.getSource('sat'))map.addSource('sat',{type:'raster',tiles:[SAT],tileSize:256,maxzoom:19,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'});map.addLayer({id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':200}},'hexf')}
  for(const [k,v] of Object.entries(st.sources||{})){const id='ofm-'+k;if(!map.getSource(id))map.addSource(id,v)}
  for(const l of st.layers){
-  if(NOISE.test(l.id))continue;
-  const L=JSON.parse(JSON.stringify(l));
-  if(L.layout&&L.layout['icon-image']){if(!/^(label|place)_/.test(l.id))continue;for(const k of Object.keys(L.layout))if(k.startsWith('icon-'))delete L.layout[k];if(L.layout['text-anchor']&&Array.isArray(L.layout['text-anchor']))delete L.layout['text-anchor'];if(L.layout['text-offset'])delete L.layout['text-offset']}L.id='ofm-'+l.id;if(L.source)L.source='ofm-'+L.source;
+  if(NOISE.test(l.id))continue;if(sat&&!SATKEEP.test(l.id))continue;
+  const L=JSON.parse(JSON.stringify(l));L.id='ofm-'+l.id;if(L.source)L.source='ofm-'+L.source;
+  if(L.layout&&L.layout['icon-image']){if(!/^(label|place)_/.test(l.id))continue;for(const k of Object.keys(L.layout))if(k.startsWith('icon-'))delete L.layout[k];if(Array.isArray(L.layout['text-anchor']))delete L.layout['text-anchor'];delete L.layout['text-offset']}
   if(L.layout&&L.layout['text-field'])L.layout['text-field']=['coalesce',['get','name:es'],['get','name:latin'],['get','name']];
+  if(sat){L.paint=L.paint||{};
+   if(L.type==='symbol'){L.paint['text-color']='#ffffff';L.paint['text-halo-color']='rgba(0,0,0,.75)';L.paint['text-halo-width']=1.4;delete L.paint['text-halo-blur']}
+   if(L.type==='line'){L.paint['line-color']=/boundary/.test(l.id)?'rgba(255,255,255,.75)':/motorway/.test(l.id)?'rgba(255,214,120,.55)':'rgba(255,255,255,.35)';delete L.paint['line-opacity']}}
   try{map.addLayer(L,'hexf');ofmIds.push(L.id)}catch(e){}}
- for(const l of map.getStyle().layers)if(!l.id.startsWith('ofm-')&&!['hexf','hexl','terr','dots','chest','mons'].includes(l.id)&&l.id!=='bg')map.setLayoutProperty(l.id,'visibility','none')}
-async function refreshOnline(){if(!online)return;const k=ofmStyle();if(k===ofmKey)return;ofmKey=k;try{loadOfm(await (await fetch(k)).json())}catch(e){}}
+ for(const l of map.getStyle().layers)if(!l.id.startsWith('ofm-')&&!OWN.includes(l.id)&&l.id!=='sat')map.setLayoutProperty(l.id,'visibility','none');
+ const T=TH();map.setPaintProperty('mons','text-color',sat?'#fff':T.label);map.setPaintProperty('mons','text-halo-color',sat?'rgba(0,0,0,.75)':T.halo);
+ map.setPaintProperty('hexf','fill-opacity',['interpolate',['linear'],['get','n'],1,sat?.45:.38,6,sat?.58:.5,20,.68])}
 function applyTheme(){if(!mapReady)return;const T=TH();map.setPaintProperty('bg','background-color',T.sea);
  const set=(id,p,v)=>{if(map.getLayer(id))map.setPaintProperty(id,p,v)};
- if(online){refreshOnline();return}
+ if(online){ofmKey='';applyMapMode();return}
  set('land','fill-color',T.land);set('urban','fill-color',T.urban);set('lakes','fill-color',T.sea);set('rivers','line-color',T.river);set('rivers2','line-color',T.river);set('admin1','line-color',T.admin);set('borders','line-color',T.border);
  for(const t of [1,2,3]){set('road'+t,'line-color',t===1?T.road2:T.road);set('road'+t+'c','line-color',T.casing)}
  for(const id of ['mons','lbl-city2','lbl-city4','lbl-city6','lbl-city8','lbl-city99','lbl-country']){set(id,'text-color',id==='lbl-country'?(isDark()?'#eef0f4':'#1f2230'):T.label);set(id,'text-halo-color',T.halo)}
@@ -522,6 +531,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  <div class="medals">${ACH.map(([id,t])=>{const u=S.ach[id];return `<div class="medal${u?'':' lock'}">${hexIcon('',u?ICO.star:ICO.lock)}<b>${esc(t)}</b></div>`}).join('')}</div>
  <details><summary>Ajustes</summary>
   <div class="set"><b>Color de tus hexágonos</b><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
+  <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${S.ms!=='str'?'on':''}">Satélite</button><button data-ms="str" class="${S.ms==='str'?'on':''}">Calles</button></div><p>Se ve en tu web; dentro de Claude solo está el mapa sencillo.</p></div>
   <div class="set"><b>Pasar tu progreso a otro móvil</b><p>Copia el código, pégalo aquí mismo en el otro dispositivo y pulsa Cargar.</p><textarea id="bk" aria-label="Código de progreso"></textarea><div class="acts"><button class="btn alt" data-a="copy">Copiar</button><button class="btn alt" data-a="load">Cargar</button></div></div>
   <div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
@@ -530,6 +540,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  $('#nm').onchange=e=>{S.name=e.target.value.trim().slice(0,24)||'Explorador';save()};
  $('#sheetIn').onclick=e=>{const cl=e.target.closest('[data-claim]');if(cl){claim(cl.dataset.claim);return}
   const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}
+  const ms=e.target.closest('[data-ms]');if(ms){S.ms=ms.dataset.ms;save();ofmKey='';applyMapMode();$('#msty').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ms));return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(!a)return;
   if(a==='demo'){closeSheet();demo()}
   if(a==='copy'){const t=JSON.stringify(S);$('#bk').value=t;$('#bk').select();try{navigator.clipboard.writeText(t).then(()=>toast('Código copiado'),()=>toast('Selecciona el texto y cópialo'))}catch(err){toast('Selecciona el texto y cópialo')}}
