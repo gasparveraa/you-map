@@ -66,15 +66,34 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #mode span{width:100%;padding:10px 0 3px;font-size:11px;font-weight:800;color:#fff;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.55));line-height:1}
 #lay{position:fixed;right:14px;top:calc(14px + var(--st));z-index:800;width:52px;height:52px;border-radius:50%;background:var(--card);box-shadow:var(--sh);display:grid;place-items:center}
 #lay svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-#layp{position:fixed;right:14px;top:calc(76px + var(--st));z-index:850;width:min(300px,calc(100% - 28px));background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:14px 10px 8px;display:grid;gap:2px;animation:up .2s}
+#layp{position:fixed;right:14px;top:calc(76px + var(--st));z-index:850;width:min(320px,calc(100% - 28px));background:var(--card);border-radius:24px;box-shadow:var(--sh);padding:16px 14px 10px;animation:up .2s;max-height:calc(100% - 180px);overflow:auto}
 #layp[hidden]{display:none}
-#layp .lt{font:800 16px var(--hd);padding:0 8px 6px}
-.lo{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:center;text-align:left;padding:10px 8px;border-radius:14px}
-.lo i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:block}
-.lo.on{background:var(--soft)}
-.lo.on i{border:7px solid var(--paint)}
-.lo b{display:block;font-size:16px;line-height:1.2}
-.lo small{color:var(--mute);font-weight:600;font-size:13px}
+#layp .lt{display:block;font:800 17px var(--hd);padding:0 2px}
+.lsec{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.07em;margin:14px 2px 8px}
+.lrow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lsty{display:grid;gap:5px;font-size:13px}
+.lsty span{height:62px;border-radius:14px;background:#d9e7d4 center/cover no-repeat;border:3px solid transparent;box-shadow:0 0 0 1px var(--line)}
+.lsty.on span{border-color:var(--paint);box-shadow:none}
+.lsty b{font-weight:700}
+.lsty.on b{color:var(--paint)}
+.lsty:disabled{opacity:.4}
+.lno{margin:6px 2px 0;font-size:12px;color:var(--mute)}
+.lcol{display:grid;justify-items:center;gap:1px;padding:12px 4px 10px;border-radius:16px;background:var(--soft);border:2px solid transparent}
+.lcol .lic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--card);margin-bottom:5px}
+.lcol .lic svg{width:24px;height:24px;fill:var(--mute)}
+.lcol b{font-size:14px;line-height:1.2}
+.lcol small{font-size:11px;color:var(--mute);font-weight:700}
+.lcol.on{border-color:var(--paint);background:color-mix(in srgb,var(--paint) 10%,var(--card))}
+.lcol.on .lic{background:var(--paint)}
+.lcol.on .lic svg{fill:#fff}
+.ltg{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:8px 2px}
+.ltg b{display:block;font-size:15px;line-height:1.25}
+.ltg small{display:block;font-size:12px;line-height:1.35;color:var(--mute);font-weight:600;margin-top:2px}
+.ltg i{flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:background .2s}
+.ltg i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.ltg.on i{background:var(--paint)}
+.ltg.on i::after{transform:translateX(18px)}
 #loc.on{background:var(--paint)}
 #loc.on svg{fill:#fff}
 #loc.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid var(--paint);opacity:.5;animation:ring 1.6s ease-out infinite}
@@ -524,7 +543,7 @@ async function initMap(){
  for(const cat in G)for(let r=0;r<4;r++)for(const u of [0,1])map.addImage(`m-${cat}-${r}-${u}`,hexImg(cat,r,u),{pixelRatio:2});
  map.addImage('chest',chestImg(),{pixelRatio:2});map.on('styleimagemissing',onMissing);
  for(const l of layers(TH()))map.addLayer(l);
- renderMons();renderHex();updVisited();mapReady=true;map.on('zoom',worldVis);worldCard();worldVis();setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F})}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
+ renderMons();renderHex();updVisited();mapReady=true;map.on('zoom',worldVis);worldCard();worldVis();setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r,id:p.id}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F});applyShow()}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
  for(const c of pending.splice(0))checkCountry(c);
  getJSON('map/detail.json',false).then(d=>{for(const k of ['roads','urban','admin1'])map.getSource(k).setData(topojson.feature(d,d.objects[k]))}).catch(()=>{});
  tryOnline();onboarding()}
@@ -576,7 +595,7 @@ const LODS=[];
 const OWN=['wc','wcl','hexf','hexl','terr','dots','chest','mons','bg','monhexg','monhexf','monhexl','ov-c','ov-cl','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
 let ofmIds=[],ofmKey='',styleCache={};
 async function getStyle(u){if(!styleCache[u]){const r=await fetch(u);if(!r.ok)throw 0;styleCache[u]=await r.json()}return styleCache[u]}
-async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(ofmStyle())}catch(e){try{await getStyle(OFM+'styles/positron')}catch(_){return}}online=true;$('#mode').hidden=false;applyMapMode()}
+async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(ofmStyle())}catch(e){try{await getStyle(OFM+'styles/positron')}catch(_){return}}online=true;applyMapMode();layPanel()}
 async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='sat',key=MODE()+isDark();modeBtn();if(key===ofmKey)return;ofmKey=key;const gc=GM(isDark());
  let st;try{st=await getStyle(ofmStyle())}catch(e){try{st=await getStyle(OFM+'styles/positron')}catch(_){return}}
  for(const id of ofmIds)if(map.getLayer(id))map.removeLayer(id);ofmIds=[];
@@ -617,7 +636,7 @@ function updVisited(){if(map.getLayer('visited'))map.setFilter('visited',['in',[
 const radius=p=>p.rad||(p.k==='c'?1200:(p.cat==='n'||p.cat==='x')?1500:p.k==='u'?500:350);
 function buildIndex(){MIDX={};for(const p of P){const b=h3.latLngToCell(p.y,p.x,5);(MIDX[b]=MIDX[b]||[]).push(p)}}
 function nearPlaces(lat,lng){const out=[];for(const b of h3.gridDisk(h3.latLngToCell(lat,lng,5),1))for(const p of MIDX[b]||[])out.push(p);return out}
-function renderMons(){const s=map.getSource('mons');if(!s)return;s.setData({type:'FeatureCollection',features:P.map(p=>({type:'Feature',geometry:{type:'Point',coordinates:[p.x,p.y]},properties:{id:p.id,n:p.n,img:`m-${p.cat}-${p.r}-${S.mons[p.id]?1:0}`,pimg:`ph~${S.mons[p.id]?1:0}${S.color.slice(1)}~${p.id}`,sz:SZ[p.r],so:(3-p.r)*2+(p.k==='c'?1:0)}}))})}
+function renderMons(){const s=map.getSource('mons');if(!s)return;s.setData({type:'FeatureCollection',features:P.map(p=>({type:'Feature',geometry:{type:'Point',coordinates:[p.x,p.y]},properties:{id:p.id,n:p.n,img:`m-${p.cat}-${p.r}-${S.mons[p.id]?1:0}`,pimg:`ph~${S.mons[p.id]?1:0}${S.color.slice(1)}~${p.id}`,sz:SZ[p.r],so:(3-p.r)*2+(p.k==='c'?1:0)}}))});applyShow()}
 
 /* ---------- Hexágonos ----------
    Cada hexágono mide siempre lo mismo en el mundo real (unos 130 m de ancho): al alejar el mapa se ven
@@ -784,11 +803,22 @@ function renderCities(){if(!CITIES||!mapReady)return;const cells=Object.keys(S.h
   if(v)NCV++;return {type:'Feature',geometry:f.geometry,properties:{n:P.n,mz:P.mz,v}}});
  F.sort((a,b)=>a.properties.v-b.properties.v);map.getSource('ovcity').setData({type:'FeatureCollection',features:F})}
 function setOv(m){S.ov=m;save();if(m==='city')renderCities();ovStyle();layPanel()}
-function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.keys(S.ci).length;renderCities();
- const opt=(k,t,d)=>`<button class="lo${(S.ov||'none')===k?' on':''}" data-ov="${k}"><i></i><span><b>${t}</b><small>${d}</small></span></button>`;
- p.innerHTML=`<b class="lt">Ver en el mapa</b>${opt('none','Solo mis zonas','Tus hexágonos pintados')}${opt('country','Países','Has pisado '+nc+(nc===1?' país':' países'))}${opt('city','Ciudades',CITIES?'Has visitado '+NCV+(NCV===1?' ciudad':' ciudades'):'Las que has visitado en tu color')}`}
+/* Panel "Tu mapa": estilo, qué colorear y qué mostrar */
+const ICZ='<svg viewBox="0 0 24 24"><path d="M7 2.5l4 2.3v4.6l-4 2.3-4-2.3V4.8zm10 0l4 2.3v4.6l-4 2.3-4-2.3V4.8zm-5 9l4 2.3v4.6L12 20.7l-4-2.3v-4.6z"/></svg>',
+ ICP='<svg viewBox="0 0 24 24"><path d="M5 2h2v20H5zm3 1h11l-2.6 4.5L19 12H8z"/></svg>',
+ ICC='<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 21V9.5L8 7v14zm8 0V3h8v18zm9 0v-9h3v9zM12 6v2h4V6zm0 4v2h4v-2zm0 4v2h4v-2zM4 12v2h2v-2zm0 4v2h2v-2z"/></svg>';
+function applyShow(){const sealed=Object.keys(S.mons),f=S.lf?['!',['in',['get','id'],['literal',sealed]]]:null;
+ for(const id of ['mons','monhexg','monhexf','monhexl','chest'])if(map.getLayer(id)){map.setLayoutProperty(id,'visibility',S.clean?'none':'visible');if(id!=='chest')map.setFilter(id,f)}}
+function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.keys(S.ci).length,nh=Object.keys(S.hex).length,ov=S.ov||'none',ms=MODE();renderCities();
+ const sty=(k,t)=>`<button class="lsty${ms===k?' on':''}" data-ms="${k}"${online?'':' disabled'}><span style="background-image:url(icons/thumb-${k==='sat'?'sat.jpg':'map.png'})"></span><b>${t}</b></button>`;
+ const col=(k,t,n,ic)=>`<button class="lcol${ov===k?' on':''}" data-ov="${k}"><span class="lic">${ic}</span><b>${t}</b><small>${n}</small></button>`;
+ const tg=(k,t,d)=>`<button class="ltg${S[k]?' on':''}" data-tg="${k}" role="switch" aria-checked="${S[k]?'true':'false'}"><span><b>${t}</b><small>${d}</small></span><i></i></button>`;
+ p.innerHTML=`<b class="lt">Tu mapa</b>
+ <div class="lsec">Estilo</div><div class="lrow2">${sty('sat','Satélite')}${sty('map','Mapa')}</div>${online?'':'<p class="lno">Sin internet se ve el mapa básico.</p>'}
+ <div class="lsec">Colorear</div><div class="lrow3">${col('none','Zonas',fmt(nh)+(nh===1?' pintada':' pintadas'),ICZ)}${col('country','Países',nc+(nc===1?' pisado':' pisados'),ICP)}${col('city','Ciudades',CITIES?NCV+(NCV===1?' visitada':' visitadas'):'—',ICC)}</div>
+ <div class="lsec">Mostrar</div>${tg('lf','Solo lo que te falta','Oculta los lugares que ya has sellado')}${tg('clean','Mapa limpio','Sin lugares ni cofres, para hacer capturas')}`}
 $('#lay').onclick=e=>{e.stopPropagation();const p=$('#layp');p.hidden=!p.hidden;layPanel()};
-$('#layp').onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-ov]');if(b){setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(b.dataset.ov!=='none'&&map.getZoom()>9)map.easeTo({zoom:b.dataset.ov==='country'?3:6,duration:900})}};
+$('#layp').onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(b.dataset.ov!=='none'&&map.getZoom()>9)map.easeTo({zoom:b.dataset.ov==='country'?3:6,duration:900})}};
 document.addEventListener('click',()=>{const p=$('#layp');if(p&&!p.hidden)p.hidden=true});
 /* Satélite: no dejar ampliar más allá de donde Esri tiene fotos (en algunos sitios llega al zoom 17, en otros al 19) */
 const SATZ={};let satT=0;
