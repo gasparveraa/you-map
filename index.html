@@ -21,7 +21,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--sea);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+html{background:#04070f}
+body{margin:0;background:#04070f;color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 h2,h3{font-family:var(--hd);font-weight:800;line-height:1.05;margin:0;letter-spacing:-.02em}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -138,23 +139,20 @@ nav button.on[data-n]::after{display:none}
 :root{--mapgrey:light-dark(#d3d8e0,#3a4150)}
 body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 #loc,#mode{transition:opacity .25s}
-#world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--sb));z-index:790;width:min(calc(100% - 28px),420px);background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:16px 18px 16px;animation:up .35s}
+#world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--sb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:10px;animation:up .35s}
 #world[hidden]{display:none}
-.wt{display:flex;justify-content:space-between;align-items:center}
-.wt b{font:800 17px var(--hd)}
-.wrow{display:grid;grid-template-columns:1fr 76px 1fr;align-items:center;gap:6px;margin:6px 0 10px}
-.wst{text-align:center;display:grid}
-.wst b{font:800 40px var(--hd);letter-spacing:-.04em;color:var(--paint);line-height:1}
-.wst b small{font-size:20px}
-.wst span{color:var(--mute);font-weight:700;font-size:14px;margin-top:4px}
-.donut{width:76px;height:76px}
-.donut circle{fill:none;stroke-width:9}
+.wbar{display:grid;grid-template-columns:60px repeat(3,minmax(0,1fr));align-items:center;gap:4px;background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:8px 10px 8px 8px;text-align:center}
+.dn{position:relative;width:56px;height:56px;display:grid;place-items:center}
+.dn .donut{position:absolute;inset:0;width:56px;height:56px}
+.dn b{font:800 15px var(--hd);color:var(--paint);letter-spacing:-.03em}
+.donut circle{fill:none;stroke-width:8}
 .donut .dbg{stroke:var(--soft)}
 .donut .dfg{stroke:var(--paint);stroke-linecap:round}
-.wmini{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:16px;padding:10px 4px;text-align:center;margin-bottom:12px}
-.wmini b{display:block;font:800 18px var(--hd)}
-.wmini span{color:var(--mute);font-size:12px;font-weight:700}
-#world .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.ws{display:grid;line-height:1.1}
+.ws b{font:800 20px var(--hd);letter-spacing:-.03em}
+.ws small{color:var(--mute);font-weight:700;font-size:12px}
+.wgo{width:60px;height:72px;border-radius:22px;background:var(--paint);box-shadow:var(--sh);display:grid;place-items:center;align-self:stretch;height:auto}
+.wgo svg{width:26px;height:26px;fill:#fff}
 .geo{display:block;width:100%;height:auto}
 .geo path{transition:opacity .15s}
 .geo .inset{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
@@ -416,7 +414,7 @@ const HASGL=(()=>{try{const c=document.createElement('canvas');return !!(c.getCo
 const dataP=Promise.all([getJSON('map/base.json',true),getJSON('places.json',true),getJSON('countries_info.json',true)]);
 const STUB={on(){},addControl(){},jumpTo(){},easeTo(){},flyTo(){},fitBounds(){},getZoom:()=>14,getContainer:()=>document.body,project:()=>({x:0,y:0}),getLayer:()=>null,getSource:()=>null,getStyle:()=>({layers:[]}),touchZoomRotate:{disableRotation(){}},getCanvas:()=>({style:{}})};
 maplibregl.addProtocol('yg',async p=>{const m=p.url.match(/^yg:\/\/([^/]+)\/(\d+-\d+)/);if(m&&!/^NotoSans(Regular|Medium|Italic)$/.test(m[1])){try{const r=await fetch(OFM+'fonts/'+m[1]+'/'+m[2]+'.pbf');return {data:await r.arrayBuffer()}}catch(e){return {data:new ArrayBuffer(0)}}}try{const r=await fetch(BASE+'fonts/'+m[1]+'/'+m[2]+'.json');if(!r.ok)throw 0;const b=atob(await r.json()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return {data:u.buffer}}catch(e){return {data:new ArrayBuffer(0)}}});
-const map=!HASGL?STUB:new maplibregl.Map({container:'map',style:{version:8,projection:{type:'globe'},sky:{'sky-color':'#2f6fd6','sky-horizon-blend':.5,'horizon-color':'#cfe3ff','horizon-fog-blend':.5,'fog-color':'#2f6fd6','fog-ground-blend':.5,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,7,1,10,0]},glyphs:'yg://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':TH().sea}}]},center:[S.pos[1],Math.max(-60,S.pos[0]-16)],zoom:1.7,maxZoom:18.5,minZoom:1,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
+const map=!HASGL?STUB:new maplibregl.Map({container:'map',style:{version:8,projection:{type:'globe'},sky:{'sky-color':'#2f6fd6','sky-horizon-blend':.5,'horizon-color':'#cfe3ff','horizon-fog-blend':.5,'fog-color':'#2f6fd6','fog-ground-blend':.5,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,7,1,10,0]},glyphs:'yg://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':TH().sea}}]},center:[S.pos[1],Math.max(-60,S.pos[0]-6)],zoom:2,maxZoom:18.5,minZoom:1,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
 map.touchZoomRotate.disableRotation();
 HASGL&&map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Natural Earth · UNESCO · Wikidata'}),'bottom-right');
 let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);
@@ -637,15 +635,11 @@ function renderChests(){const s=map.getSource('chest');if(!s)return;const F=[];f
 const NCT=()=>CLIST().length;
 function worldCard(){const w=$('#world');if(!w||!P.length)return;const nc=Object.keys(S.ci).length,t=NCT()||197,pc=Math.round(nc/t*100),nm=Object.keys(S.mons).filter(id=>PI[id]).length,km2=Object.keys(S.hex).length*CELLKM2;
  const R=26,C=2*Math.PI*R,frac=Math.max(nc?.02:0,nc/t);
- w.innerHTML=`<div class="wt"><b>Tu mundo</b><button class="link" id="wtl">Tu historia</button></div>
- <div class="wrow"><div class="wst"><b>${pc}<small>%</small></b><span>del mundo</span></div>
- <svg class="donut" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" class="dbg"/><circle cx="32" cy="32" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>
- <div class="wst"><b>${nc}</b><span>${nc===1?'país':'países'}</span></div></div>
- <div class="wmini"><div><b>${fmt(nm)}</b><span>lugares</span></div><div><b>${fmt(Object.keys(S.hex).length)}</b><span>hexágonos</span></div><div><b>${km2<10?fmt(km2,1):fmt(Math.round(km2))}</b><span>km² pintados</span></div></div>
- <div class="acts"><button class="btn" id="wgo">Ir a mi zona</button><button class="btn alt" id="wpa">Ver países</button></div>`;
+ w.innerHTML=`<button class="wbar" id="wpa" aria-label="Ver tus países"><span class="dn"><svg class="donut" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" class="dbg"/><circle cx="32" cy="32" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><b>${pc}%</b></span>
+ <span class="ws"><b>${nc}</b><small>${nc===1?'país':'países'}</small></span><span class="ws"><b>${fmt(nm)}</b><small>lugares</small></span><span class="ws"><b>${km2<10?fmt(km2,1):fmt(Math.round(km2))}</b><small>km²</small></span></button>
+ <button class="wgo" id="wgo" aria-label="Ir a mi zona"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg></button>`;
  $('#wgo').onclick=()=>{document.body.classList.remove('globe');map.flyTo({center:[S.pos[1],S.pos[0]],zoom:15,duration:2600})};
- $('#wpa').onclick=()=>{pv='land';openSheet('pass')};
- $('#wtl').onclick=()=>{openSheet('pass');rHist(null,'home')}}
+ $('#wpa').onclick=()=>{pv='land';openSheet('pass')}}
 function worldVis(){if(!mapReady)return;const on=map.getZoom()<3.2;document.body.classList.toggle('globe',on);$('#world').hidden=!on}
 
 /* ---------- Mapas dibujados (SVG): países y regiones ---------- */
@@ -752,7 +746,7 @@ async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFl
   const c=e.target.closest('[data-iso]');if(c){pv='land';tab='pass';document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab==='pass'));countryView(c.dataset.iso)}}}
 function friendsHTML(){const L=Object.entries(S.friends).sort((a,b)=>b[1].at-a[1].at);
  return `<h3>Amigos</h3><p class="mute" style="margin-top:-6px">Mándales tu enlace y compárate: países, monumentos y lo que tenéis en común.</p>
- <div class="acts" style="margin:12px 0"><button class="btn" data-a="share">Compartir mi mapa</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
+ <div class="acts" style="margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-a="share">Compartir mi mapa</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
  ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${u}"><span class="av hx" style="background:${fc}">${initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
 function addFriendModal(){let v='';modal(`<h2>Añadir amigo</h2><p>Pega aquí el enlace que te ha mandado tu amigo.</p><textarea id="fcode" style="width:100%;height:90px" placeholder="https://gasparveraa.github.io/you-map/#amigo=…" oninput="window.__fv=this.value"></textarea>`,
  [['Añadir','btn',async()=>{try{const u=await addFriend(window.__fv);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}rCompare(u)}catch(e){toast('Ese enlace no es válido')}}],['Cancelar','btn alt',null]])}
@@ -989,11 +983,11 @@ async function countryView(iso){await needFlags();const c=CI[iso];if(!c)return;
 const COLORS=['#2e5bff','#ff5a1f','#e8318a','#8b4dff','#0ea5a4','#1a1c22'];
 function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),na=Object.keys(S.ach).length;
  $('#sheetIn').innerHTML=`<div class="me-top"><div class="hx">${l}</div><div style="flex:1"><input id="nm" class="name" value="${esc(S.name)}" maxlength="24" aria-label="Tu nombre"><p class="mute">${esc(rankOf(l))}. Te faltan ${fmt(b-S.xp)} XP para el nivel ${l+1}.</p><div class="bar"><i style="width:${(S.xp-a)/(b-a)*100}%"></i></div></div></div>
+ ${friendsHTML()}
  <h3>Misiones de hoy</h3>
  ${ms.map(x=>{const p=Math.min(x.g,progOf(x)),c=claimed(x),ok=p>=x.g;return `<div class="mis${c?' done':''}"><b>${esc(x.t)}</b><div class="bar"><i style="width:${p/x.g*100}%"></i></div><small>${x.k==='km'?fmt(p,1)+' de '+x.g+' km':Math.floor(p)+' de '+x.g}</small><div class="r">${c?'<small style="color:#16a34a">Hecha</small>':ok?`<button class="btn sun" data-claim="${x.id}">Cobrar</button>`:`<span class="xp">+${x.x} XP</span>`}</div></div>`}).join('')}
  <h3>Tus números</h3>
  <div class="nums"><div><b style="color:var(--paint)">${fmt(s.nh)}</b><span>hexágonos</span></div><div><b>${fmt(s.km,1)}</b><span>km caminados</span></div><div><b>${fmt(s.nm)}</b><span>lugares sellados</span></div><div><b>${s.nc}</b><span>países</span></div></div>
- ${friendsHTML()}
  <h3>Medallas: ${na} de ${ACH.length}</h3>
  <div class="medals">${ACH.map(([id,t])=>{const u=S.ach[id];return `<div class="medal${u?'':' lock'}">${hexIcon('',u?ICO.star:ICO.lock)}<b>${esc(t)}</b></div>`}).join('')}</div>
  <details><summary>Ajustes</summary>
