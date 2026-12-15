@@ -139,20 +139,31 @@ nav button.on[data-n]::after{display:none}
 :root{--mapgrey:light-dark(#d3d8e0,#3a4150)}
 body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 #loc,#mode{transition:opacity .25s}
-#world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--sb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:10px;animation:up .35s}
+#world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--sb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px;align-items:center;background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:12px;animation:up .35s}
 #world[hidden]{display:none}
-.wbar{display:grid;grid-template-columns:60px repeat(3,minmax(0,1fr));align-items:center;gap:4px;background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:8px 10px 8px 8px;text-align:center}
-.dn{position:relative;width:56px;height:56px;display:grid;place-items:center}
-.dn .donut{position:absolute;inset:0;width:56px;height:56px}
-.dn b{font:800 15px var(--hd);color:var(--paint);letter-spacing:-.03em}
-.donut circle{fill:none;stroke-width:8}
+.wtop{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
+.dn{position:relative;flex:none;width:72px;height:72px;display:grid;place-content:center;text-align:center;line-height:1}
+.dn .donut{position:absolute;inset:0;width:72px;height:72px}
+.dn b{font:800 17px var(--hd);color:var(--paint);letter-spacing:-.03em}
+.dn small{font-size:8.5px;font-weight:700;color:var(--mute);margin-top:3px}
+.donut circle{fill:none;stroke-width:7}
 .donut .dbg{stroke:var(--soft)}
 .donut .dfg{stroke:var(--paint);stroke-linecap:round}
-.ws{display:grid;line-height:1.1}
-.ws b{font:800 20px var(--hd);letter-spacing:-.03em}
-.ws small{color:var(--mute);font-weight:700;font-size:12px}
-.wgo{width:60px;height:72px;border-radius:22px;background:var(--paint);box-shadow:var(--sh);display:grid;place-items:center;align-self:stretch;height:auto}
-.wgo svg{width:26px;height:26px;fill:#fff}
+.wid{display:grid;gap:1px;min-width:0}
+.wid small{color:var(--mute);font-weight:700;font-size:12px}
+.wid b{font:800 20px var(--hd);letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wid b i{font:600 13px Figtree,system-ui,sans-serif;font-style:normal;color:var(--mute);letter-spacing:0}
+.wfl{display:flex;align-items:center;height:28px;margin-top:4px;padding-left:8px}
+.wf{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--card);margin-left:-8px;background:var(--soft);box-sizing:border-box}
+.wmore{display:grid;place-items:center;font:800 10px var(--hd);color:var(--mute)}
+.wfl em{font-style:normal;color:var(--mute);font-size:12px;font-weight:600;margin-left:-8px}
+.wgo{display:grid;justify-items:center;gap:4px;background:var(--paint);color:#fff;border-radius:20px;padding:12px 12px 10px;box-shadow:0 8px 18px rgba(46,91,255,.35)}
+.wgo svg{width:24px;height:24px;fill:#fff}
+.wgo span{font:800 10px var(--hd);white-space:nowrap}
+.wst{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wst span{background:var(--soft);border-radius:16px;padding:9px 4px 8px;text-align:center;display:grid;gap:2px;line-height:1.1}
+.wst b{font:800 19px var(--hd);letter-spacing:-.03em}
+.wst small{color:var(--mute);font-weight:700;font-size:11px}
 .geo{display:block;width:100%;height:auto}
 .geo path{transition:opacity .15s}
 .geo .inset{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
@@ -635,14 +646,18 @@ function renderChests(){const s=map.getSource('chest');if(!s)return;const F=[];f
 
 /* ---------- Tu mundo: tarjeta al ver el globo ---------- */
 const NCT=()=>CLIST().length;
-function worldCard(){const w=$('#world');if(!w||!P.length)return;const nc=Object.keys(S.ci).length,t=NCT()||197,pc=Math.round(nc/t*100),nm=Object.keys(S.mons).filter(id=>PI[id]).length,km2=Object.keys(S.hex).length*CELLKM2;
- const R=26,C=2*Math.PI*R,frac=Math.max(nc?.02:0,nc/t);
- w.innerHTML=`<button class="wbar" id="wpa" aria-label="Ver tus países"><span class="dn"><svg class="donut" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" class="dbg"/><circle cx="32" cy="32" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><b>${pc}%</b></span>
- <span class="ws"><b>${nc}</b><small>${nc===1?'país':'países'}</small></span><span class="ws"><b>${fmt(nm)}</b><small>lugares</small></span><span class="ws"><b>${km2<10?fmt(km2,1):fmt(Math.round(km2))}</b><small>km²</small></span></button>
- <button class="wgo" id="wgo" aria-label="Ir a mi zona"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg></button>`;
+function worldCard(){const w=$('#world');if(!w||!P.length)return;
+ if(Object.keys(S.ci).length&&!FLAGS){needFlags().then(()=>{if(FLAGS)worldCard()});}
+ const cs=Object.keys(S.ci).sort((a,b)=>S.ci[b]-S.ci[a]),nc=cs.length,t=NCT()||197,pc=nc/t*100,nm=Object.keys(S.mons).filter(id=>PI[id]).length;
+ const R=28,C=2*Math.PI*R,frac=Math.max(nc?.02:0,nc/t),pcs=pc>0&&pc<1?'&lt;1':Math.round(pc),nco=new Set(cs.map(i=>CI[i]&&CI[i].reg).filter(Boolean)).size;
+ const fl=nc?cs.slice(0,5).map(i=>flagImg(i,'wf')).join('')+(nc>5?`<span class="wf wmore">+${nc-5}</span>`:''):'<em>Tu primer país te espera</em>';
+ w.innerHTML=`<button class="wtop" id="wpa" aria-label="Ver tus países"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
+ <span class="wid"><small>Tu mundo</small><b>${nco} <i>de 6 continentes</i></b><span class="wfl">${fl}</span></span></button>
+ <button class="wgo" id="wgo" aria-label="Ir a mi zona"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 017 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 017-7zm0 4a3 3 0 100 6 3 3 0 000-6z"/></svg><span>Mi zona</span></button>
+ <div class="wst"><span><b>${nc}</b><small>de ${t} países</small></span><span><b>${fmt(nm)}</b><small>lugares</small></span><span><b>${S.km<10?fmt(S.km,1):fmt(Math.round(S.km))}</b><small>km recorridos</small></span></div>`;
  $('#wgo').onclick=()=>{document.body.classList.remove('globe');map.flyTo({center:[S.pos[1],S.pos[0]],zoom:15,duration:2600})};
  $('#wpa').onclick=()=>{pv='land';openSheet('pass')}}
-function worldVis(){if(!mapReady)return;const on=map.getZoom()<3.2;document.body.classList.toggle('globe',on);$('#world').hidden=!on}
+function worldVis(){if(!mapReady)return;const on=map.getZoom()<3.2;if(on&&$('#world').hidden)worldCard();document.body.classList.toggle('globe',on);$('#world').hidden=!on}
 
 /* ---------- Mapas dibujados (SVG): países y regiones ---------- */
 const polysOf=g=>!g?[]:g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
@@ -814,6 +829,7 @@ function step(ts){if(!walk)return;if(!walk.last)walk.last=ts;const dt=Math.min(.
 function flyTo(p,label){walk=null;S.flights++;S.pos=p;me.setLngLat([p[1],p[0]]);curCell=h3.latLngToCell(p[0],p[1],RES);map.flyTo({center:[p[1],p[0]],zoom:14.5,duration:2200});toast('Aterrizas en '+label);setTimeout(()=>visit(curCell),2300);save()}
 map.on('click',e=>{const f=map.getLayer('mons')?map.queryRenderedFeatures(e.point,{layers:['mons']}):[];if(f.length){const p=PI[f[0].properties.id];if(p)placeModal(p);return}
   if(gpsId!==null)return;
+  if(!canWalk()){hint('Para pintar, enciende el GPS y sal a caminar',3500);return}
   const to=[e.lngLat.lat,e.lngLat.lng],d=hav(S.pos,to);
   if(d>30000)modal(`<h2>Está a ${dist(d)}</h2><p>Demasiado lejos para ir andando. ¿Vuelas hasta allí? En avión no se pinta nada.</p>`,[['Volar allí','btn',()=>flyTo(to,'tu destino')],['Cancelar','btn alt',null]]);
   else walkTo(to)});
@@ -824,6 +840,8 @@ let gpsId=null,lastFix=null;
 /* Dentro de la app de iPhone (Capacitor) se usa el GPS nativo, que sigue pintando con la app cerrada o el móvil bloqueado */
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const BGGEO=NATIVE&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('BackgroundGeolocation'):null;
+/* En el móvil solo se pinta con el GPS (no se puede ir tocando el mapa). Tocar el mapa para caminar queda solo en el ordenador, para probar */
+const canWalk=()=>!NATIVE&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 const canGPS=()=>!!BGGEO||('geolocation' in navigator&&!/claude/i.test(location.hostname));
 function gpsStop(){if(gpsId!==null)try{if(BGGEO)BGGEO.removeWatcher({id:gpsId});else navigator.geolocation.clearWatch(gpsId)}catch(e){}gpsId=null;S.gps=0;save();lastFix=null;$('#loc').classList.remove('on');hint('')}
 function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no deja usar tu ubicación. Toca el mapa y tu personaje caminará hasta allí. Para caminar de verdad, abre You Map desde gasparveraa.github.io/you-map.</p>')}
@@ -877,7 +895,7 @@ const photoBox=(p,u)=>p.im?`<div class="phw${u?'':' lock'}"><img alt="" ${imgSrc
 const learn=p=>p.q?`<a class="more-link" href="https://www.wikidata.org/wiki/Special:GoToLinkedPage/eswiki/${esc(p.q)}" target="_blank" rel="noopener">Saber más</a><br>`:'';
 function unlockModal(p){modal(`${photoBox(p,1)}${monHex(p,1)}<h2>${esc(p.n)}</h2><p>${where(p)}<br>Sellado en tu pasaporte.</p><div class="reward">+${RAR[p.r].xp} XP</div>`)}
 function placeModal(p){const u=S.mons[p.id],d=hav(S.pos,[p.y,p.x]);
-  const go=u||gpsId!==null?[]:d<30000?[['Ir caminando','btn',()=>{closeSheet();walkTo([p.y,p.x])}]]:[['Volar cerca','btn',()=>{closeSheet();flyTo([p.y-.012,p.x],p.city||p.n)}]];
+  const go=u||gpsId!==null||!canWalk()?[]:d<30000?[['Ir caminando','btn',()=>{closeSheet();walkTo([p.y,p.x])}]]:[['Volar cerca','btn',()=>{closeSheet();flyTo([p.y-.012,p.x],p.city||p.n)}]];
   modal(`${photoBox(p,u)}${monHex(p,u)}<h2>${esc(p.n)}</h2>${p.d?`<p class="desc">${esc(p.d[0].toUpperCase()+p.d.slice(1))}.</p>`:''}<p>${where(p)}<br>${u?'Ya lo tienes sellado.':'A '+dist(d)+' de ti. Vale '+RAR[p.r].xp+' XP.'}</p>${learn(p)}`,[...go,['Ver en el mapa',go.length?'btn alt':'btn',()=>{closeSheet();map.flyTo({center:[p.x,p.y],zoom:15})}],['Cerrar','btn alt',null]])}
 
 /* ---------- Misiones y medallas ---------- */
@@ -1025,7 +1043,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   <div class="set"><b>Color de tus hexágonos</b><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
   <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${MODE()==='sat'?'on':''}">Satélite</button><button data-ms="map" class="${MODE()==='map'?'on':''}">Mapa</button></div><p>Se ve en tu web; dentro de Claude solo está el mapa sencillo.</p></div>
   <div class="set"><b>Pasar tu progreso a otro móvil</b><p>Copia el código, pégalo aquí mismo en el otro dispositivo y pulsa Cargar.</p><textarea id="bk" aria-label="Código de progreso"></textarea><div class="acts"><button class="btn alt" data-a="copy">Copiar</button><button class="btn alt" data-a="load">Cargar</button></div></div>
-  <div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>
+  ${canWalk()?`<div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>`:''}
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
  </details>
  <p class="mute" style="font-size:13px;margin-top:24px">Mapa: Natural Earth y OpenStreetMap. Lugares: UNESCO y Wikidata. Fotos: Wikimedia Commons, cada una con su autor y licencia en su página. Banderas: flag-icons.</p>`;
