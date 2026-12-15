@@ -398,6 +398,10 @@ function layers(T){const hl={'text-color':T.label,'text-halo-color':T.halo,'text
  L.push({id:'hexf',type:'fill',source:'hex',minzoom:12,paint:{'fill-color':S.color,'fill-opacity':['interpolate',['linear'],['get','n'],1,.38,6,.5,20,.62]}});
  L.push({id:'hexl',type:'line',source:'hex',minzoom:14.5,paint:{'line-color':T.hexLine,'line-width':.8,'line-opacity':['interpolate',['linear'],['zoom'],14.5,0,15.5,.55]}});
  L.push({id:'terr',type:'line',source:'terr',minzoom:12,layout:{'line-join':'round'},paint:{'line-color':S.color,'line-width':['interpolate',['linear'],['zoom'],8,1,14,2.5,18,4],'line-opacity':.95}});
+ /* El hexágono de cada lugar brilla con el color de su rareza */
+ L.push({id:'monhexg',type:'line',source:'monhex',minzoom:12,paint:{'line-color':['match',['get','r'],3,'#ffc400',2,'#9b5cff',1,'#1e9bff','#a3adbf'],'line-width':['interpolate',['linear'],['zoom'],12,4,16,10],'line-blur':['interpolate',['linear'],['zoom'],12,3,16,7],'line-opacity':['match',['get','r'],0,.35,.85]}});
+ L.push({id:'monhexf',type:'fill',source:'monhex',minzoom:12,paint:{'fill-color':['match',['get','r'],3,'#ffc400',2,'#9b5cff',1,'#1e9bff','#a3adbf'],'fill-opacity':['match',['get','r'],0,.12,3,.4,.3]}});
+ L.push({id:'monhexl',type:'line',source:'monhex',minzoom:12,paint:{'line-color':['match',['get','r'],3,'#ffc400',2,'#9b5cff',1,'#1e9bff','#a3adbf'],'line-width':['interpolate',['linear'],['zoom'],12,1.2,16,2.5],'line-opacity':['match',['get','r'],0,.6,1]}});
  L.push({id:'ov-city',type:'circle',source:'ovcity',layout:{visibility:'none'},paint:{'circle-color':['case',['get','v'],S.color,'rgba(120,128,145,.9)'],'circle-stroke-color':'#fff','circle-stroke-width':['case',['get','v'],2.5,1.5],
   'circle-radius':['interpolate',['linear'],['zoom'],2,['case',['get','v'],6,2.5],7,['case',['get','v'],9,4.5],13,['case',['get','v'],13,7]],
   'circle-opacity':['interpolate',['linear'],['zoom'],2,['case',['get','v'],1,['<=',['get','mz'],3],1,0],5,['case',['get','v'],1,['<=',['get','mz'],6],1,0],8,1],
@@ -423,11 +427,11 @@ async function initMap(){
  const add=(id,data)=>map.addSource(id,{type:'geojson',data,tolerance:.45,buffer:64});
  add('land',L('land'));add('countries',countries);add('borders',L('borders'));add('lakes',L('lakes'));add('rivers',L('rivers'));add('cities',L('cities'));add('marine',L('marine'));add('clabels',clabels);
  for(const k of ['roads','urban','admin1','chest','mons'])map.addSource(k,{type:'geojson',data:EMPTY});
- for(const k of ['hex','terr','dots','ovcity',...LODS.map(([r])=>'lod'+r)])map.addSource(k,{type:'geojson',data:EMPTY,tolerance:0,buffer:16});
+ for(const k of ['hex','terr','dots','ovcity','monhex',...LODS.map(([r])=>'lod'+r)])map.addSource(k,{type:'geojson',data:EMPTY,tolerance:0,buffer:16});
  for(const cat in G)for(let r=0;r<4;r++)for(const u of [0,1])map.addImage(`m-${cat}-${r}-${u}`,hexImg(cat,r,u),{pixelRatio:2});
  map.addImage('chest',chestImg(),{pixelRatio:2});map.on('styleimagemissing',onMissing);
  for(const l of layers(TH()))map.addLayer(l);
- renderMons();renderHex();updVisited();mapReady=true;ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
+ renderMons();renderHex();updVisited();mapReady=true;setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F})}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
  for(const c of pending.splice(0))checkCountry(c);
  getJSON('map/detail.json',false).then(d=>{for(const k of ['roads','urban','admin1'])map.getSource(k).setData(topojson.feature(d,d.objects[k]))}).catch(()=>{});
  tryOnline();onboarding()}
@@ -475,7 +479,7 @@ function gmap(L,id,c){const P=L.paint=L.paint||{},Y=L.layout=L.layout||{};
 const NOISE=/poi|housenumber|aeroway|aerialway|shield|airport|railway|transit|ferry|oneway/i;
 const SATKEEP=/^(boundary|highway_(major|motorway)_inner|highway[-_]name|label_|place_|water_name|waterway_line_label)/;
 const LODS=[[3,0,5],[5,5,8],[7,8,10.5],[8,10.5,12]];
-const OWN=['hexf','hexl','terr','dots','chest','mons','bg','ov-c','ov-cl','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
+const OWN=['hexf','hexl','terr','dots','chest','mons','bg','monhexg','monhexf','monhexl','ov-c','ov-cl','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
 let ofmIds=[],ofmKey='',styleCache={};
 async function getStyle(u){if(!styleCache[u]){const r=await fetch(u);if(!r.ok)throw 0;styleCache[u]=await r.json()}return styleCache[u]}
 async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(ofmStyle())}catch(e){try{await getStyle(OFM+'styles/positron')}catch(_){return}}online=true;$('#mode').hidden=false;applyMapMode()}
