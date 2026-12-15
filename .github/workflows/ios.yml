@@ -1,0 +1,28 @@
+# Compila la app de iPhone en un Mac de GitHub para comprobar que funciona.
+# No la firma ni la sube a la App Store: para eso hace falta la cuenta de desarrollador de Apple.
+name: App de iPhone (comprobar)
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'index.html', '.github/workflows/ios.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Instalar
+        working-directory: app
+        run: npm ci || npm install
+      - name: Copiar la web dentro de la app
+        working-directory: app
+        run: npm run sync
+      - name: Compilar para el simulador de iPhone
+        working-directory: app/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40

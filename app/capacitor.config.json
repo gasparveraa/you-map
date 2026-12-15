@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.gasparveraa.youmap",
+  "appName": "You Map",
+  "webDir": "www",
+  "backgroundColor": "#04070f",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#04070f"
+  }
+}
