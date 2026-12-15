@@ -823,12 +823,11 @@ function applyShow(){const sealed=Object.keys(S.mons),f=S.lf?['!',['in',['get','
  for(const id of ['mons','monhexg','monhexf','monhexl','chest'])if(map.getLayer(id)){map.setLayoutProperty(id,'visibility',S.clean?'none':'visible');if(id!=='chest')map.setFilter(id,f)}}
 function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.keys(S.ci).length,nh=Object.keys(S.hex).length,ov=S.ov||'none',ms=MODE();renderCities();
  const sty=(k,t)=>`<button class="lsty${ms===k?' on':''}" data-ms="${k}"${online?'':' disabled'}><span style="background-image:url(icons/thumb-${k==='sat'?'sat.jpg':'map.png'})"></span><b>${t}</b></button>`;
- const col=(k,t,n,ic)=>`<button class="lcol${ov===k?' on':''}" data-ov="${k}"><span class="lic">${ic}</span><b>${t}</b><small>${n}</small></button>`;
+ const col=(k,t,ic)=>`<button class="lcol${ov===k?' on':''}" data-ov="${k}"><span class="lic">${ic}</span><b>${t}</b></button>`;
  p.innerHTML=`<b class="lt">Tu mapa</b>
  <div class="lsec">Estilo</div><div class="lrow2">${sty('sat','Satélite')}${sty('map','Mapa')}</div>${online?'':'<p class="lno">Sin internet se ve el mapa básico.</p>'}
- <div class="lsec">Colorear</div><div class="lrow2">${col('country','Países',nc+(nc===1?' pisado':' pisados'),ICP)}${col('region','Provincias',NRT?'o estados: '+NRV+' de '+NRT:'o estados',ICR)}</div>
- <p class="lno">${ov==='none'?'Elige uno para colorear el mapa. Ahora ves tus hexágonos.':'Tócalo otra vez para ver solo tus hexágonos.'}</p>`;
- if(regN!==Object.keys(S.ci).length&&!regBusy)renderRegions()}
+ <div class="lsec">Colorear</div><div class="lrow2">${col('country','Países',ICP)}${col('region','Provincias',ICR)}</div>
+ <p class="lno">${ov==='none'?'Elige uno para colorear el mapa. Ahora ves tus hexágonos.':'Tócalo otra vez para ver solo tus hexágonos.'}</p>`;}
 $('#lay').onclick=e=>{e.stopPropagation();const p=$('#layp');p.hidden=!p.hidden;layPanel()};
 $('#layp').onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){setOv((S.ov||'none')===b.dataset.ov?'none':b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(S.ov!=='none'&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
 document.addEventListener('click',()=>{const p=$('#layp');if(p&&!p.hidden)p.hidden=true});
