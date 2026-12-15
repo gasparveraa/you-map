@@ -1,0 +1,16 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77.465,18.476],[-77.491,18.196],[-77.211,18.186],[-76.996,18.242],[-77.07,18.413],[-77.465,18.476]]]},"properties":{"c":"JM","g":"Parroquia de Saint Ann"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77.465,18.476],[-77.736,18.507],[-77.781,18.234],[-77.64,18.221],[-77.491,18.196],[-77.465,18.476]]]},"properties":{"c":"JM","g":"Parroquia de Trelawny"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77.736,18.507],[-77.902,18.519],[-78,18.447],[-77.921,18.296],[-77.896,18.196],[-77.781,18.234],[-77.736,18.507]]]},"properties":{"c":"JM","g":"Parroquia de Saint James"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-78,18.447],[-78.231,18.444],[-78.346,18.298],[-78.1,18.339],[-77.921,18.296],[-78,18.447]]]},"properties":{"c":"JM","g":"Parroquia de Hanover"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77.921,18.296],[-78.1,18.339],[-78.346,18.298],[-78.341,18.222],[-78.075,18.198],[-77.965,18.051],[-77.896,18.196],[-77.921,18.296]]]},"properties":{"c":"JM","g":"Parroquia de Westmoreland"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77.781,18.234],[-77.896,18.196],[-77.965,18.051],[-77.724,17.854],[-77.565,17.857],[-77.64,18.221],[-77.781,18.234]]]},"properties":{"c":"JM","g":"Parroquia de Saint Elizabeth"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77.64,18.221],[-77.565,17.857],[-77.395,17.853],[-77.38,17.969],[-77.491,18.196],[-77.64,18.221]]]},"properties":{"c":"JM","g":"Parroquia de Manchester"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77.491,18.196],[-77.38,17.969],[-77.395,17.853],[-77.216,17.717],[-77.135,17.885],[-77.211,18.186],[-77.491,18.196]]]},"properties":{"c":"JM","g":"Parroquia de Clarendon"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-77.211,18.186],[-77.135,17.885],[-76.955,17.833],[-76.85,17.992],[-76.873,18.148],[-76.996,18.242],[-77.211,18.186]]]},"properties":{"c":"JM","g":"Parroquia de Saint Catherine"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-76.85,17.992],[-76.812,17.972],[-76.781,17.995],[-76.727,17.954],[-76.657,17.93],[-76.628,18.074],[-76.751,18.139],[-76.873,18.148],[-76.85,17.992]]]},"properties":{"c":"JM","g":"Parroquia de Saint Andrew"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-76.812,17.972],[-76.727,17.954],[-76.781,17.995],[-76.812,17.972]]]},"properties":{"c":"JM","g":"Parroquia de Kingston"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-76.657,17.93],[-76.524,17.86],[-76.307,17.87],[-76.257,17.996],[-76.628,18.074],[-76.657,17.93]]]},"properties":{"c":"JM","g":"Parroquia de Saint Thomas"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-76.628,18.074],[-76.257,17.996],[-76.351,18.156],[-76.701,18.267],[-76.751,18.139],[-76.628,18.074]]]},"properties":{"c":"JM","g":"Parroquia de Portland"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-76.996,18.242],[-76.873,18.148],[-76.751,18.139],[-76.701,18.267],[-76.895,18.409],[-77.07,18.413],[-76.996,18.242]]]},"properties":{"c":"JM","g":"Parroquia de Saint Mary"}}
+]}

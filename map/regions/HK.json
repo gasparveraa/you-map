@@ -1,0 +1,20 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.082,22.529],[114.085,22.523],[114.14,22.468],[114.333,22.512],[114.23,22.556],[114.082,22.529]]]},"properties":{"c":"HK","g":"Norte"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[113.996,22.316],[113.893,22.293],[113.928,22.211],[114.03,22.316],[113.996,22.316]]]},"properties":{"c":"HK","g":"Islas"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.251,22.249],[114.189,22.259],[114.162,22.258],[114.113,22.272],[114.207,22.212],[114.251,22.249]]]},"properties":{"c":"HK","g":"Meridional"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.162,22.258],[114.166,22.279],[114.113,22.272],[114.162,22.258]]]},"properties":{"c":"HK","g":"Central y Occidental"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.189,22.259],[114.179,22.279],[114.166,22.279],[114.162,22.258],[114.189,22.259]]]},"properties":{"c":"HK","g":"Wan Chai"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.251,22.249],[114.179,22.279],[114.189,22.259],[114.251,22.249]]]},"properties":{"c":"HK","g":"Oriental"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.112,22.358],[114.151,22.367],[114.171,22.418],[114.137,22.412],[114.036,22.382],[114.021,22.35],[114.112,22.358]]]},"properties":{"c":"HK","g":"Tsuen Wan"}},
+{"type":"Feature","geometry":{"type":"MultiPolygon","coordinates":[[[[114.14,22.468],[114.137,22.412],[114.171,22.418],[114.205,22.425],[114.333,22.512],[114.14,22.468]]],[[[114.251,22.431],[114.251,22.396],[114.367,22.446],[114.251,22.431]]]]},"properties":{"c":"HK","g":"Tai Po"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.151,22.367],[114.159,22.342],[114.17,22.345],[114.186,22.348],[114.223,22.356],[114.251,22.396],[114.251,22.431],[114.205,22.425],[114.171,22.418],[114.151,22.367]]]},"properties":{"c":"HK","g":"Sha Tin"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.251,22.396],[114.223,22.356],[114.234,22.333],[114.243,22.286],[114.367,22.446],[114.251,22.396]]]},"properties":{"c":"HK","g":"Sai Kung"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.234,22.333],[114.205,22.335],[114.212,22.311],[114.243,22.286],[114.234,22.333]]]},"properties":{"c":"HK","g":"Kwun Tong"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.17,22.345],[114.175,22.323],[114.177,22.291],[114.212,22.311],[114.205,22.335],[114.186,22.348],[114.17,22.345]]]},"properties":{"c":"HK","g":"Ciudad de Kowloon"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.175,22.323],[114.16,22.322],[114.177,22.291],[114.175,22.323]]]},"properties":{"c":"HK","g":"Yau Tsim Mong"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.159,22.342],[114.146,22.332],[114.16,22.322],[114.175,22.323],[114.17,22.345],[114.159,22.342]]]},"properties":{"c":"HK","g":"Sham Shui Po"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.112,22.358],[114.146,22.332],[114.159,22.342],[114.151,22.367],[114.112,22.358]]]},"properties":{"c":"HK","g":"Kwai Tsing"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.036,22.382],[113.941,22.427],[114.021,22.35],[114.036,22.382]]]},"properties":{"c":"HK","g":"Tuen Mun"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.085,22.523],[113.941,22.427],[114.036,22.382],[114.137,22.412],[114.14,22.468],[114.085,22.523]]]},"properties":{"c":"HK","g":"Yuen Long"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.186,22.348],[114.205,22.335],[114.234,22.333],[114.223,22.356],[114.186,22.348]]]},"properties":{"c":"HK","g":"Wong Tai Sin"}}
+]}

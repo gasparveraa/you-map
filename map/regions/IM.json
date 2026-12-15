@@ -1,0 +1,3 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-4.612,54.057],[-4.312,54.287],[-4.442,54.404],[-4.71,54.221],[-4.612,54.057]]]},"properties":{"c":"IM","g":"Isla de Man"}}
+]}

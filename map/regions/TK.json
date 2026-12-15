@@ -1,0 +1,3 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-172.486,-8.565],[-172.483,-8.563],[-172.492,-8.552],[-172.495,-8.555],[-172.486,-8.565]]]},"properties":{"c":"TK","g":"Tokelau"}}
+]}

@@ -1,0 +1,12 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.254,15.333],[-61.308,15.317],[-61.357,15.254],[-61.356,15.244],[-61.346,15.212],[-61.254,15.333]]]},"properties":{"c":"DM","g":"Parroquia de Saint Patrick"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.254,15.333],[-61.269,15.51],[-61.317,15.445],[-61.335,15.405],[-61.328,15.346],[-61.308,15.317],[-61.254,15.333]]]},"properties":{"c":"DM","g":"Parroquia de Saint David"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.269,15.51],[-61.449,15.633],[-61.408,15.503],[-61.406,15.494],[-61.317,15.445],[-61.269,15.51]]]},"properties":{"c":"DM","g":"Parroquia de Saint Andrew"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.449,15.633],[-61.484,15.53],[-61.408,15.503],[-61.449,15.633]]]},"properties":{"c":"DM","g":"Parroquia de Saint John"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.408,15.503],[-61.484,15.53],[-61.455,15.466],[-61.406,15.494],[-61.408,15.503]]]},"properties":{"c":"DM","g":"Parroquia de Saint Peter"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.317,15.445],[-61.406,15.494],[-61.455,15.466],[-61.416,15.39],[-61.335,15.405],[-61.317,15.445]]]},"properties":{"c":"DM","g":"Parroquia de Saint Joseph"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.335,15.405],[-61.416,15.39],[-61.394,15.314],[-61.328,15.346],[-61.335,15.405]]]},"properties":{"c":"DM","g":"Parroquia de Saint Paul"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.308,15.317],[-61.328,15.346],[-61.394,15.314],[-61.373,15.26],[-61.357,15.254],[-61.308,15.317]]]},"properties":{"c":"DM","g":"Parroquia de Saint George"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.357,15.254],[-61.373,15.26],[-61.373,15.237],[-61.356,15.244],[-61.357,15.254]]]},"properties":{"c":"DM","g":"Parroquia de Saint Luke"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.356,15.244],[-61.373,15.237],[-61.346,15.212],[-61.356,15.244]]]},"properties":{"c":"DM","g":"Parroquia de Saint Mark"}}
+]}

@@ -1,0 +1,7 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-140.679,-17.78],[-140.782,-17.752],[-140.785,-17.859],[-140.679,-17.78]]]},"properties":{"c":"PF","g":"Tuamotu-Gambier"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-149.183,-17.731],[-149.304,-17.712],[-149.354,-17.54],[-149.604,-17.526],[-149.588,-17.731],[-149.183,-17.731]]]},"properties":{"c":"PF","g":"Islas de Barlovento"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-151.479,-16.738],[-151.458,-16.903],[-151.352,-16.859],[-151.479,-16.738]]]},"properties":{"c":"PF","g":"Islas de Sotavento"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-144.284,-27.579],[-144.339,-27.559],[-144.347,-27.615],[-144.304,-27.632],[-144.284,-27.579]]]},"properties":{"c":"PF","g":"Islas Australes"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-138.837,-9.741],[-139.051,-9.701],[-139.157,-9.815],[-138.869,-9.792],[-138.837,-9.741]]]},"properties":{"c":"PF","g":"Islas Marquesas"}}
+]}

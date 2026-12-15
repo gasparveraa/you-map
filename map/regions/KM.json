@@ -1,0 +1,5 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[43.789,-12.308],[43.63,-12.252],[43.681,-12.358],[43.789,-12.308]]]},"properties":{"c":"KM","g":"Mohéli"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[44.529,-12.233],[44.484,-12.086],[44.331,-12.236],[44.528,-12.355],[44.529,-12.233]]]},"properties":{"c":"KM","g":"Anjouan"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[43.467,-11.822],[43.377,-11.605],[43.399,-11.418],[43.277,-11.38],[43.263,-11.818],[43.467,-11.822]]]},"properties":{"c":"KM","g":"Andjazîdja"}}
+]}

@@ -1,0 +1,8 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.194,13.037],[-61.249,13.016],[-61.226,12.993],[-61.194,13.037]]]},"properties":{"c":"VC","g":"Granadinas"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.238,13.163],[-61.193,13.217],[-61.199,13.239],[-61.271,13.187],[-61.238,13.163]]]},"properties":{"c":"VC","g":"San Andrés"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.238,13.163],[-61.136,13.198],[-61.193,13.217],[-61.238,13.163]]]},"properties":{"c":"VC","g":"San Jorge"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.193,13.217],[-61.136,13.198],[-61.171,13.38],[-61.188,13.263],[-61.199,13.239],[-61.193,13.217]]]},"properties":{"c":"VC","g":"Carlota"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.171,13.38],[-61.268,13.266],[-61.188,13.263],[-61.171,13.38]]]},"properties":{"c":"VC","g":"San David"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.199,13.239],[-61.188,13.263],[-61.268,13.266],[-61.271,13.187],[-61.199,13.239]]]},"properties":{"c":"VC","g":"San Patricio"}}
+]}

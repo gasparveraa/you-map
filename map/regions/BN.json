@@ -1,0 +1,6 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[115.146,4.909],[115.03,4.821],[115.035,4.621],[115.113,4.382],[115.324,4.315],[115.273,4.637],[115.146,4.909]]]},"properties":{"c":"BN","g":"Temburong"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.982,4.889],[114.76,4.899],[114.743,4.731],[114.982,4.889]]]},"properties":{"c":"BN","g":"Brunei y Muara"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.743,4.731],[114.76,4.899],[114.494,4.681],[114.794,4.3],[114.836,4.357],[114.743,4.731]]]},"properties":{"c":"BN","g":"Tutong"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[114.794,4.3],[114.494,4.681],[114.252,4.593],[113.999,4.601],[114.246,4.481],[114.297,4.317],[114.42,4.26],[114.587,4.021],[114.767,4.132],[114.794,4.3]]]},"properties":{"c":"BN","g":"Belait"}}
+]}

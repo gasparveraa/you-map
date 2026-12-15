@@ -1,0 +1,4 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[6.681,0.407],[6.533,0.348],[6.462,0.222],[6.516,0.034],[6.74,0.219],[6.681,0.407]]]},"properties":{"c":"ST","g":"Santo Tomé"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[7.463,1.675],[7.403,1.7],[7.333,1.565],[7.426,1.563],[7.463,1.675]]]},"properties":{"c":"ST","g":"Príncipe"}}
+]}

@@ -1,0 +1,9 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.683,12.025],[-61.677,12.085],[-61.686,12.111],[-61.751,12.11],[-61.683,12.025]]]},"properties":{"c":"GD","g":"Parroquia de Saint George"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.683,12.025],[-61.625,12.069],[-61.677,12.085],[-61.683,12.025]]]},"properties":{"c":"GD","g":"Parroquia de Saint David"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.677,12.085],[-61.625,12.069],[-61.603,12.177],[-61.656,12.179],[-61.663,12.159],[-61.686,12.111],[-61.677,12.085]]]},"properties":{"c":"GD","g":"Parroquia de Saint Andrew"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.603,12.177],[-61.682,12.223],[-61.656,12.179],[-61.603,12.177]]]},"properties":{"c":"GD","g":"Parroquia de Saint Patrick"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.656,12.179],[-61.682,12.223],[-61.715,12.184],[-61.663,12.159],[-61.656,12.179]]]},"properties":{"c":"GD","g":"Parroquia de Saint Mark"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.686,12.111],[-61.663,12.159],[-61.715,12.184],[-61.751,12.11],[-61.686,12.111]]]},"properties":{"c":"GD","g":"Parroquia de Saint John"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.428,12.455],[-61.422,12.513],[-61.443,12.517],[-61.467,12.476],[-61.428,12.455]]]},"properties":{"c":"GD","g":"Carriacou et Petite Martinique"}}
+]}

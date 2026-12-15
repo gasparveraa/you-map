@@ -1,0 +1,7 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[103.847,1.272],[103.806,1.325],[103.762,1.431],[103.648,1.308],[103.847,1.272]]]},"properties":{"c":"SG","g":"Consejo del Sudoeste"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[103.847,1.272],[103.898,1.305],[103.899,1.386],[103.909,1.413],[103.881,1.427],[103.806,1.325],[103.847,1.272]]]},"properties":{"c":"SG","g":"Consejo Central"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[103.898,1.305],[103.966,1.39],[103.899,1.386],[103.898,1.305]]]},"properties":{"c":"SG","g":"Consejo del Sudeste"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[103.899,1.386],[103.966,1.39],[103.909,1.413],[103.899,1.386]]]},"properties":{"c":"SG","g":"Consejo del Noreste"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[103.806,1.325],[103.881,1.427],[103.762,1.431],[103.806,1.325]]]},"properties":{"c":"SG","g":"Noroeste"}}
+]}

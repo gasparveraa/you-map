@@ -1,0 +1,3 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-35.909,-54.687],[-36.042,-54.464],[-36.622,-54.12],[-37.17,-54.044],[-37.388,-54.148],[-36.813,-54.445],[-36.463,-54.538],[-36.102,-54.887],[-35.909,-54.687]]]},"properties":{"c":"GS","g":"Islas Georgias del Sur y Sandwich del Sur"}}
+]}

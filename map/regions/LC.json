@@ -1,0 +1,13 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-60.98,14.044],[-60.936,14.018],[-60.901,14.073],[-60.98,14.044]]]},"properties":{"c":"LC","g":"Gros Islet"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-60.98,14.044],[-61.027,13.987],[-60.981,13.893],[-60.961,13.879],[-60.961,13.9],[-60.941,13.979],[-60.936,14.018],[-60.98,14.044]]]},"properties":{"c":"LC","g":"Castries"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.027,13.987],[-61.067,13.909],[-60.981,13.893],[-61.027,13.987]]]},"properties":{"c":"LC","g":"Anse La Raye"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-60.981,13.893],[-61.067,13.909],[-61.068,13.792],[-60.982,13.836],[-60.975,13.839],[-60.964,13.845],[-60.961,13.879],[-60.981,13.893]]]},"properties":{"c":"LC","g":"Soufrière"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.068,13.792],[-61.019,13.756],[-60.981,13.831],[-60.982,13.836],[-61.068,13.792]]]},"properties":{"c":"LC","g":"Choiseul"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.019,13.756],[-60.967,13.731],[-60.981,13.831],[-61.019,13.756]]]},"properties":{"c":"LC","g":"Laborie"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-60.982,13.836],[-60.981,13.831],[-60.967,13.731],[-60.918,13.774],[-60.975,13.839],[-60.982,13.836]]]},"properties":{"c":"LC","g":"Vieux Fort"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-60.975,13.839],[-60.918,13.774],[-60.892,13.833],[-60.964,13.845],[-60.975,13.839]]]},"properties":{"c":"LC","g":"Micoud"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-60.961,13.879],[-60.964,13.845],[-60.892,13.833],[-60.89,13.908],[-60.961,13.9],[-60.961,13.879]]]},"properties":{"c":"LC","g":"Praslin"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-60.961,13.9],[-60.89,13.908],[-60.883,13.981],[-60.941,13.979],[-60.961,13.9]]]},"properties":{"c":"LC","g":"Dennery"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-60.936,14.018],[-60.941,13.979],[-60.883,13.981],[-60.901,14.073],[-60.936,14.018]]]},"properties":{"c":"LC","g":"Dauphin"}}
+]}

@@ -1,0 +1,7 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[50.504,26.242],[50.552,26.194],[50.587,26.242],[50.504,26.242]]]},"properties":{"c":"BH","g":"Capital"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[50.504,26.242],[50.491,26.048],[50.524,26.129],[50.552,26.194],[50.504,26.242]]]},"properties":{"c":"BH","g":"Norte"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[50.491,26.048],[50.616,26.096],[50.524,26.129],[50.491,26.048]]]},"properties":{"c":"BH","g":"Sur"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[50.524,26.129],[50.616,26.096],[50.552,26.194],[50.524,26.129]]]},"properties":{"c":"BH","g":"Central"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[50.602,26.279],[50.612,26.241],[50.648,26.239],[50.655,26.277],[50.602,26.279]]]},"properties":{"c":"BH","g":"Muharraq"}}
+]}

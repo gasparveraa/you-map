@@ -1,0 +1,17 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.353,10.804],[-61.429,10.711],[-61.41,10.566],[-61.369,10.566],[-61.239,10.591],[-61.172,10.804],[-61.353,10.804]],[[-61.275,10.607],[-61.289,10.623],[-61.271,10.641],[-61.265,10.62],[-61.275,10.607]]]},"properties":{"c":"TT","g":"Tunapuna-Piarco"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.353,10.804],[-61.49,10.755],[-61.511,10.676],[-61.496,10.636],[-61.462,10.538],[-61.41,10.566],[-61.429,10.711],[-61.353,10.804]]]},"properties":{"c":"TT","g":"San Juan-Laventille"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.49,10.755],[-61.549,10.667],[-61.511,10.676],[-61.49,10.755]]]},"properties":{"c":"TT","g":"Diego Martin"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.511,10.676],[-61.549,10.667],[-61.496,10.636],[-61.511,10.676]]]},"properties":{"c":"TT","g":"Puerto España"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.41,10.566],[-61.462,10.538],[-61.462,10.523],[-61.369,10.566],[-61.41,10.566]]]},"properties":{"c":"TT","g":"Chaguanas"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.369,10.566],[-61.462,10.523],[-61.46,10.31],[-61.428,10.31],[-61.244,10.307],[-61.197,10.456],[-61.239,10.591],[-61.369,10.566]]]},"properties":{"c":"TT","g":"Couva-Tabaquite-Talparo"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.46,10.31],[-61.49,10.249],[-61.441,10.259],[-61.428,10.31],[-61.46,10.31]]]},"properties":{"c":"TT","g":"San Fernando"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.49,10.249],[-61.521,10.24],[-61.504,10.07],[-61.379,10.073],[-61.441,10.259],[-61.49,10.249]]]},"properties":{"c":"TT","g":"Penal-Debe"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.521,10.24],[-61.639,10.21],[-61.671,10.147],[-61.707,10.166],[-61.637,10.058],[-61.504,10.07],[-61.521,10.24]]]},"properties":{"c":"TT","g":"Siparia"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.639,10.21],[-61.707,10.166],[-61.671,10.147],[-61.639,10.21]]]},"properties":{"c":"TT","g":"Point Fortin"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.428,10.31],[-61.441,10.259],[-61.379,10.073],[-61.178,10.075],[-61.244,10.307],[-61.428,10.31]]]},"properties":{"c":"TT","g":"Princes Town"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.244,10.307],[-61.178,10.075],[-60.996,10.138],[-61.038,10.464],[-61.197,10.456],[-61.244,10.307]]]},"properties":{"c":"TT","g":"Río Claro-Mayaro"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.239,10.591],[-61.197,10.456],[-61.038,10.464],[-61.033,10.684],[-60.949,10.845],[-61.172,10.804],[-61.239,10.591]]]},"properties":{"c":"TT","g":"Sangre Grande"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-60.655,11.308],[-60.794,11.217],[-60.803,11.143],[-60.647,11.204],[-60.655,11.308]]]},"properties":{"c":"TT","g":"Tobago"}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-61.275,10.607],[-61.265,10.62],[-61.271,10.641],[-61.289,10.623],[-61.275,10.607]]]},"properties":{"c":"TT","g":"Arima"}}
+]}
