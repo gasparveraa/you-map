@@ -824,12 +824,12 @@ function gpsStop(){if(gpsId!==null)try{navigator.geolocation.clearWatch(gpsId)}c
 function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no deja usar tu ubicación. Toca el mapa y tu personaje caminará hasta allí. Para caminar de verdad, abre You Map desde gasparveraa.github.io/you-map.</p>')}
 function onFix(p){const {latitude:la,longitude:ln,accuracy:ac}=p.coords,pt=[la,ln],t=p.timestamp||Date.now();
   if(ac>80){hint('Buscando mejor señal GPS');return}
-  if(!lastFix){lastFix={pt,t};S.pos=pt;me.setLngLat([ln,la]);map.easeTo({center:[ln,la],zoom:16,duration:800});curCell=h3.latLngToCell(la,ln,RES);visit(curCell);hint('Pintando mientras caminas',2500);return}
+  if(!lastFix){lastFix={pt,t};S.pos=pt;me.setLngLat([ln,la]);map.easeTo({center:[ln,la],zoom:16,duration:800});curCell=h3.latLngToCell(la,ln,RES);visit(curCell);hint('Pintando por donde vas',2500);return}
   const d=hav(lastFix.pt,pt),dt=(t-lastFix.t)/1000,kmh=dt>0?d/dt*3.6:0;lastFix={pt,t};
-  /* En coche también se pinta; los km solo cuentan como caminados a pie. Más de 250 km/h (avión) no pinta */
+  /* Andando o en coche se pinta y cuentan los km recorridos. Más de 250 km/h (avión) no pinta */
   if(kmh>250){hint('Vas muy rápido: en avión no se pinta');S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);return}
   const car=kmh>25;if(car)hint('En coche: pintando el camino');else if($('#hint').textContent)hint('');
-  const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],car?0:d/n/1000)}
+  const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],d/n/1000)}
 $('#loc').onclick=()=>{
   if(gpsId!==null){gpsStop();toast('GPS apagado');return}
   if(!canGPS()){map.easeTo({center:[S.pos[1],S.pos[0]],zoom:Math.max(map.getZoom(),14.5)});gpsFail();return}
@@ -853,7 +853,7 @@ function placeModal(p){const u=S.mons[p.id],d=hav(S.pos,[p.y,p.x]);
 
 /* ---------- Misiones y medallas ---------- */
 const MG=[[{id:'h10',t:'Pinta 10 hexágonos nuevos',g:10,k:'h',x:60},{id:'h25',t:'Pinta 25 hexágonos nuevos',g:25,k:'h',x:120},{id:'h50',t:'Pinta 50 hexágonos nuevos',g:50,k:'h',x:220}],
- [{id:'k1',t:'Camina 1 km',g:1,k:'km',x:50},{id:'k3',t:'Camina 3 km',g:3,k:'km',x:120},{id:'k5',t:'Camina 5 km',g:5,k:'km',x:200}],
+ [{id:'k1',t:'Recorre 1 km',g:1,k:'km',x:50},{id:'k3',t:'Recorre 3 km',g:3,k:'km',x:120},{id:'k5',t:'Recorre 5 km',g:5,k:'km',x:200}],
  [{id:'ch',t:'Abre un cofre dorado',g:1,k:'ch',x:100},{id:'rv',t:'Vuelve a un sitio que ya hayas pisado 5 veces',g:1,k:'rv',x:40},{id:'mn',t:'Sella un lugar del pasaporte',g:1,k:'m',x:300},{id:'v40',t:'Pisa 50 hexágonos',g:50,k:'v',x:60}]];
 function missions(){const h=hsh(today());return [MG[0][h%3],MG[1][(h>>>4)%3],MG[2][(h>>>8)%4]]}
 const progOf=x=>{const d=S.days[today()];return d?d[x.k]:0};
@@ -989,7 +989,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  <h3>Misiones de hoy</h3>
  ${ms.map(x=>{const p=Math.min(x.g,progOf(x)),c=claimed(x),ok=p>=x.g;return `<div class="mis${c?' done':''}"><b>${esc(x.t)}</b><div class="bar"><i style="width:${p/x.g*100}%"></i></div><small>${x.k==='km'?fmt(p,1)+' de '+x.g+' km':Math.floor(p)+' de '+x.g}</small><div class="r">${c?'<small style="color:#16a34a">Hecha</small>':ok?`<button class="btn sun" data-claim="${x.id}">Cobrar</button>`:`<span class="xp">+${x.x} XP</span>`}</div></div>`}).join('')}
  <h3>Tus números</h3>
- <div class="nums"><div><b style="color:var(--paint)">${fmt(s.nh)}</b><span>hexágonos</span></div><div><b>${fmt(s.km,1)}</b><span>km caminados</span></div><div><b>${fmt(s.nm)}</b><span>lugares sellados</span></div><div><b>${s.nc}</b><span>países</span></div></div>
+ <div class="nums"><div><b style="color:var(--paint)">${fmt(s.nh)}</b><span>hexágonos</span></div><div><b>${fmt(s.km,1)}</b><span>km recorridos</span></div><div><b>${fmt(s.nm)}</b><span>lugares sellados</span></div><div><b>${s.nc}</b><span>países</span></div></div>
  <h3>Medallas: ${na} de ${ACH.length}</h3>
  <div class="medals">${ACH.map(([id,t])=>{const u=S.ach[id];return `<div class="medal${u?'':' lock'}">${hexIcon('',u?ICO.star:ICO.lock)}<b>${esc(t)}</b></div>`}).join('')}</div>
  <details><summary>Ajustes</summary>
