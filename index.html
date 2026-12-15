@@ -376,6 +376,8 @@ function migrate(){const ks=Object.keys(S.hex);if(S.hr===RES&&ks.every(c=>{try{r
 migrate();
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveLocal,800)};
+/* al salir de la app o bloquear el móvil se guarda al momento, para no perder el último trozo de camino */
+const flush=()=>{clearTimeout(saveT);saveLocal()};document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});addEventListener('pagehide',flush);
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>dkey(new Date());
 const yday=()=>{const y=new Date();y.setDate(y.getDate()-1);return dkey(y)};
@@ -825,13 +827,31 @@ const BGGEO=NATIVE&&window.Capacitor.registerPlugin?window.Capacitor.registerPlu
 const canGPS=()=>!!BGGEO||('geolocation' in navigator&&!/claude/i.test(location.hostname));
 function gpsStop(){if(gpsId!==null)try{if(BGGEO)BGGEO.removeWatcher({id:gpsId});else navigator.geolocation.clearWatch(gpsId)}catch(e){}gpsId=null;S.gps=0;save();lastFix=null;$('#loc').classList.remove('on');hint('')}
 function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no deja usar tu ubicación. Toca el mapa y tu personaje caminará hasta allí. Para caminar de verdad, abre You Map desde gasparveraa.github.io/you-map.</p>')}
-function onFix(p){const {latitude:la,longitude:ln,accuracy:ac}=p.coords,pt=[la,ln],t=p.timestamp||Date.now();
+/* Andando, corriendo, en coche y en tren se pinta y cuentan los km. En avión no. Es avión si:
+   - va a más de 380 km/h (el AVE va a unos 300 y los trenes más rápidos de China a 350),
+   - está a más de 6.000 m de altura (no hay carreteras ni trenes tan altos; La Paz o Cusco, a 3.600 m, sí pintan),
+   - o sube o baja muy rápido (más de 5 m/s) yendo a más de 180 km/h, como al despegar.
+   Al detectar un avión no pinta hasta que lleva 3 minutos por debajo de 150 km/h: así tampoco pinta la bajada al aeropuerto.
+   Sin internet el GPS sigue funcionando y todo se guarda en el móvil */
+const AIR_KMH=380,AIR_ALT=6000,AIR_VZ=5,CALM_KMH=150,CALM_MS=180000,GAP_S=300;
+let altH=[],calm=0;
+function onFix(p){const {latitude:la,longitude:ln,accuracy:ac,altitude:al,speed:sp}=p.coords,pt=[la,ln],t=p.timestamp||Date.now();
   if(ac>80){hint('Buscando mejor señal GPS');return}
-  if(!lastFix){lastFix={pt,t};S.pos=pt;me.setLngLat([ln,la]);map.easeTo({center:[ln,la],zoom:16,duration:800});curCell=h3.latLngToCell(la,ln,RES);visit(curCell);hint('Pintando por donde vas',2500);return}
-  const d=hav(lastFix.pt,pt),dt=(t-lastFix.t)/1000,kmh=dt>0?d/dt*3.6:0;lastFix={pt,t};
-  /* Andando o en coche se pinta y cuentan los km recorridos. Más de 250 km/h (avión) no pinta */
-  if(kmh>250){hint('Vas muy rápido: en avión no se pinta');S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);return}
-  const car=kmh>25;if(car)hint('En coche: pintando el camino');else if($('#hint').textContent)hint('');
+  const alt=typeof al==='number'&&isFinite(al)?al:null,rep=typeof sp==='number'&&isFinite(sp)&&sp>=0?sp*3.6:null;
+  if(S.air&&t-S.air>12*3600e3)S.air=0;
+  /* cuánto ha subido o bajado en el último medio minuto */
+  let vz=null;if(alt!==null){altH.push([t,alt]);while(altH.length>1&&t-altH[1][0]>=30000)altH.shift();const o=altH[0];if(t-o[0]>=30000&&t-o[0]<=120000)vz=(alt-o[1])/((t-o[0])/1000)}
+  const stay=m=>{S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);hint(m);save()};
+  if(!lastFix){lastFix={pt,t};if((rep||0)>AIR_KMH||(alt!==null&&alt>AIR_ALT))S.air=t;map.easeTo({center:[ln,la],zoom:16,duration:800});
+    if(S.air){stay('En avión no se pinta');return}
+    S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);visit(curCell);hint('Pintando por donde vas',2500);return}
+  const d=hav(lastFix.pt,pt),dt=(t-lastFix.t)/1000,comp=dt>0?d/dt*3.6:0,kmh=rep!==null?rep:comp;lastFix={pt,t};
+  const air=kmh>AIR_KMH||(dt>=10&&comp>AIR_KMH)||(alt!==null&&alt>AIR_ALT)||(vz!==null&&Math.abs(vz)>AIR_VZ&&kmh>180);
+  if(air){S.air=t;calm=0}else if(S.air){if(kmh<CALM_KMH){if(!calm)calm=t;if(t-calm>=CALM_MS){S.air=0;calm=0}}else calm=0}
+  if(S.air){stay('En avión: no se pinta hasta que aterrices');return}
+  /* Si el GPS ha estado apagado un rato (móvil sin batería, túnel largo), no se pinta la línea recta hasta donde estás ahora */
+  if(dt>GAP_S&&d>1000){S.pos=pt;me.setLngLat([ln,la]);const c=h3.latLngToCell(la,ln,RES);if(c!==curCell){curCell=c;visit(c)}return}
+  const car=kmh>25;if(car)hint('En coche o en tren: pintando el camino');else if($('#hint').textContent)hint('');
   const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],d/n/1000)}
 $('#loc').onclick=()=>{
   if(gpsId!==null){gpsStop();toast('GPS apagado');return}
@@ -843,7 +863,7 @@ $('#loc').onclick=()=>{
 function gpsNative(){S.gps=1;save();gpsId='…';
   BGGEO.addWatcher({backgroundMessage:'You Map sigue pintando tu camino',backgroundTitle:'You Map',requestPermissions:true,stale:false,distanceFilter:15},(loc,err)=>{
    if(err){if(err.code==='NOT_AUTHORIZED'){gpsStop();modal('<h2>Sin permiso de ubicación</h2><p>Para pintar por donde vas, permite la ubicación de You Map. Elige "Siempre" para que siga pintando con la app cerrada.</p>',[['Abrir Ajustes','btn',()=>BGGEO.openSettings()],['Ahora no','btn alt',null]])}return}
-   if(loc)onFix({coords:{latitude:loc.latitude,longitude:loc.longitude,accuracy:loc.accuracy},timestamp:loc.time||Date.now()})}).then(id=>{if(gpsId===null)BGGEO.removeWatcher({id});else gpsId=id}).catch(()=>gpsFail())}
+   if(loc)onFix({coords:{latitude:loc.latitude,longitude:loc.longitude,accuracy:loc.accuracy,altitude:loc.altitude,speed:loc.speed},timestamp:loc.time||Date.now()})}).then(id=>{if(gpsId===null)BGGEO.removeWatcher({id});else gpsId=id}).catch(()=>gpsFail())}
 if(BGGEO&&S.gps)setTimeout(()=>{if(gpsId===null){$('#loc').classList.add('on');gpsNative()}},1500);
 const DEMO=[[40.4169,-3.7035],[40.4155,-3.7074],[40.4163,-3.7112],[40.418,-3.7143],[40.4215,-3.7155],[40.424,-3.7177],[40.4232,-3.7121],[40.4195,-3.7015],[40.42,-3.6887]];
 function demo(){const go=()=>{let i=0;const nx=()=>{i++;if(i<DEMO.length)walkTo(DEMO[i],nx)};walkTo(DEMO[0],nx)};
