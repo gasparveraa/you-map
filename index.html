@@ -716,17 +716,17 @@ function worldCard(){const w=$('#world');if(!w||!P.length)return;
 /* ---------- Cielo: fondo del espacio, halo y luz del planeta (versiones para elegir) ---------- */
 const STARS='radial-gradient(1.5px 1.5px at 12% 18%,rgba(255,255,255,0.9) 50%,transparent 52%),radial-gradient(1px 1px at 33% 72%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1.2px 1.2px at 58% 12%,rgba(255,255,255,0.8) 50%,transparent 52%),radial-gradient(1px 1px at 77% 44%,rgba(255,255,255,0.6) 50%,transparent 52%),radial-gradient(1.6px 1.6px at 88% 82%,rgba(255,255,255,0.9) 50%,transparent 52%),radial-gradient(1px 1px at 24% 52%,rgba(255,255,255,0.5) 50%,transparent 52%),radial-gradient(1.3px 1.3px at 66% 64%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1px 1px at 46% 90%,rgba(255,255,255,0.6) 50%,transparent 52%),radial-gradient(1px 1px at 92% 8%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1.2px 1.2px at 5% 66%,rgba(255,255,255,0.6) 50%,transparent 52%)',STSZ='173px 191px,211px 157px,149px 223px,197px 181px,241px 199px,167px 211px,229px 173px,181px 239px,203px 167px,157px 229px';
 const SKY=[{n:'Ahora'},
- {n:'1 Noche',bg:'radial-gradient(circle at 50% 50%,#24468c 0,#132757 40%,#091330 75%,#060b1c 100%)',st:1,g:['rgba(120,180,255,.9)','rgba(80,150,255,.35)'],sat:[.06,.05,.12]},
- {n:'2 Brillante',bg:'radial-gradient(circle at 50% 50%,#3866c2 0,#1d3d84 38%,#0e1e48 72%,#0a1636 100%)',st:1,g:['rgba(190,225,255,1)','rgba(120,190,255,.45)'],sat:[.13,.08,.22]},
- {n:'3 Atardecer',bg:'radial-gradient(circle at 50% 50%,#4b3a96 0,#2a2266 40%,#151239 75%,#0c0a22 100%)',st:1,g:['rgba(255,210,170,.95)','rgba(255,140,170,.35)'],sat:[.08,.08,.15]},
- {n:'4 Día',bg:'radial-gradient(circle at 50% 50%,#e3efff 0,#a9cbf7 40%,#6d9be0 78%,#507fca 100%)',st:0,g:['rgba(255,255,255,1)','rgba(255,255,255,.5)'],sat:[.1,.05,.15]}];
+ {n:'1 Noche',bg:'radial-gradient(circle at 50% 50%,#24468c 0,#132757 40%,#091330 75%,#060b1c 100%)',st:1,g:['rgba(120,180,255,.45)','rgba(80,150,255,.12)'],sat:[.06,.05,.12]},
+ {n:'2 Brillante',bg:'radial-gradient(circle at 50% 50%,#3866c2 0,#1d3d84 38%,#0e1e48 72%,#0a1636 100%)',st:1,g:['rgba(190,225,255,.55)','rgba(120,190,255,.16)'],sat:[.13,.08,.22]},
+ {n:'3 Atardecer',bg:'radial-gradient(circle at 50% 50%,#4b3a96 0,#2a2266 40%,#151239 75%,#0c0a22 100%)',st:1,g:['rgba(255,205,165,.45)','rgba(255,140,170,.12)'],sat:[.08,.08,.15]},
+ {n:'4 Día',bg:'radial-gradient(circle at 50% 50%,#e3efff 0,#a9cbf7 40%,#6d9be0 78%,#507fca 100%)',st:0,g:['rgba(255,255,255,.6)','rgba(255,255,255,.18)'],sat:[.1,.05,.15]}];
 const skyV=()=>SKY[S.sky]||SKY[0];
 function skySat(){if(!mapReady||!map.getLayer('sat'))return;const v=skyV().sat||[0,0,0];map.setPaintProperty('sat','raster-brightness-min',v[0]);map.setPaintProperty('sat','raster-contrast',v[1]);map.setPaintProperty('sat','raster-saturation',v[2])}
-function skyGlow(){const g=$('#glow'),v=skyV();if(!g)return;if(!v.g||!mapReady){g.style.display='none';return}const z=map.getZoom(),R=512*Math.pow(2,z)/(2*Math.PI),d=R*2.7;g.style.display='block';g.style.width=g.style.height=d+'px';g.style.opacity=Math.max(0,Math.min(1,(4-z)/1.5))}
+function skyGlow(){const g=$('#glow'),v=skyV();if(!g)return;if(!v.g||!mapReady){g.style.display='none';return}const z=map.getZoom(),R=512*Math.pow(2,z)/(2*Math.PI),d=R*2.36;g.style.display='block';g.style.width=g.style.height=d+'px';g.style.opacity=Math.max(0,Math.min(1,(4-z)/1.5))}
 function applySky(){const M=$('#map'),v=skyV();if(!M)return;
  if(v.bg){M.style.background=(v.st?STARS+',':'')+v.bg;M.style.backgroundSize=(v.st?STSZ+',':'')+'100% 100%'}else{M.style.background='';M.style.backgroundSize=''}
  let g=$('#glow');if(!g){g=document.createElement('div');g.id='glow';M.insertBefore(g,M.firstChild)}
- if(v.g)g.style.background=`radial-gradient(circle closest-side,${v.g[0]} 72%,${v.g[1]} 79%,transparent 100%)`;
+ if(v.g)g.style.background=`radial-gradient(circle closest-side,${v.g[0]} 83%,${v.g[1]} 89%,transparent 100%)`;
  skyGlow();skySat()}
 const skyBar=()=>`<div class="skyp" id="skyp">${SKY.map((v,i)=>`<button data-sky="${i}" class="${(S.sky||0)===i?'on':''}">${v.n}</button>`).join('')}</div>`;
 function worldVis(){if(!mapReady)return;const on=map.getZoom()<3.2;if(on&&$('#world').hidden)worldCard();document.body.classList.toggle('globe',on);$('#world').hidden=!on}
