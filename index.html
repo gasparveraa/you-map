@@ -175,6 +175,13 @@ nav button.on[data-n]::after{display:none}
 body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 #loc,#mode{transition:opacity .25s}
 #glow{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:none}
+#cpan{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--nb));z-index:800;width:min(calc(100% - 28px),420px);background:var(--card);border-radius:24px;box-shadow:var(--sh);padding:16px 14px 14px;animation:up .2s}
+#cpan[hidden]{display:none}body.cpan-on #world{display:none}
+.cph{display:flex;align-items:center;gap:12px;margin:0 2px 10px}.cph .cpf{width:52px;height:38px;border-radius:9px;object-fit:cover;box-shadow:0 0 0 1px var(--line);flex:none}
+.cph div{flex:1;min-width:0}.cph b{display:block;font:800 22px/1.15 var(--hd);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cph small{color:var(--mute);font-weight:700;font-size:13px}
+.cph .cpx{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--mute);font-size:16px;flex:none}
+#cpan .rbadge{margin:0 2px 10px}#cpan .rnums{margin-bottom:12px}
+.cpb{display:grid;grid-template-columns:1fr auto;gap:8px}.cpb .btn{margin:0;height:48px;white-space:nowrap;font-size:15px;padding:0 12px}.cpb .btn.alt{padding:0 16px}
 #world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--nb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px;align-items:center;background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:12px;animation:up .35s}
 #world[hidden]{display:none}
 .wtop{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
@@ -596,6 +603,7 @@ function layers(T){const hl={'text-color':T.label,'text-halo-color':T.halo,'text
  L.push({id:'wc',type:'fill',source:'countries',maxzoom:6.5,filter:['in',['get','iso'],['literal',Object.keys(S.ci)]],paint:{'fill-color':S.color,'fill-opacity':['interpolate',['linear'],['zoom'],1,.78,4.5,.55,6.5,0]}});
  L.push({id:'wishf',type:'fill',source:'countries',maxzoom:7,filter:['in',['get','iso'],['literal',[]]],paint:{'fill-color':'#ffc400','fill-opacity':['interpolate',['linear'],['zoom'],1,.22,6,.1,7,0]}});
  L.push({id:'wishl',type:'line',source:'countries',maxzoom:9,filter:['in',['get','iso'],['literal',[]]],paint:{'line-color':'#ffc400','line-width':['interpolate',['linear'],['zoom'],1,1.4,6,3],'line-dasharray':[2,1.4]}});
+ L.push({id:'csel',type:'line',source:'countries',filter:['==',['get','iso'],''],paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,2,6,3.5],'line-opacity':.95}});
  L.push({id:'wcl',type:'line',source:'countries',maxzoom:6.5,filter:['in',['get','iso'],['literal',Object.keys(S.ci)]],paint:{'line-color':'#ffffff','line-width':1,'line-opacity':['interpolate',['linear'],['zoom'],1,.8,6.5,0]}});
  L.push({id:'ov-c',type:'fill',source:'countries',layout:{visibility:'none'},paint:{'fill-color':['case',['in',['get','iso'],['literal',Object.keys(S.ci)]],S.color,'rgba(12,16,28,.55)'],'fill-opacity':['case',['in',['get','iso'],['literal',Object.keys(S.ci)]],.42,.35]}});
  L.push({id:'ov-cg',type:'line',source:'countries',layout:{visibility:'none'},filter:['in',['get','iso'],['literal',Object.keys(S.ci)]],paint:{'line-color':S.color,'line-width':['interpolate',['linear'],['zoom'],1,5,6,12],'line-blur':['interpolate',['linear'],['zoom'],1,4,6,8],'line-opacity':.85}});
@@ -692,7 +700,7 @@ function gmap(L,id,c){const P=L.paint=L.paint||{},Y=L.layout=L.layout||{};
 const NOISE=/poi|housenumber|aeroway|aerialway|shield|airport|railway|transit|ferry|oneway/i;
 const SATKEEP=/^(boundary|highway_(major|motorway)_inner|highway[-_]name|label_|place_|water_name|waterway_line_label)/;
 const LODS=[];
-const OWN=['wc','wcl','wishf','wishl','wishp','hexf','hexl','terr','dots','chest','mons','bg','monhexg','monhexf','monhexl','ov-c','ov-cg','ov-cl','ov-r','ov-rl','ov-rg','ov-rv','ov-rs','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
+const OWN=['wc','wcl','csel','wishf','wishl','wishp','hexf','hexl','terr','dots','chest','mons','bg','monhexg','monhexf','monhexl','ov-c','ov-cg','ov-cl','ov-r','ov-rl','ov-rg','ov-rv','ov-rs','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
 let ofmIds=[],ofmKey='',styleCache={};
 async function getStyle(u){if(!styleCache[u]){const r=await fetch(u);if(!r.ok)throw 0;styleCache[u]=await r.json()}return styleCache[u]}
 async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(ofmStyle())}catch(e){try{await getStyle(OFM+'styles/positron')}catch(_){return}}online=true;applyMapMode();layPanel()}
@@ -792,7 +800,7 @@ function applySky(){const M=$('#map'),v=skyV();if(!M)return;
  let g=$('#glow');if(!g){g=document.createElement('div');g.id='glow';M.insertBefore(g,M.firstChild)}
  if(v.g)g.style.background=`radial-gradient(circle closest-side,${v.g[0]} 90%,${v.g[1]} 94%,transparent 100%)`;
  skyGlow();skySat()}
-function worldVis(){if(!mapReady)return;const on=map.getZoom()<3.2;if(on&&$('#world').hidden)worldCard();document.body.classList.toggle('globe',on);$('#world').hidden=!on}
+function worldVis(){if(!mapReady)return;if(CPI&&map.getZoom()>=7)closeCountry();const on=map.getZoom()<3.2;if(on&&$('#world').hidden)worldCard();document.body.classList.toggle('globe',on);$('#world').hidden=!on}
 
 /* ---------- Mapas dibujados (SVG): países y regiones ---------- */
 const polysOf=g=>!g?[]:g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
@@ -959,13 +967,22 @@ function cstPaint(){if(!mapReady||!map.getLayer('wc')||!map.getLayer('ov-r'))ret
  P_('ov-rl','line-opacity',zin?Z(2.8,0,3.8,1,5.6,1,7.2,.6):bor?0:Z(5.6,1,7.2,.6));
  P_('ov-rg','line-opacity',zin?Z(2.8,0,3.8,.9,5.6,.9,7.2,0):Z(5.6,.9,7.2,0));
  P_('ov-rv','line-opacity',zin?Z(2.8,0,3.8,1,5.6,1,7.2,.5):Z(5.6,1,7.2,.5))}
-/* Ficha de un país al tocarlo en el globo */
+/* Ficha de un país al tocarlo en el globo (tarjeta flotante, como el panel Tu mapa) */
+var CPI='';
+function closeCountry(){CPI='';const p=$('#cpan');if(p)p.hidden=true;document.body.classList.remove('cpan-on');if(mapReady&&map.getLayer('csel'))map.setFilter('csel',['==',['get','iso'],''])}
 async function countryModal(iso){await needFlags();const c=CI[iso];if(!c)return;const v=!!S.ci[iso],ps=P.filter(p=>p.iso===iso),g=ps.filter(p=>S.mons[p.id]).length,rg=RGC[iso],t=rtype(iso);
  const fw=v&&typeof S.ci[iso]==='number'&&S.ci[iso]>1e12?new Date(S.ci[iso]):null,wi=!!W().c[iso];
- modal(`<div class="rhead">${flagImg(iso,'rflag')}<span>${esc(c.reg||'')}</span></div><h2>${esc(c.n)}</h2>
+ let p=$('#cpan');if(!p){p=document.createElement('div');p.id='cpan';document.body.append(p)}
+ CPI=iso;p.hidden=false;document.body.classList.add('cpan-on');$('#layp')&&($('#layp').hidden=true);
+ if(map.getLayer('csel'))map.setFilter('csel',['==',['get','iso'],iso]);
+ p.innerHTML=`<div class="cph">${flagImg(iso,'cpf')}<div><b>${esc(c.n)}</b><small>${esc(c.reg||'')}</small></div><button class="cpx" data-cp="x" aria-label="Cerrar">✕</button></div>
   <div class="rbadge${v?' on':''}">${v?(fw?`Fuiste por primera vez en ${MES[fw.getMonth()]} de ${fw.getFullYear()}`:'Ya has estado aquí'):wi?'★ En tu lista de deseos':'Aún no has estado aquí'}</div>
-  <div class="rnums"><div><b>${g}<small> de ${ps.length}</small></b><span>lugares sellados</span></div><div><b>${rg?rg[0]+'<small> de '+rg[1]+'</small>':v?'…':'0'}</b><span>${esc(t[1])} ${['provincia','región'].includes(t[0])?'pisadas':'pisados'}</span></div></div>`,
-  [['Ver en el pasaporte','btn',()=>{pv='land';openSheet('pass');countryView(iso)}],...(v?[]:[[wi?'★ Quitar de mis deseos':'☆ Quiero ir','btn alt',()=>wishC(iso)]]),['Cerrar','btn alt',null]])}
+  <div class="rnums"><div><b>${g}<small> de ${ps.length}</small></b><span>lugares sellados</span></div><div><b>${rg?rg[0]+'<small> de '+rg[1]+'</small>':'0'}</b><span>${esc(t[1])} ${['provincia','región'].includes(t[0])?'pisadas':'pisados'}</span></div></div>
+  <div class="cpb"><button class="btn" data-cp="pass">Ver en el pasaporte</button>${v?'':`<button class="btn alt" data-cp="wish">${wi?'★ Quitar':'☆ Quiero ir'}</button>`}</div>`;
+ p.onclick=e=>{const k=(e.target.closest('[data-cp]')||{}).dataset?.cp;if(!k)return;
+  if(k==='x')closeCountry();
+  if(k==='pass'){closeCountry();pv='land';openSheet('pass');countryView(iso)}
+  if(k==='wish'){wishC(iso);countryModal(iso)}}}
 function setOv(m){S.ov=m;save();if(m==='city')renderCities();if(m==='region')renderRegions();ovStyle();layPanel()}
 /* Provincias o estados pintados: los de los países que has pisado, en tu color si has pasado por ellos */
 const RGD={},RGC={};let NRV=0,NRT=0,regN=-1,regBusy=false,regAgain=false;
@@ -1031,7 +1048,8 @@ function step(ts){if(!walk)return;if(!walk.last)walk.last=ts;const dt=Math.min(.
 function flyTo(p,label){walk=null;S.flights++;S.pos=p;me.setLngLat([p[1],p[0]]);curCell=h3.latLngToCell(p[0],p[1],RES);map.flyTo({center:[p[1],p[0]],zoom:14.5,duration:2200});toast('Aterrizas en '+label);setTimeout(()=>visit(curCell),2300);save()}
 map.on('click',e=>{const f=map.getLayer('mons')?map.queryRenderedFeatures(e.point,{layers:['mons']}):[];if(f.length){const p=PI[f[0].properties.id];if(p)placeModal(p);return}
   if(S.ov==='region'&&map.getLayer('ov-r')){const g=map.queryRenderedFeatures(e.point,{layers:['ov-r']});if(g.length&&g[0].properties.k){regionModal(g[0].properties.k);return}}
-  if(map.getZoom()<6){const ct=countryAt(e.lngLat.lat,e.lngLat.lng);if(ct&&CI[ct.iso]){countryModal(ct.iso);return}}
+  if(map.getZoom()<6){const ct=countryAt(e.lngLat.lat,e.lngLat.lng);if(ct&&CI[ct.iso]){if(CPI===ct.iso)closeCountry();else countryModal(ct.iso);return}if(CPI){closeCountry();return}}
+  if(CPI){closeCountry();return}
   if(gpsId!==null)return;
   if(!canWalk()){hint('Para pintar, enciende el GPS y sal a caminar',3500);return}
   const to=[e.lngLat.lat,e.lngLat.lng],d=hav(S.pos,to);
@@ -1307,7 +1325,7 @@ function checkAch(){if(!P.length)return;const s=stats();for(const [id,n,f] of AC
 
 /* ---------- Pestañas ---------- */
 let tab='map',pv='land',pf={v:'home',f:'all',q:'',show:'all',lim:24,from:'home'};
-function openSheet(t){if(t==='pass'&&tab!=='pass')pf.v='home';tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(t==='map'){$('#sheet').classList.remove('open');return}$('#sheetIn').onclick=null;(t==='pass'?rPass:rMe)();$('#sheet').classList.add('open');$('#sheet').scrollTop=0}
+function openSheet(t){if(typeof closeCountry==='function'&&CPI)closeCountry();if(t==='pass'&&tab!=='pass')pf.v='home';tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(t==='map'){$('#sheet').classList.remove('open');return}$('#sheetIn').onclick=null;(t==='pass'?rPass:rMe)();$('#sheet').classList.add('open');$('#sheet').scrollTop=0}
 const closeSheet=()=>openSheet('map');
 $('#nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)openSheet(b.dataset.tab)};
 $('#lvl').onclick=()=>openSheet('me');
