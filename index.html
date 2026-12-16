@@ -169,6 +169,10 @@ nav button.on[data-n]::after{display:none}
 :root{--mapgrey:light-dark(#d3d8e0,#3a4150)}
 body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 #loc,#mode{transition:opacity .25s}
+.skyp{position:absolute;left:0;right:0;bottom:calc(100% + 10px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}.skyp::-webkit-scrollbar{display:none}
+.skyp button{flex:none;height:36px;padding:0 13px;border-radius:999px;background:rgba(10,16,32,.62);color:#fff;font:700 13px var(--bd,inherit);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18)}
+.skyp button.on{background:#fff;color:#0b1220}
+#glow{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:none}
 #world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--nb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px;align-items:center;background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:12px;animation:up .35s}
 #world[hidden]{display:none}
 .wtop{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
@@ -574,7 +578,7 @@ async function initMap(){
  for(const cat in G)for(let r=0;r<4;r++)for(const u of [0,1])map.addImage(`m-${cat}-${r}-${u}`,hexImg(cat,r,u),{pixelRatio:2});
  map.addImage('chest',chestImg(),{pixelRatio:2});map.on('styleimagemissing',onMissing);
  for(const l of layers(TH()))map.addLayer(l);
- renderMons();renderHex();updVisited();mapReady=true;map.on('zoom',worldVis);const meSz=()=>{const z=map.getZoom();meEl.classList.toggle('me-s',z<4);meEl.classList.toggle('me-m',z>=4&&z<7)};map.on('zoom',meSz);meSz();worldCard();worldVis();setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r,id:p.id}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F});applyShow()}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
+ renderMons();renderHex();updVisited();mapReady=true;map.on('zoom',worldVis);map.on('move',skyGlow);applySky();const meSz=()=>{const z=map.getZoom();meEl.classList.toggle('me-s',z<4);meEl.classList.toggle('me-m',z>=4&&z<7)};map.on('zoom',meSz);meSz();worldCard();worldVis();setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r,id:p.id}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F});applyShow()}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
  for(const c of pending.splice(0))checkCountry(c);
  getJSON('map/detail.json',false).then(d=>{for(const k of ['roads','urban','admin1'])map.getSource(k).setData(topojson.feature(d,d.objects[k]))}).catch(()=>{});
  tryOnline();onboarding()}
@@ -631,7 +635,7 @@ async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='s
  let st;try{st=await getStyle(ofmStyle())}catch(e){try{st=await getStyle(OFM+'styles/positron')}catch(_){return}}
  for(const id of ofmIds)if(map.getLayer(id))map.removeLayer(id);ofmIds=[];
  if(map.getLayer('sat'))map.removeLayer('sat');
- if(sat){if(!map.getSource('sat'))map.addSource('sat',{type:'raster',tiles:[SAT],tileSize:256,maxzoom:19,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'});map.addLayer({id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':200}},'wc')}
+ if(sat){if(!map.getSource('sat'))map.addSource('sat',{type:'raster',tiles:[SAT],tileSize:256,maxzoom:19,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'});map.addLayer({id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':200}},'wc');skySat()}
  for(const [k,v] of Object.entries(st.sources||{})){const id='ofm-'+k;if(!map.getSource(id))map.addSource(id,v)}
  for(const l of st.layers){
   if(NOISE.test(l.id))continue;if(sat&&!SATKEEP.test(l.id))continue;
@@ -701,13 +705,30 @@ function worldCard(){const w=$('#world');if(!w||!P.length)return;
  const cs=Object.keys(S.ci).sort((a,b)=>S.ci[b]-S.ci[a]),nc=cs.length,t=NCT()||197,pc=nc/t*100,nm=Object.keys(S.mons).filter(id=>PI[id]).length;
  const R=28,C=2*Math.PI*R,frac=Math.max(nc?.02:0,nc/t),pcs=pc>0&&pc<1?'&lt;1':Math.round(pc),nco=new Set(cs.map(i=>CI[i]&&CI[i].reg).filter(Boolean)).size;
  const fl=nc?cs.slice(0,5).map(i=>flagImg(i,'wf')).join('')+(nc>5?`<span class="wf wmore">+${nc-5}</span>`:''):'<em>Tu primer país te espera</em>';
- w.innerHTML=`<button class="wtop" id="wpa" aria-label="Ver tus países"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
+ w.innerHTML=skyBar()+`<button class="wtop" id="wpa" aria-label="Ver tus países"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
  <span class="wid"><small>Tu mundo</small><b>${nco} <i>de 6 continentes</i></b><span class="wfl">${fl}</span></span></button>
  <button class="wgo" id="wgo" aria-label="Ir a mi zona"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 017 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 017-7zm0 4a3 3 0 100 6 3 3 0 000-6z"/></svg><span>Mi zona</span></button>
  <div class="wst"><button data-w="land" aria-label="Ver tus países"><b>${nc}</b><small>de ${t} países</small></button><button data-w="places" aria-label="Ver tus lugares"><b>${fmt(nm)}</b><small>lugares</small></button><span><b>${S.km<10?fmt(S.km,1):fmt(Math.round(S.km))}</b><small>km recorridos</small></span></div>`;
  $('#wgo').onclick=()=>{document.body.classList.remove('globe');map.flyTo({center:[S.pos[1],S.pos[0]],zoom:15,duration:2600})};
  $('#wpa').onclick=()=>{pv='land';openSheet('pass')};
+ w.querySelectorAll('[data-sky]').forEach(b=>b.onclick=e=>{e.stopPropagation();S.sky=+b.dataset.sky;save();applySky();w.querySelectorAll('[data-sky]').forEach(x=>x.classList.toggle('on',x===b))});
  w.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{pv=b.dataset.w;pf.v='home';openSheet('pass')})}
+/* ---------- Cielo: fondo del espacio, halo y luz del planeta (versiones para elegir) ---------- */
+const STARS='radial-gradient(1.5px 1.5px at 12% 18%,rgba(255,255,255,0.9) 50%,transparent 52%),radial-gradient(1px 1px at 33% 72%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1.2px 1.2px at 58% 12%,rgba(255,255,255,0.8) 50%,transparent 52%),radial-gradient(1px 1px at 77% 44%,rgba(255,255,255,0.6) 50%,transparent 52%),radial-gradient(1.6px 1.6px at 88% 82%,rgba(255,255,255,0.9) 50%,transparent 52%),radial-gradient(1px 1px at 24% 52%,rgba(255,255,255,0.5) 50%,transparent 52%),radial-gradient(1.3px 1.3px at 66% 64%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1px 1px at 46% 90%,rgba(255,255,255,0.6) 50%,transparent 52%),radial-gradient(1px 1px at 92% 8%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1.2px 1.2px at 5% 66%,rgba(255,255,255,0.6) 50%,transparent 52%)',STSZ='173px 191px,211px 157px,149px 223px,197px 181px,241px 199px,167px 211px,229px 173px,181px 239px,203px 167px,157px 229px';
+const SKY=[{n:'Ahora'},
+ {n:'1 Noche',bg:'radial-gradient(circle at 50% 50%,#24468c 0,#132757 40%,#091330 75%,#060b1c 100%)',st:1,g:['rgba(120,180,255,.9)','rgba(80,150,255,.35)'],sat:[.06,.05,.12]},
+ {n:'2 Brillante',bg:'radial-gradient(circle at 50% 50%,#3866c2 0,#1d3d84 38%,#0e1e48 72%,#0a1636 100%)',st:1,g:['rgba(190,225,255,1)','rgba(120,190,255,.45)'],sat:[.13,.08,.22]},
+ {n:'3 Atardecer',bg:'radial-gradient(circle at 50% 50%,#4b3a96 0,#2a2266 40%,#151239 75%,#0c0a22 100%)',st:1,g:['rgba(255,210,170,.95)','rgba(255,140,170,.35)'],sat:[.08,.08,.15]},
+ {n:'4 Día',bg:'radial-gradient(circle at 50% 50%,#e3efff 0,#a9cbf7 40%,#6d9be0 78%,#507fca 100%)',st:0,g:['rgba(255,255,255,1)','rgba(255,255,255,.5)'],sat:[.1,.05,.15]}];
+const skyV=()=>SKY[S.sky]||SKY[0];
+function skySat(){if(!mapReady||!map.getLayer('sat'))return;const v=skyV().sat||[0,0,0];map.setPaintProperty('sat','raster-brightness-min',v[0]);map.setPaintProperty('sat','raster-contrast',v[1]);map.setPaintProperty('sat','raster-saturation',v[2])}
+function skyGlow(){const g=$('#glow'),v=skyV();if(!g)return;if(!v.g||!mapReady){g.style.display='none';return}const z=map.getZoom(),R=512*Math.pow(2,z)/(2*Math.PI),d=R*2.7;g.style.display='block';g.style.width=g.style.height=d+'px';g.style.opacity=Math.max(0,Math.min(1,(4-z)/1.5))}
+function applySky(){const M=$('#map'),v=skyV();if(!M)return;
+ if(v.bg){M.style.background=(v.st?STARS+',':'')+v.bg;M.style.backgroundSize=(v.st?STSZ+',':'')+'100% 100%'}else{M.style.background='';M.style.backgroundSize=''}
+ let g=$('#glow');if(!g){g=document.createElement('div');g.id='glow';M.insertBefore(g,M.firstChild)}
+ if(v.g)g.style.background=`radial-gradient(circle closest-side,${v.g[0]} 72%,${v.g[1]} 79%,transparent 100%)`;
+ skyGlow();skySat()}
+const skyBar=()=>`<div class="skyp" id="skyp">${SKY.map((v,i)=>`<button data-sky="${i}" class="${(S.sky||0)===i?'on':''}">${v.n}</button>`).join('')}</div>`;
 function worldVis(){if(!mapReady)return;const on=map.getZoom()<3.2;if(on&&$('#world').hidden)worldCard();document.body.classList.toggle('globe',on);$('#world').hidden=!on}
 
 /* ---------- Mapas dibujados (SVG): países y regiones ---------- */
