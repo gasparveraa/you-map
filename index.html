@@ -188,10 +188,9 @@ body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 .wgo{display:grid;justify-items:center;gap:4px;background:var(--paint);color:#fff;border-radius:20px;padding:12px 12px 10px;box-shadow:0 8px 18px rgba(46,91,255,.35)}
 .wgo svg{width:24px;height:24px;fill:#fff}
 .wgo span{font:800 10px var(--hd);white-space:nowrap}
-.wst{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-.wst>*{background:var(--soft);border-radius:16px;padding:9px 4px 8px;text-align:center;display:grid;gap:2px;line-height:1.1}
-.wst b{font:800 18px var(--hd);letter-spacing:-.03em}
-.wst button{position:relative;color:inherit}.wst button::after{content:'›';position:absolute;right:7px;top:5px;color:var(--mute);font-weight:800;font-size:13px}
+.wst{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wst span{background:var(--soft);border-radius:16px;padding:9px 4px 8px;text-align:center;display:grid;gap:2px;line-height:1.1}
+.wst b{font:800 19px var(--hd);letter-spacing:-.03em}
 .wst small{color:var(--mute);font-weight:700;font-size:11px}
 .geo{display:block;width:100%;height:auto}
 .geo path{transition:opacity .15s}
@@ -205,11 +204,6 @@ body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 .rstats b small{font-size:15px;color:var(--mute)}
 .rstats span{color:var(--mute);font-weight:700;font-size:13px}
 .rlist{font-size:14px;margin:10px 2px 0;line-height:1.45}
-.rgl{display:grid;gap:4px;margin-top:18px}
-.rgr{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 2px;border-bottom:1px solid var(--line)}
-.rgr .rgf{width:40px;height:28px;border-radius:6px;object-fit:cover;box-shadow:0 0 0 1px var(--line)}
-.rgr>span{display:grid;gap:3px}.rgr b{font-size:16px}.rgr small{color:var(--mute);font-weight:700;font-size:13px}.rgr .bar{height:6px;margin:3px 0 0}
-.rgr>i{font-style:normal;color:var(--mute);font-size:20px}
 .lrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;width:100%;text-align:left;padding:14px 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0 4px}
 .lrow span{font-weight:800;font-size:16px}
 .lrow small{color:var(--paint);font-weight:800;font-size:15px}
@@ -431,7 +425,7 @@ function migrate(){const ks=Object.keys(S.hex);if(S.hr===RES&&ks.every(c=>{try{r
  const o={};for(const c of ks){try{const r=h3.getResolution(c),v=S.hex[c];if(r>RES){const p=h3.cellToParent(c,RES);o[p]=Math.max(o[p]||0,v)}else if(r<RES){for(const ch of h3.cellToChildren(c,RES))o[ch]=Math.max(o[ch]||0,v)}else o[c]=Math.max(o[c]||0,v)}catch(e){}}
  S.hex=o;S.hr=RES;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 migrate();
-if(S.ov==='city')S.ov='none';if(!S.ovd){S.ovd=1;if(!S.ov||S.ov==='none')S.ov='country';try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}S.lf=0;S.clean=0;
+if(S.ov==='city')S.ov='none';S.lf=0;S.clean=0;
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveLocal,800)};
 /* al salir de la app o bloquear el móvil se guarda al momento, para no perder el último trozo de camino */
@@ -688,7 +682,7 @@ function renderTerr(){if(!dirtyTerr||terrT)return;terrT=setTimeout(()=>{terrT=0;
   const s=map.getSource('terr');s&&s.setData({type:'FeatureCollection',features:F});
   for(const [r] of LODS){const ps=[...new Set(cells.map(c=>h3.cellToParent(c,r)))];let G=[];if(ps.length){try{G=h3.cellsToMultiPolygon(ps,true).map(poly=>({type:'Feature',geometry:{type:'Polygon',coordinates:poly},properties:{}}))}catch(e){}}
    const so=map.getSource('lod'+r);so&&so.setData({type:'FeatureCollection',features:G})}
-  if(S.ov==='city')renderCities();renderRegions()},700)}
+  if(S.ov==='city')renderCities();if(S.ov==='region')renderRegions()},700)}
 function addHex(c){if(HF[c])HF[c].properties.n=S.hex[c];else{HF[c]=hexFeat(c);const p=h3.cellToParent(c,6);if(!DOTS.has(p)){DOTS.add(p);dirtyDots=true}dirtyTerr=true}scheduleRender()}
 const DOTS=new Set();
 const scheduleRender=()=>{if(rT)return;rT=setTimeout(()=>{rT=0;if(mapReady)renderHex()},250)};
@@ -707,11 +701,9 @@ function worldCard(){const w=$('#world');if(!w||!P.length)return;
  w.innerHTML=`<button class="wtop" id="wpa" aria-label="Ver tus países"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
  <span class="wid"><small>Tu mundo</small><b>${nco} <i>de 6 continentes</i></b><span class="wfl">${fl}</span></span></button>
  <button class="wgo" id="wgo" aria-label="Ir a mi zona"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 017 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 017-7zm0 4a3 3 0 100 6 3 3 0 000-6z"/></svg><span>Mi zona</span></button>
- <div class="wst"><button data-w="land" aria-label="Ver tus países"><b>${nc}</b><small>países</small></button><button data-w="reg" aria-label="Ver tus provincias"><b>${NRV}</b><small>provincias</small></button><button data-w="places" aria-label="Ver tus lugares"><b>${fmt(nm)}</b><small>lugares</small></button><span><b>${S.km<10?fmt(S.km,1):fmt(Math.round(S.km))}</b><small>km</small></span></div>`;
+ <div class="wst"><span><b>${nc}</b><small>de ${t} países</small></span><span><b>${fmt(nm)}</b><small>lugares</small></span><span><b>${S.km<10?fmt(S.km,1):fmt(Math.round(S.km))}</b><small>km recorridos</small></span></div>`;
  $('#wgo').onclick=()=>{document.body.classList.remove('globe');map.flyTo({center:[S.pos[1],S.pos[0]],zoom:15,duration:2600})};
- $('#wpa').onclick=()=>{pv='land';openSheet('pass')};
- w.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{pv=b.dataset.w;pf.v='home';openSheet('pass')});
- if(regN!==nc)renderRegions()}
+ $('#wpa').onclick=()=>{pv='land';openSheet('pass')}}
 function worldVis(){if(!mapReady)return;const on=map.getZoom()<3.2;if(on&&$('#world').hidden)worldCard();document.body.classList.toggle('globe',on);$('#world').hidden=!on}
 
 /* ---------- Mapas dibujados (SVG): países y regiones ---------- */
@@ -858,13 +850,12 @@ function regionModal(k){const [c,ix]=k.split('~'),r=(RGD[c]||[])[+ix];if(!r)retu
   [['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(c)}],['Cerrar','btn alt',null]])}
 function setOv(m){S.ov=m;save();if(m==='city')renderCities();if(m==='region')renderRegions();ovStyle();layPanel()}
 /* Provincias o estados pintados: los de los países que has pisado, en tu color si has pasado por ellos */
-const RGD={},RGC={};let NRV=0,NRT=0,regN=-1,regBusy=false,regAgain=false;
+const RGD={};let NRV=0,NRT=0,regN=-1,regBusy=false,regAgain=false;
 async function renderRegions(){if(regBusy){regAgain=true;return}regBusy=true;try{
  const cs=Object.keys(S.ci);regN=cs.length;await Promise.all(cs.filter(i=>!(i in RGD)).map(i=>getJSON('map/regions/'+i+'.json',false).then(g=>{RGD[i]=g.features.map(f=>({f,polys:polysOf(f.geometry)})).filter(r=>r.polys.length);for(const r of RGD[i])r.b=bboxOf([r])}).catch(()=>{RGD[i]=[]})));
  const pts=Object.keys(S.hex).map(c=>{const [la,ln]=h3.cellToLatLng(c);return [ln,la]});for(const p of P)if(S.mons[p.id])pts.push([p.x,p.y]);
- const F=[];NRV=0;NRT=0;for(const k in RGC)delete RGC[k];for(const i of cs)for(const r of RGD[i]||[]){const b=r.b,v=pts.some(([x,y])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys));NRT++;if(v)NRV++;const g=RGC[i]||(RGC[i]=[0,0]);g[1]++;if(v)g[0]++;F.push({type:'Feature',geometry:r.f.geometry,properties:{v,n:r.f.properties.g||'',k:i+'~'+RGD[i].indexOf(r)}})}
- const so=mapReady&&map.getSource('ovreg');so&&so.setData({type:'FeatureCollection',features:F});layPanel();const w=$('#world');if(w&&!w.hidden)worldCard()}finally{regBusy=false;if(regAgain){regAgain=false;renderRegions()}}}
-async function regReady(){if(regN!==Object.keys(S.ci).length)await renderRegions();while(regBusy)await new Promise(r=>setTimeout(r,120))}
+ const F=[];NRV=0;NRT=0;for(const i of cs)for(const r of RGD[i]||[]){const b=r.b,v=pts.some(([x,y])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys));NRT++;if(v)NRV++;F.push({type:'Feature',geometry:r.f.geometry,properties:{v,n:r.f.properties.g||'',k:i+'~'+RGD[i].indexOf(r)}})}
+ const so=mapReady&&map.getSource('ovreg');so&&so.setData({type:'FeatureCollection',features:F});layPanel()}finally{regBusy=false;if(regAgain){regAgain=false;renderRegions()}}}
 /* Panel "Tu mapa": estilo, qué colorear y qué mostrar */
 const ICZ='<svg viewBox="0 0 24 24"><path d="M7 2.5l4 2.3v4.6l-4 2.3-4-2.3V4.8zm10 0l4 2.3v4.6l-4 2.3-4-2.3V4.8zm-5 9l4 2.3v4.6L12 20.7l-4-2.3v-4.6z"/></svg>',
  ICP='<svg viewBox="0 0 24 24"><path d="M5 2h2v20H5zm3 1h11l-2.6 4.5L19 12H8z"/></svg>',
@@ -1007,7 +998,7 @@ const ACH=[['h1','Primer paso',s=>s.nh>=1],['h50','Barrio conocido',s=>s.nh>=100
 function checkAch(){if(!P.length)return;const s=stats();for(const [id,n,f] of ACH)if(!S.ach[id]&&f(s)){S.ach[id]=Date.now();S.xp+=100;toast('Medalla: '+n,100)}hud()}
 
 /* ---------- Pestañas ---------- */
-let tab='map',pv='land',pf={v:'home',f:'all',q:'',show:'all',lim:24,from:'home'};
+let tab='map',pv='places',pf={v:'home',f:'all',q:'',show:'all',lim:24,from:'home'};
 function openSheet(t){if(t==='pass'&&tab!=='pass')pf.v='home';tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(t==='map'){$('#sheet').classList.remove('open');return}$('#sheetIn').onclick=null;(t==='pass'?rPass:rMe)();$('#sheet').classList.add('open');$('#sheet').scrollTop=0}
 const closeSheet=()=>openSheet('map');
 $('#nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)openSheet(b.dataset.tab)};
@@ -1032,12 +1023,12 @@ const withD=ps=>ps.map(p=>[p,hav(S.pos,[p.y,p.x])]);
 const shead=(t,f,extra='')=>`<div class="sh"><h3>${t}${extra}</h3>${f?`<button class="link" data-f="${f}">Ver todo</button>`:''}</div>`;
 const qmatch=q=>p=>norm(p.n+' '+(p.city||'')+' '+cname(p.iso)).includes(q);
 
-function rPass(){if(pv==='land')return rLand();if(pv==='reg')return rReg();if(pf.v==='list')return rList();
+function rPass(){if(pv==='land')return rLand();if(pf.v==='list')return rList();
  const C=fcount(),n=C.n;
  const near=withD(P).sort((a,b)=>a[1]-b[1]).slice(0,12);
  const mine=P.filter(p=>S.mons[p.id]).sort((a,b)=>S.mons[b.id]-S.mons[a.id]).slice(0,12);
  const wond=withD(P.filter(p=>p.k==='w')).sort((a,b)=>a[1]-b[1]).slice(0,12);
- $('#sheetIn').innerHTML=`<h2>Pasaporte</h2><div class="seg"><button data-v="land">Países</button><button class="on">Lugares</button></div>
+ $('#sheetIn').innerHTML=`<h2>Pasaporte</h2><div class="seg"><button class="on">Lugares</button><button data-v="land">Países</button></div>
  <div class="hero"><div class="big"><b>${fmt(n)}</b><span>de ${fmt(P.length)} lugares sellados</span></div><div class="bar"><i style="width:${pct(n,P.length)}%"></i></div>
  <div class="rar">${RARK.map(k=>{const [g,t]=C[k];return `<button class="rt" data-f="${k}" style="--rc:${FILT[k].c}"><i class="hx"></i><b>${g}<small>/${fmt(t)}</small></b><span>${FILT[k].n}</span><div class="bar"><i style="width:${pct(g,t)}%"></i></div></button>`}).join('')}</div></div>
  <button class="lrow" id="phist"><span>Tu historia</span><small>${histEvents().length}</small><i>›</i></button>
@@ -1084,10 +1075,9 @@ let lq='';
 async function rLand(){await needFlags();if(tab!=='pass'||pv!=='land')return;
  const all=CLIST(),seen=all.filter(([k])=>S.ci[k]).length;
  const by={},got={};for(const p of P){by[p.iso]=(by[p.iso]||0)+1;if(S.mons[p.id])got[p.iso]=(got[p.iso]||0)+1}
- $('#sheetIn').innerHTML=`<h2>Pasaporte</h2><div class="seg"><button class="on">Países</button><button data-v="places">Lugares</button></div>
+ $('#sheetIn').innerHTML=`<h2>Pasaporte</h2><div class="seg"><button data-v="places">Lugares</button><button class="on">Países</button></div>
  <div class="hero"><div class="big"><b>${seen}</b><span>de ${all.length} países pisados</span></div><div class="bar"><i style="width:${pct(seen,all.length)}%"></i></div>
  <div class="rar conts">${CONT.map(([r,c])=>{const t=all.filter(([,x])=>x.reg===r).length,g=all.filter(([k,x])=>x.reg===r&&S.ci[k]).length;return `<button class="rt" data-go="${r}" style="--rc:${c}"><i class="hx"></i><b>${g}<small>/${t}</small></b><span>${r}</span><div class="bar"><i style="width:${pct(g,t)}%"></i></div></button>`}).join('')}</div></div>
- <button class="lrow" id="preg"><span>Provincias y estados</span><small>${NRV}</small><i>›</i></button>
  <input class="search" id="lq" type="search" placeholder="Busca un país" value="${esc(lq)}" aria-label="Buscar país"><div id="ll"></div>`;
  const tile=([k,c])=>`<button class="ft${S.ci[k]?' on':''}" data-iso="${k}"><div class="fw">${flagImg(k,'flg')}${S.ci[k]?`<span class="st">${ICK}</span>`:''}</div><b>${esc(c.n)}</b><small>${got[k]?got[k]+' de '+(by[k]||0)+' sellos':(by[k]||0)+' lugares'}</small></button>`;
  const list=()=>{const q=norm(lq.trim());const rows=all.filter(([k,c])=>!q||norm(c.n).includes(q));
@@ -1095,25 +1085,15 @@ async function rLand(){await needFlags();if(tab!=='pass'||pv!=='land')return;
   $('#ll').innerHTML=CONT.map(([r])=>{const rs=rows.filter(([,c])=>c.reg===r).sort((a,b)=>(!!S.ci[b[0]]-!!S.ci[a[0]]));return `<div class="sh" id="ct-${r}"><h3>${r}</h3></div><div class="flags">${rs.map(tile).join('')}</div>`}).join('')};
  list();$('#lq').oninput=e=>{lq=e.target.value;list()};
  $('#sheetIn').onclick=e=>{if(e.target.closest('[data-v]')){pv='places';rPass();return}
-  if(e.target.closest('#preg')){pv='reg';rReg();$('#sheet').scrollTop=0;return}
   const g=e.target.closest('[data-go]');if(g){if(lq){lq='';$('#lq').value='';list()}const el=document.getElementById('ct-'+g.dataset.go);if(el)$('#sheet').scrollTo({top:el.offsetTop-10,behavior:'smooth'});return}
   const b=e.target.closest('[data-iso]');if(b)countryView(b.dataset.iso)}}
-
-async function rReg(){await needFlags();await regReady();if(tab!=='pass'||pv!=='reg')return;
- const cs=Object.keys(RGC).filter(i=>RGC[i][1]).sort((a,b)=>(RGC[b][0]-RGC[a][0])||cname(a).localeCompare(cname(b),'es'));
- $('#sheetIn').innerHTML=`<button class="back" id="rgback">‹ Países</button><h2>Provincias y estados</h2>
- <div class="big"><b>${NRV}</b><span>de ${NRT} en los países que has pisado</span></div><div class="bar"><i style="width:${pct(NRV,NRT)}%"></i></div>
- ${cs.length?`<div class="rgl">${cs.map(i=>{const [v,t]=RGC[i],w=rtype(i);return `<button class="rgr" data-iso="${i}">${flagImg(i,'rgf')}<span><b>${esc(cname(i))}</b><small>${v} de ${t} ${esc(t===1?w[0]:w[1])}</small><span class="bar"><i style="width:${pct(v,t)}%"></i></span></span><i>›</i></button>`}).join('')}</div>`
-  :'<div class="empty">Cuando pises tu primer país, aquí verás sus provincias o estados y cuáles has recorrido.</div>'}`;
- $('#sheetIn').onclick=e=>{if(e.target.closest('#rgback')){pv='land';rLand();$('#sheet').scrollTop=0;return}
-  const b=e.target.closest('[data-iso]');if(b){countryView(b.dataset.iso);$('#sheet').scrollTop=0}}}
 
 async function countryView(iso){await needFlags();const c=CI[iso];if(!c)return;
  const ps=withD(P.filter(p=>p.iso===iso)),g=ps.filter(([p])=>S.mons[p.id]).length;
  const top=ps.slice().sort((a,b)=>(b[0].r-a[0].r)||((b[0].k==='w')-(a[0].k==='w'))).slice(0,10);
  const F=[['Capital',(c.cap||[])[0]||'—'],['Habitantes',c.pop?big(c.pop):'—'],['Idioma',(c.lang||[]).slice(0,2).join(', ')||'—'],['Moneda',((c.cur||[])[0]||'—').replace(/\s*\(.*\)$/,'')],['Plato típico',c.dish||'—'],['Continente',c.reg||'—']];
  let show='all',lim=24;
- $('#sheetIn').innerHTML=`<button class="back" id="cback">‹ ${pv==='reg'?'Provincias':'Países'}</button>
+ $('#sheetIn').innerHTML=`<button class="back" id="cback">‹ Países</button>
  <div class="chero">${flagImg(iso,'flg')}<div><h2>${esc(c.n)}</h2><p class="mute">${S.ci[iso]?'Ya has estado aquí':'Aún no has estado aquí'}</p></div></div>
  <div id="creg" class="creg"><div class="cmap skel"></div></div>
  <div class="big"><b>${g}</b><span>de ${ps.length} lugares sellados</span></div><div class="bar"><i style="width:${pct(g,ps.length)}%"></i></div>
@@ -1126,7 +1106,7 @@ async function countryView(iso){await needFlags();const c=CI[iso];if(!c)return;
  const list=()=>{const r=ps.filter(([p])=>show==='all'||(show==='got')===!!S.mons[p.id]).sort((a,b)=>(!!S.mons[b[0].id]-!!S.mons[a[0].id])||(b[0].r-a[0].r)||a[1]-b[1]);
   $('#cgrid').innerHTML=r.length?`<div class="grid2">${r.slice(0,lim).map(([p,d])=>card(p,d)).join('')}</div>${r.length>lim?`<button class="btn alt more" id="cmore">Ver más (${r.length-lim})</button>`:''}`:`<div class="empty">${show==='got'?'Aún no has sellado nada en este país.':'No quedan lugares por sellar aquí.'}</div>`};
  list();$('#sheet').scrollTop=0;regionBlock(iso);
- $('#sheetIn').onclick=e=>{if(e.target.closest('#cback')){pv==='reg'?rReg():rLand();$('#sheet').scrollTop=0;return}
+ $('#sheetIn').onclick=e=>{if(e.target.closest('#cback')){rLand();return}
   if(e.target.closest('#chist')){rHist(iso,'country');return}
   const sb=e.target.closest('[data-s]');if(sb){show=sb.dataset.s;lim=24;$('#cshow').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===sb));list();return}
   if(e.target.closest('#cmore')){lim+=48;list();return}
