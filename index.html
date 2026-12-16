@@ -189,8 +189,9 @@ body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 .wgo svg{width:24px;height:24px;fill:#fff}
 .wgo span{font:800 10px var(--hd);white-space:nowrap}
 .wst{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.wst span{background:var(--soft);border-radius:16px;padding:9px 4px 8px;text-align:center;display:grid;gap:2px;line-height:1.1}
+.wst>*{background:var(--soft);border-radius:16px;padding:9px 4px 8px;text-align:center;display:grid;gap:2px;line-height:1.1}
 .wst b{font:800 19px var(--hd);letter-spacing:-.03em}
+.wst button{color:inherit}
 .wst small{color:var(--mute);font-weight:700;font-size:11px}
 .geo{display:block;width:100%;height:auto}
 .geo path{transition:opacity .15s}
@@ -425,7 +426,7 @@ function migrate(){const ks=Object.keys(S.hex);if(S.hr===RES&&ks.every(c=>{try{r
  const o={};for(const c of ks){try{const r=h3.getResolution(c),v=S.hex[c];if(r>RES){const p=h3.cellToParent(c,RES);o[p]=Math.max(o[p]||0,v)}else if(r<RES){for(const ch of h3.cellToChildren(c,RES))o[ch]=Math.max(o[ch]||0,v)}else o[c]=Math.max(o[c]||0,v)}catch(e){}}
  S.hex=o;S.hr=RES;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 migrate();
-if(S.ov==='city')S.ov='none';S.lf=0;S.clean=0;
+if(S.ov!=='region')S.ov='country';S.lf=0;S.clean=0;
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveLocal,800)};
 /* al salir de la app o bloquear el móvil se guarda al momento, para no perder el último trozo de camino */
@@ -701,9 +702,10 @@ function worldCard(){const w=$('#world');if(!w||!P.length)return;
  w.innerHTML=`<button class="wtop" id="wpa" aria-label="Ver tus países"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
  <span class="wid"><small>Tu mundo</small><b>${nco} <i>de 6 continentes</i></b><span class="wfl">${fl}</span></span></button>
  <button class="wgo" id="wgo" aria-label="Ir a mi zona"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 017 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 017-7zm0 4a3 3 0 100 6 3 3 0 000-6z"/></svg><span>Mi zona</span></button>
- <div class="wst"><span><b>${nc}</b><small>de ${t} países</small></span><span><b>${fmt(nm)}</b><small>lugares</small></span><span><b>${S.km<10?fmt(S.km,1):fmt(Math.round(S.km))}</b><small>km recorridos</small></span></div>`;
+ <div class="wst"><button data-w="land" aria-label="Ver tus países"><b>${nc}</b><small>de ${t} países</small></button><button data-w="places" aria-label="Ver tus lugares"><b>${fmt(nm)}</b><small>lugares</small></button><span><b>${S.km<10?fmt(S.km,1):fmt(Math.round(S.km))}</b><small>km recorridos</small></span></div>`;
  $('#wgo').onclick=()=>{document.body.classList.remove('globe');map.flyTo({center:[S.pos[1],S.pos[0]],zoom:15,duration:2600})};
- $('#wpa').onclick=()=>{pv='land';openSheet('pass')}}
+ $('#wpa').onclick=()=>{pv='land';openSheet('pass')};
+ w.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{pv=b.dataset.w;pf.v='home';openSheet('pass')})}
 function worldVis(){if(!mapReady)return;const on=map.getZoom()<3.2;if(on&&$('#world').hidden)worldCard();document.body.classList.toggle('globe',on);$('#world').hidden=!on}
 
 /* ---------- Mapas dibujados (SVG): países y regiones ---------- */
@@ -829,7 +831,7 @@ function ovStyle(){if(!mapReady||!map.getLayer('ov-c'))return;const V=['in',['ge
  map.setPaintProperty('ov-city','circle-color',['case',['get','v'],S.color,'rgba(120,128,145,.9)']);map.setPaintProperty('ov-cityl','text-halo-color',S.color);
  const vis=(id,on)=>map.setLayoutProperty(id,'visibility',on?'visible':'none');
  map.setPaintProperty('ov-r','fill-color',['case',['get','v'],S.color,'#05070d']);map.setPaintProperty('ov-rg','line-color',S.color);
- vis('wc',S.ov!=='country'&&S.ov!=='region');vis('wcl',S.ov!=='country'&&S.ov!=='region');vis('ov-c',S.ov==='country');vis('ov-cg',S.ov==='country');vis('ov-cl',S.ov==='country');for(const id of ['ov-r','ov-rl','ov-rg','ov-rv','ov-rs'])vis(id,S.ov==='region');vis('ov-city',S.ov==='city');vis('ov-cityl',S.ov==='city')}
+ vis('wc',S.ov!=='region');vis('wcl',S.ov!=='region');vis('ov-c',false);vis('ov-cg',false);vis('ov-cl',false);for(const id of ['ov-r','ov-rl','ov-rg','ov-rv','ov-rs'])vis(id,S.ov==='region');vis('ov-city',S.ov==='city');vis('ov-cityl',S.ov==='city')}
 let CITIES=null,NCV=0;
 const cityR=p=>p>=5e6?15:p>=1e6?9:p>=2e5?5:3;
 function renderCities(){if(!CITIES||!mapReady)return;const cells=Object.keys(S.hex),V7=new Set(cells.map(c=>h3.cellToParent(c,7))),V3=new Set();
@@ -869,9 +871,9 @@ function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.ke
  p.innerHTML=`<b class="lt">Tu mapa</b>
  <div class="lsec">Estilo</div><div class="lrow2">${sty('sat','Satélite')}${sty('map','Mapa')}</div>${online?'':'<p class="lno">Sin internet se ve el mapa básico.</p>'}
  <div class="lsec">Colorear</div><div class="lrow2">${col('country','Países',ICP)}${col('region','Provincias',ICR)}</div>
- <p class="lno">${ov==='none'?'Elige uno para colorear el mapa. Ahora ves tus hexágonos.':'Tócalo otra vez para ver solo tus hexágonos.'}</p>`;}
+ <p class="lno">${ov==='region'?'Ves coloreadas las provincias por las que has pasado.':'Ves coloreados los países que has pisado.'}</p>`;}
 $('#lay').onclick=e=>{e.stopPropagation();const p=$('#layp');p.hidden=!p.hidden;layPanel()};
-$('#layp').onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){setOv((S.ov||'none')===b.dataset.ov?'none':b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(S.ov!=='none'&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
+$('#layp').onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
 document.addEventListener('click',()=>{const p=$('#layp');if(p&&!p.hidden)p.hidden=true});
 /* Satélite: no dejar ampliar más allá de donde Esri tiene fotos (en algunos sitios llega al zoom 17, en otros al 19) */
 const SATZ={};let satT=0;
@@ -998,7 +1000,7 @@ const ACH=[['h1','Primer paso',s=>s.nh>=1],['h50','Barrio conocido',s=>s.nh>=100
 function checkAch(){if(!P.length)return;const s=stats();for(const [id,n,f] of ACH)if(!S.ach[id]&&f(s)){S.ach[id]=Date.now();S.xp+=100;toast('Medalla: '+n,100)}hud()}
 
 /* ---------- Pestañas ---------- */
-let tab='map',pv='places',pf={v:'home',f:'all',q:'',show:'all',lim:24,from:'home'};
+let tab='map',pv='land',pf={v:'home',f:'all',q:'',show:'all',lim:24,from:'home'};
 function openSheet(t){if(t==='pass'&&tab!=='pass')pf.v='home';tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(t==='map'){$('#sheet').classList.remove('open');return}$('#sheetIn').onclick=null;(t==='pass'?rPass:rMe)();$('#sheet').classList.add('open');$('#sheet').scrollTop=0}
 const closeSheet=()=>openSheet('map');
 $('#nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)openSheet(b.dataset.tab)};
@@ -1028,7 +1030,7 @@ function rPass(){if(pv==='land')return rLand();if(pf.v==='list')return rList();
  const near=withD(P).sort((a,b)=>a[1]-b[1]).slice(0,12);
  const mine=P.filter(p=>S.mons[p.id]).sort((a,b)=>S.mons[b.id]-S.mons[a.id]).slice(0,12);
  const wond=withD(P.filter(p=>p.k==='w')).sort((a,b)=>a[1]-b[1]).slice(0,12);
- $('#sheetIn').innerHTML=`<h2>Pasaporte</h2><div class="seg"><button class="on">Lugares</button><button data-v="land">Países</button></div>
+ $('#sheetIn').innerHTML=`<h2>Pasaporte</h2><div class="seg"><button data-v="land">Países</button><button class="on">Lugares</button></div>
  <div class="hero"><div class="big"><b>${fmt(n)}</b><span>de ${fmt(P.length)} lugares sellados</span></div><div class="bar"><i style="width:${pct(n,P.length)}%"></i></div>
  <div class="rar">${RARK.map(k=>{const [g,t]=C[k];return `<button class="rt" data-f="${k}" style="--rc:${FILT[k].c}"><i class="hx"></i><b>${g}<small>/${fmt(t)}</small></b><span>${FILT[k].n}</span><div class="bar"><i style="width:${pct(g,t)}%"></i></div></button>`}).join('')}</div></div>
  <button class="lrow" id="phist"><span>Tu historia</span><small>${histEvents().length}</small><i>›</i></button>
@@ -1075,7 +1077,7 @@ let lq='';
 async function rLand(){await needFlags();if(tab!=='pass'||pv!=='land')return;
  const all=CLIST(),seen=all.filter(([k])=>S.ci[k]).length;
  const by={},got={};for(const p of P){by[p.iso]=(by[p.iso]||0)+1;if(S.mons[p.id])got[p.iso]=(got[p.iso]||0)+1}
- $('#sheetIn').innerHTML=`<h2>Pasaporte</h2><div class="seg"><button data-v="places">Lugares</button><button class="on">Países</button></div>
+ $('#sheetIn').innerHTML=`<h2>Pasaporte</h2><div class="seg"><button class="on">Países</button><button data-v="places">Lugares</button></div>
  <div class="hero"><div class="big"><b>${seen}</b><span>de ${all.length} países pisados</span></div><div class="bar"><i style="width:${pct(seen,all.length)}%"></i></div>
  <div class="rar conts">${CONT.map(([r,c])=>{const t=all.filter(([,x])=>x.reg===r).length,g=all.filter(([k,x])=>x.reg===r&&S.ci[k]).length;return `<button class="rt" data-go="${r}" style="--rc:${c}"><i class="hx"></i><b>${g}<small>/${t}</small></b><span>${r}</span><div class="bar"><i style="width:${pct(g,t)}%"></i></div></button>`}).join('')}</div></div>
  <input class="search" id="lq" type="search" placeholder="Busca un país" value="${esc(lq)}" aria-label="Buscar país"><div id="ll"></div>`;
