@@ -153,6 +153,8 @@ nav button.on[data-n]::after{display:none}
 .pills{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
 .pills button{background:var(--soft);border-radius:999px;padding:8px 16px;font-size:15px;font-weight:700;min-height:40px}
 .pills button.on{background:var(--ink);color:var(--card)}
+.cpills{flex-wrap:nowrap;overflow-x:auto;margin:4px -20px 6px;padding:0 20px 2px;scrollbar-width:none}.cpills::-webkit-scrollbar{display:none}
+.cpills button{flex:none;display:flex;align-items:center;gap:7px}.cpills i{width:12px;height:13px;background:var(--rc);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:22px 10px}
 .stamp{display:grid;justify-items:center;text-align:center;gap:7px;align-content:start}
 .stamp .hx{width:72px;height:82px;display:grid;place-items:center;position:relative}
@@ -1073,21 +1075,22 @@ function rList(){const k=pf.f,near=k==='near',F=near?{n:'Cerca de ti',f:()=>true
 async function needFlags(){if(FLAGS)return;try{FLAGS=await getJSON('flags.json',false)}catch(e){FLAGS={}}}
 const CLIST=()=>Object.entries(CI).filter(([k,c])=>c.un||k==='XK'||k==='TW'||k==='PS'||k==='VA').sort((a,b)=>a[1].n.localeCompare(b[1].n,'es'));
 const CONT=[['Europa','#2e5bff'],['América','#e8318a'],['Asia','#f59e0b'],['África','#22a35a'],['Oceanía','#0ea5a4']];
-let lq='';
+let lq='',lc='';
 async function rLand(){await needFlags();if(tab!=='pass'||pv!=='land')return;
  const all=CLIST(),seen=all.filter(([k])=>S.ci[k]).length;
  const by={},got={};for(const p of P){by[p.iso]=(by[p.iso]||0)+1;if(S.mons[p.id])got[p.iso]=(got[p.iso]||0)+1}
  $('#sheetIn').innerHTML=`<h2>Pasaporte</h2><div class="seg"><button class="on">Países</button><button data-v="places">Lugares</button></div>
  <div class="hero"><div class="big"><b>${seen}</b><span>de ${all.length} países pisados</span></div><div class="bar"><i style="width:${pct(seen,all.length)}%"></i></div>
  <div class="rar conts">${CONT.map(([r,c])=>{const t=all.filter(([,x])=>x.reg===r).length,g=all.filter(([k,x])=>x.reg===r&&S.ci[k]).length;return `<button class="rt" data-go="${r}" style="--rc:${c}"><i class="hx"></i><b>${g}<small>/${t}</small></b><span>${r}</span><div class="bar"><i style="width:${pct(g,t)}%"></i></div></button>`}).join('')}</div></div>
- <input class="search" id="lq" type="search" placeholder="Busca un país" value="${esc(lq)}" aria-label="Buscar país"><div id="ll"></div>`;
+ <input class="search" id="lq" type="search" placeholder="Busca un país" value="${esc(lq)}" aria-label="Buscar país">
+ <div class="pills cpills" id="lcp"><button data-lc="" class="${lc?'':'on'}">Todos</button>${CONT.map(([r,c])=>`<button data-lc="${r}" class="${lc===r?'on':''}" style="--rc:${c}"><i></i>${r}</button>`).join('')}</div><div id="ll"></div>`;
  const tile=([k,c])=>`<button class="ft${S.ci[k]?' on':''}" data-iso="${k}"><div class="fw">${flagImg(k,'flg')}${S.ci[k]?`<span class="st">${ICK}</span>`:''}</div><b>${esc(c.n)}</b><small>${got[k]?got[k]+' de '+(by[k]||0)+' sellos':(by[k]||0)+' lugares'}</small></button>`;
  const list=()=>{const q=norm(lq.trim());const rows=all.filter(([k,c])=>!q||norm(c.n).includes(q));
   if(q){$('#ll').innerHTML=rows.length?`<div class="flags">${rows.map(tile).join('')}</div>`:'<div class="empty">No hay ningún país con ese nombre.</div>';return}
-  $('#ll').innerHTML=CONT.map(([r])=>{const rs=rows.filter(([,c])=>c.reg===r).sort((a,b)=>(!!S.ci[b[0]]-!!S.ci[a[0]]));return `<div class="sh" id="ct-${r}"><h3>${r}</h3></div><div class="flags">${rs.map(tile).join('')}</div>`}).join('')};
+  $('#ll').innerHTML=CONT.filter(([r])=>!lc||lc===r).map(([r])=>{const rs=rows.filter(([,c])=>c.reg===r).sort((a,b)=>(!!S.ci[b[0]]-!!S.ci[a[0]]));return `<div class="sh" id="ct-${r}"><h3>${r}</h3></div><div class="flags">${rs.map(tile).join('')}</div>`}).join('')};
  list();$('#lq').oninput=e=>{lq=e.target.value;list()};
  $('#sheetIn').onclick=e=>{if(e.target.closest('[data-v]')){pv='places';rPass();return}
-  const g=e.target.closest('[data-go]');if(g){if(lq){lq='';$('#lq').value='';list()}const el=document.getElementById('ct-'+g.dataset.go);if(el)$('#sheet').scrollTo({top:el.offsetTop-10,behavior:'smooth'});return}
+  const pc=e.target.closest('[data-lc]'),g=e.target.closest('[data-go]');if(pc||g){lc=pc?pc.dataset.lc:g.dataset.go;if(lq){lq='';$('#lq').value=''}$('#lcp').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.lc===lc));list();if(g){const el=$('#lcp');$('#sheet').scrollTo({top:el.offsetTop-10,behavior:'smooth'})}return}
   const b=e.target.closest('[data-iso]');if(b)countryView(b.dataset.iso)}}
 
 async function countryView(iso){await needFlags();const c=CI[iso];if(!c)return;
