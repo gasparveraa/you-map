@@ -13,13 +13,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="You Map">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>/* En el iPhone, con la app instalada en la pantalla de inicio, la página se queda corta por abajo: se mide lo que falta para llegar al borde */
-(function(){const f=()=>{const L=innerWidth>innerHeight,H=L?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height),g=navigator.standalone?H-innerHeight:0;document.documentElement.style.setProperty('--gap',(g>0&&g<=100?g:0)+'px')};f();addEventListener('resize',f);addEventListener('orientationchange',()=>setTimeout(f,350))})();</script>
+<script>/* iPhone con la app en la pantalla de inicio: a veces (sobre todo tras abrir el teclado) el iPhone mide mal la pantalla
+   y deja una franja negra abajo. Si pasa, se le obliga a volver a medirla ocultando y mostrando la página un instante */
+(function(){if(!navigator.standalone)return;const full=()=>innerWidth>innerHeight?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);let mx=innerHeight,busy=0;
+ const heal=()=>{if(busy||document.hidden)return;const want=Math.max(mx,full());if(innerHeight>=want-4)return;busy=1;const b=document.body;b.style.display='none';void b.offsetHeight;b.style.display='';void b.offsetHeight;setTimeout(()=>{busy=0;mx=Math.max(mx,innerHeight);dispatchEvent(new Event('resize'))},60)};
+ addEventListener('resize',()=>{mx=Math.max(mx,innerHeight)});addEventListener('orientationchange',()=>{mx=0;setTimeout(()=>{mx=innerHeight;heal()},400)});
+ document.addEventListener('focusout',()=>setTimeout(heal,160));document.addEventListener('visibilitychange',()=>setTimeout(heal,200));addEventListener('load',()=>{setTimeout(heal,300);setTimeout(heal,1500)});
+ window.__heal=heal})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--sea:light-dark(#bcd5f2,#0e1622);--card:light-dark(#fff,#1b1e26);--soft:light-dark(#f1f3f6,#262a33);--ink:light-dark(#1a1c22,#f2f3f6);--mute:light-dark(#6b7385,#9aa2b1);--line:light-dark(#e6e9ee,#2f3440);--paint:#2e5bff;--sun:#ffd60a;--sunink:#2a2300;--hd:Unbounded,system-ui,sans-serif;--sh:0 8px 28px light-dark(rgba(26,28,34,.16),rgba(0,0,0,.5));--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--nb:calc(max(calc(var(--sb) - 20px),8px) - var(--gap,0px))}
+:root{color-scheme:light dark;--sea:light-dark(#bcd5f2,#0e1622);--card:light-dark(#fff,#1b1e26);--soft:light-dark(#f1f3f6,#262a33);--ink:light-dark(#1a1c22,#f2f3f6);--mute:light-dark(#6b7385,#9aa2b1);--line:light-dark(#e6e9ee,#2f3440);--paint:#2e5bff;--sun:#ffd60a;--sunink:#2a2300;--hd:Unbounded,system-ui,sans-serif;--sh:0 8px 28px light-dark(rgba(26,28,34,.16),rgba(0,0,0,.5));--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--nb:max(calc(var(--sb) - 20px),8px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -41,7 +46,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 
 <style>
-#map{position:fixed;inset:0;bottom:calc(0px - var(--gap,0px));background:radial-gradient(circle at 50% 45%,#0b1630 0,#04070f 70%)}
+#map{position:fixed;inset:0;background:radial-gradient(circle at 50% 45%,#0b1630 0,#04070f 70%)}
 .maplibregl-ctrl-bottom-right{bottom:calc(86px + var(--nb))}
 .maplibregl-ctrl-attrib{background:transparent!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:var(--mute)!important}
@@ -132,7 +137,7 @@ nav button.on[data-n]::after{display:none}
 </nav>
 
 <style>
-#sheet{position:fixed;left:0;right:0;bottom:calc(0px - var(--gap,0px));top:calc(72px + var(--st));z-index:1000;background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);overflow-y:auto;overscroll-behavior:contain;transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+#sheet{position:fixed;left:0;right:0;bottom:0;top:calc(72px + var(--st));z-index:1000;background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);overflow-y:auto;overscroll-behavior:contain;transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}
 #sheet.open{transform:none}
 .in{max-width:720px;margin:0 auto;padding:26px 20px calc(120px + var(--sb))}
 .in h2{font-size:34px;margin-bottom:18px}
@@ -359,7 +364,7 @@ textarea{width:100%;min-height:80px;background:var(--soft);border:0;border-radiu
 <section id="sheet" aria-live="polite"><div class="in" id="sheetIn"></div></section>
 
 <style>
-#modal{position:fixed;inset:0;bottom:calc(0px - var(--gap,0px));z-index:2000;background:rgba(14,16,22,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + var(--sb))}
+#modal{position:fixed;inset:0;z-index:2000;background:rgba(14,16,22,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + var(--sb))}
 #modal.open{display:flex}
 @media(min-width:600px){#modal{align-items:center}}
 .mbox{background:var(--card);border-radius:30px;padding:28px 22px 20px;max-width:420px;width:100%;text-align:center;max-height:88vh;overflow-y:auto;animation:up .35s cubic-bezier(.2,.8,.2,1)}
