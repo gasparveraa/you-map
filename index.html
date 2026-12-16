@@ -78,11 +78,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #layp{position:fixed;right:14px;top:calc(76px + var(--st));z-index:850;width:min(320px,calc(100% - 28px));background:var(--card);border-radius:24px;box-shadow:var(--sh);padding:16px 14px 10px;animation:up .2s;max-height:calc(100% - 180px);overflow:auto}
 #layp[hidden]{display:none}
 #layp .lt{display:block;font:800 17px var(--hd);padding:0 2px}
-.lsky{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px}
-.lsky button{display:grid;justify-items:center;gap:5px;padding:4px 0;color:var(--ink)}
-.lsky span{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
-.lsky b{font-size:12px;font-weight:700;color:var(--mute)}
-.lsky .on span{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 0 3px var(--card),0 0 0 5px var(--paint)}.lsky .on b{color:var(--paint)}
+.lsky{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lsky button{display:grid;justify-items:center;gap:6px;padding:0;color:var(--ink);min-width:0}
+.lsky span{width:100%;aspect-ratio:3/4;border-radius:14px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.lsky b{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}
+.lsky .on span{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--paint)}.lsky .on b{color:var(--paint)}
 .lsec{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.07em;margin:14px 2px 8px}
 .lrow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -716,13 +716,12 @@ function worldCard(){const w=$('#world');if(!w||!P.length)return;
  w.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{pv=b.dataset.w;pf.v='home';openSheet('pass')})}
 /* ---------- Cielo: fondo del espacio, halo y luz del planeta (versiones para elegir) ---------- */
 const STARS='radial-gradient(1.5px 1.5px at 12% 18%,rgba(255,255,255,0.9) 50%,transparent 52%),radial-gradient(1px 1px at 33% 72%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1.2px 1.2px at 58% 12%,rgba(255,255,255,0.8) 50%,transparent 52%),radial-gradient(1px 1px at 77% 44%,rgba(255,255,255,0.6) 50%,transparent 52%),radial-gradient(1.6px 1.6px at 88% 82%,rgba(255,255,255,0.9) 50%,transparent 52%),radial-gradient(1px 1px at 24% 52%,rgba(255,255,255,0.5) 50%,transparent 52%),radial-gradient(1.3px 1.3px at 66% 64%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1px 1px at 46% 90%,rgba(255,255,255,0.6) 50%,transparent 52%),radial-gradient(1px 1px at 92% 8%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1.2px 1.2px at 5% 66%,rgba(255,255,255,0.6) 50%,transparent 52%)',STSZ='173px 191px,211px 157px,149px 223px,197px 181px,241px 199px,167px 211px,229px 173px,181px 239px,203px 167px,157px 229px';
-const SKY=[{n:'Ahora'},
- {n:'1 Noche',bg:'radial-gradient(circle at 50% 50%,#24468c 0,#132757 40%,#091330 75%,#060b1c 100%)',st:1,g:['rgba(120,180,255,.14)','rgba(80,150,255,.04)'],sat:[.06,.05,.12]},
- {n:'2 Brillante',bg:'radial-gradient(circle at 50% 50%,#3866c2 0,#1d3d84 38%,#0e1e48 72%,#0a1636 100%)',st:1,g:['rgba(190,225,255,.17)','rgba(120,190,255,.05)'],sat:[.13,.08,.22]},
- {n:'3 Atardecer',bg:'radial-gradient(circle at 50% 50%,#4b3a96 0,#2a2266 40%,#151239 75%,#0c0a22 100%)',st:1,g:['rgba(255,205,165,.13)','rgba(255,140,170,.035)'],sat:[.08,.08,.15]},
- {n:'4 Celeste',bg:'radial-gradient(circle at 50% 50%,#6f9eea 0,#4b7bd0 36%,#2f5aa8 70%,#24498e 100%)',st:1,g:['rgba(220,238,255,.18)','rgba(170,210,255,.05)'],sat:[.14,.08,.22]},
- {n:'5 Turquesa',bg:'radial-gradient(circle at 50% 50%,#58b4cf 0,#3a8db4 36%,#276a95 70%,#1f557d 100%)',st:1,g:['rgba(215,250,255,.18)','rgba(160,230,245,.05)'],sat:[.14,.08,.22]}];
-const skyV=()=>SKY[S.sky]||SKY[0];if(!SKY[S.sky])S.sky=0;
+const SKY=[{k:'noche',n:'Noche',bg:'radial-gradient(circle at 50% 50%,#24468c 0,#132757 40%,#091330 75%,#060b1c 100%)',st:1,g:['rgba(120,180,255,.14)','rgba(80,150,255,.04)'],sat:[.06,.05,.12]},
+ {k:'brillante',n:'Brillante',bg:'radial-gradient(circle at 50% 50%,#3866c2 0,#1d3d84 38%,#0e1e48 72%,#0a1636 100%)',st:1,g:['rgba(190,225,255,.17)','rgba(120,190,255,.05)'],sat:[.13,.08,.22]},
+ {k:'atardecer',n:'Atardecer',bg:'radial-gradient(circle at 50% 50%,#4b3a96 0,#2a2266 40%,#151239 75%,#0c0a22 100%)',st:1,g:['rgba(255,205,165,.13)','rgba(255,140,170,.035)'],sat:[.08,.08,.15]},
+ {k:'celeste',n:'Celeste',bg:'radial-gradient(circle at 50% 50%,#6f9eea 0,#4b7bd0 36%,#2f5aa8 70%,#24498e 100%)',st:1,g:['rgba(220,238,255,.18)','rgba(170,210,255,.05)'],sat:[.14,.08,.22]}];
+if(!S.skyk){S.skyk=['noche','noche','brillante','atardecer','celeste','noche'][S.sky|0]||'noche';delete S.sky}
+const skyV=()=>SKY.find(v=>v.k===S.skyk)||SKY[0];
 function skySat(){if(!mapReady||!map.getLayer('sat'))return;const v=skyV().sat||[0,0,0];map.setPaintProperty('sat','raster-brightness-min',v[0]);map.setPaintProperty('sat','raster-contrast',v[1]);map.setPaintProperty('sat','raster-saturation',v[2])}
 function skyGlow(){const g=$('#glow'),v=skyV();if(!g)return;if(!v.g||!mapReady){g.style.display='none';return}const z=map.getZoom(),R=512*Math.pow(2,z)/(2*Math.PI),d=R*2.2;g.style.display='block';g.style.width=g.style.height=d+'px';g.style.opacity=Math.max(0,Math.min(1,(4-z)/1.5))}
 function applySky(){const M=$('#map'),v=skyV();if(!M)return;
@@ -894,11 +893,11 @@ function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.ke
  const col=(k,t,ic)=>`<button class="lcol${ov===k?' on':''}" data-ov="${k}"><span class="lic">${ic}</span><b>${t}</b></button>`;
  p.innerHTML=`<b class="lt">Tu mapa</b>
  <div class="lsec">Estilo</div><div class="lrow2">${sty('sat','Satélite')}${sty('map','Mapa')}</div>${online?'':'<p class="lno">Sin internet se ve el mapa básico.</p>'}
- <div class="lsec">Fondo</div><div class="lsky">${SKY.map((v,i)=>`<button class="${(S.sky||0)===i?'on':''}" data-sky="${i}"><span style="background:${v.bg||'radial-gradient(circle at 50% 45%,#0b1630 0,#04070f 70%)'}"></span><b>${v.n.replace(/^\d+ /,'')}</b></button>`).join('')}</div>
+ <div class="lsec">Fondo</div><div class="lsky">${SKY.map(v=>`<button class="${skyV()===v?'on':''}" data-sky="${v.k}"><span style="background-image:url(icons/sky-${v.k}.jpg),${v.bg}"></span><b>${v.n}</b></button>`).join('')}</div>
  <div class="lsec">Colorear</div><div class="lrow2">${col('country','Países',ICP)}${col('region','Provincias',ICR)}</div>
  <p class="lno">${ov==='region'?'Ves coloreadas las provincias por las que has pasado.':'Ves coloreados los países que has pisado.'}</p>`;}
 $('#lay').onclick=e=>{e.stopPropagation();const p=$('#layp');p.hidden=!p.hidden;layPanel()};
-$('#layp').onclick=e=>{e.stopPropagation();const sk=e.target.closest('[data-sky]');if(sk){S.sky=+sk.dataset.sky;save();applySky();layPanel();return}const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
+$('#layp').onclick=e=>{e.stopPropagation();const sk=e.target.closest('[data-sky]');if(sk){S.skyk=sk.dataset.sky;save();applySky();layPanel();return}const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
 document.addEventListener('click',()=>{const p=$('#layp');if(p&&!p.hidden)p.hidden=true});
 /* Satélite: no dejar ampliar más allá de donde Esri tiene fotos (en algunos sitios llega al zoom 17, en otros al 19) */
 const SATZ={};let satT=0;
