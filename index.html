@@ -84,9 +84,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .lsky b{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}
 .lsky .on span{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--paint)}.lsky .on b{color:var(--paint)}
 .lsec{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.07em;margin:14px 2px 8px}
-.lcst{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.lcst button{height:38px;border-radius:12px;background:var(--soft);font-size:13px;font-weight:700;color:var(--ink);border:2px solid transparent;padding:0 4px;white-space:nowrap}
-.lcst button.on{border-color:var(--paint);color:var(--paint);background:color-mix(in srgb,var(--paint) 10%,var(--card))}
 .lrow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .lsty{display:grid;gap:5px;font-size:13px}
@@ -876,9 +873,8 @@ function regionModal(k){const [c,ix]=k.split('~'),r=(RGD[c]||[])[+ix];if(!r)retu
   <div class="rnums"><div><b>${fmt(nh)}</b><span>hexágonos pintados</span></div><div><b>${got}<small> de ${ps.length}</small></b><span>lugares sellados</span></div></div>
   ${ps.length?`<div class="rpl">${ps.slice(0,8).map(p=>`<span class="${S.mons[p.id]?'on':''}" style="--rc:${RAR[p.r].c}">${esc(p.n)}</span>`).join('')}${ps.length>8?`<span>+${ps.length-8} más</span>`:''}</div>`:''}`,
   [['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(c)}],['Cerrar','btn alt',null]])}
-/* Cómo se pintan los países (en pruebas): ahora / al ampliar / según % / borde / rayas / al ampliar + según % */
-const CST=[['ahora','Ahora','El país entero se pinta en cuanto lo pisas.'],['ampliar','Al ampliar','De lejos se pinta el país; al acercarte pasa solo a provincias.'],['pct','Según %','Más fuerte cuantas más provincias del país has pisado.'],['borde','Borde','El país solo con borde; se rellenan las provincias que has pisado.'],['rayas','Rayas','El país rayado; sólido cuando has pisado casi todas sus provincias.'],['mix','Ampliar + %','Según % de lejos y, al acercarte, provincias.']];
-const cstK=()=>CST.some(c=>c[0]===S.cst)?S.cst:'ahora';
+/* Cómo se pintan los países: de lejos el país entero; al acercarte, pasa solo a provincias */
+const cstK=()=>'ampliar';delete S.cst;
 const cstReg=()=>S.ov!=='region'&&['ampliar','borde','mix'].includes(cstK());
 function stripeImg(c,solid){const n=16,cv=document.createElement('canvas');cv.width=cv.height=n*2;const x=cv.getContext('2d');x.scale(2,2);
  if(solid){x.fillStyle=c;x.fillRect(0,0,n,n)}else{x.fillStyle=c;x.globalAlpha=.22;x.fillRect(0,0,n,n);x.globalAlpha=1;x.strokeStyle=c;x.lineWidth=3.2;x.lineCap='square';x.beginPath();for(let k=-n;k<=n*2;k+=8){x.moveTo(k,n);x.lineTo(k+n,0)}x.stroke()}
@@ -922,10 +918,9 @@ function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.ke
  <div class="lsec">Estilo</div><div class="lrow2">${sty('sat','Satélite')}${sty('map','Mapa')}</div>${online?'':'<p class="lno">Sin internet se ve el mapa básico.</p>'}
  <div class="lsec">Fondo</div><div class="lsky">${SKY.map(v=>`<button class="${skyV()===v?'on':''}" data-sky="${v.k}"><span style="background-image:url(icons/sky-${v.k}.jpg),${v.bg}"></span><b>${v.n}</b></button>`).join('')}</div>
  <div class="lsec">Colorear</div><div class="lrow2">${col('country','Países',ICP)}${col('region','Provincias',ICR)}</div>
- <p class="lno">${ov==='region'?'Ves coloreadas las provincias por las que has pasado.':'Ves coloreados los países que has pisado.'}</p>
- ${ov==='region'?'':`<div class="lsec">Cómo se pintan los países</div><div class="lcst">${CST.map(([k,n])=>`<button class="${cstK()===k?'on':''}" data-cst="${k}">${n}</button>`).join('')}</div><p class="lno">${CST.find(c=>c[0]===cstK())[2]}</p>`}`;}
+ <p class="lno">${ov==='region'?'Ves coloreadas las provincias por las que has pasado.':'Ves coloreados los países que has pisado. Al acercarte, sus provincias.'}</p>`;}
 $('#lay').onclick=e=>{e.stopPropagation();const p=$('#layp');p.hidden=!p.hidden;layPanel()};
-$('#layp').onclick=e=>{e.stopPropagation();const cs=e.target.closest('[data-cst]');if(cs){S.cst=cs.dataset.cst;save();ovStyle();layPanel();return}const sk=e.target.closest('[data-sky]');if(sk){S.skyk=sk.dataset.sky;save();applySky();layPanel();return}const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
+$('#layp').onclick=e=>{e.stopPropagation();const sk=e.target.closest('[data-sky]');if(sk){S.skyk=sk.dataset.sky;save();applySky();layPanel();return}const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
 document.addEventListener('click',()=>{const p=$('#layp');if(p&&!p.hidden)p.hidden=true});
 /* Satélite: no dejar ampliar más allá de donde Esri tiene fotos (en algunos sitios llega al zoom 17, en otros al 19) */
 const SATZ={};let satT=0;
