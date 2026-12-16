@@ -959,6 +959,13 @@ function cstPaint(){if(!mapReady||!map.getLayer('wc')||!map.getLayer('ov-r'))ret
  P_('ov-rl','line-opacity',zin?Z(2.8,0,3.8,1,5.6,1,7.2,.6):bor?0:Z(5.6,1,7.2,.6));
  P_('ov-rg','line-opacity',zin?Z(2.8,0,3.8,.9,5.6,.9,7.2,0):Z(5.6,.9,7.2,0));
  P_('ov-rv','line-opacity',zin?Z(2.8,0,3.8,1,5.6,1,7.2,.5):Z(5.6,1,7.2,.5))}
+/* Ficha de un país al tocarlo en el globo */
+async function countryModal(iso){await needFlags();const c=CI[iso];if(!c)return;const v=!!S.ci[iso],ps=P.filter(p=>p.iso===iso),g=ps.filter(p=>S.mons[p.id]).length,rg=RGC[iso],t=rtype(iso);
+ const fw=v&&typeof S.ci[iso]==='number'&&S.ci[iso]>1e12?new Date(S.ci[iso]):null,wi=!!W().c[iso];
+ modal(`<div class="rhead">${flagImg(iso,'rflag')}<span>${esc(c.reg||'')}</span></div><h2>${esc(c.n)}</h2>
+  <div class="rbadge${v?' on':''}">${v?(fw?`Fuiste por primera vez en ${MES[fw.getMonth()]} de ${fw.getFullYear()}`:'Ya has estado aquí'):wi?'★ En tu lista de deseos':'Aún no has estado aquí'}</div>
+  <div class="rnums"><div><b>${g}<small> de ${ps.length}</small></b><span>lugares sellados</span></div><div><b>${rg?rg[0]+'<small> de '+rg[1]+'</small>':v?'…':'0'}</b><span>${esc(t[1])} ${['provincia','región'].includes(t[0])?'pisadas':'pisados'}</span></div></div>`,
+  [['Ver en el pasaporte','btn',()=>{pv='land';openSheet('pass');countryView(iso)}],...(v?[]:[[wi?'★ Quitar de mis deseos':'☆ Quiero ir','btn alt',()=>wishC(iso)]]),['Cerrar','btn alt',null]])}
 function setOv(m){S.ov=m;save();if(m==='city')renderCities();if(m==='region')renderRegions();ovStyle();layPanel()}
 /* Provincias o estados pintados: los de los países que has pisado, en tu color si has pasado por ellos */
 const RGD={},RGC={};let NRV=0,NRT=0,regN=-1,regBusy=false,regAgain=false;
@@ -1024,6 +1031,7 @@ function step(ts){if(!walk)return;if(!walk.last)walk.last=ts;const dt=Math.min(.
 function flyTo(p,label){walk=null;S.flights++;S.pos=p;me.setLngLat([p[1],p[0]]);curCell=h3.latLngToCell(p[0],p[1],RES);map.flyTo({center:[p[1],p[0]],zoom:14.5,duration:2200});toast('Aterrizas en '+label);setTimeout(()=>visit(curCell),2300);save()}
 map.on('click',e=>{const f=map.getLayer('mons')?map.queryRenderedFeatures(e.point,{layers:['mons']}):[];if(f.length){const p=PI[f[0].properties.id];if(p)placeModal(p);return}
   if(S.ov==='region'&&map.getLayer('ov-r')){const g=map.queryRenderedFeatures(e.point,{layers:['ov-r']});if(g.length&&g[0].properties.k){regionModal(g[0].properties.k);return}}
+  if(map.getZoom()<6){const ct=countryAt(e.lngLat.lat,e.lngLat.lng);if(ct&&CI[ct.iso]){countryModal(ct.iso);return}}
   if(gpsId!==null)return;
   if(!canWalk()){hint('Para pintar, enciende el GPS y sal a caminar',3500);return}
   const to=[e.lngLat.lat,e.lngLat.lng],d=hav(S.pos,to);
