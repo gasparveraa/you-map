@@ -84,6 +84,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .lsky b{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}
 .lsky .on span{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--paint)}.lsky .on b{color:var(--paint)}
 .lsec{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.07em;margin:14px 2px 8px}
+.lcst{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lcst button{height:38px;border-radius:12px;background:var(--soft);font-size:13px;font-weight:700;color:var(--ink);border:2px solid transparent;padding:0 4px;white-space:nowrap}
+.lcst button.on{border-color:var(--paint);color:var(--paint);background:color-mix(in srgb,var(--paint) 10%,var(--card))}
 .lrow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .lsty{display:grid;gap:5px;font-size:13px}
@@ -691,7 +694,7 @@ function renderTerr(){if(!dirtyTerr||terrT)return;terrT=setTimeout(()=>{terrT=0;
   const s=map.getSource('terr');s&&s.setData({type:'FeatureCollection',features:F});
   for(const [r] of LODS){const ps=[...new Set(cells.map(c=>h3.cellToParent(c,r)))];let G=[];if(ps.length){try{G=h3.cellsToMultiPolygon(ps,true).map(poly=>({type:'Feature',geometry:{type:'Polygon',coordinates:poly},properties:{}}))}catch(e){}}
    const so=map.getSource('lod'+r);so&&so.setData({type:'FeatureCollection',features:G})}
-  if(S.ov==='city')renderCities();if(S.ov==='region')renderRegions()},700)}
+  if(S.ov==='city')renderCities();if(S.ov==='region'||cstReg())renderRegions()},700)}
 function addHex(c){if(HF[c])HF[c].properties.n=S.hex[c];else{HF[c]=hexFeat(c);const p=h3.cellToParent(c,6);if(!DOTS.has(p)){DOTS.add(p);dirtyDots=true}dirtyTerr=true}scheduleRender()}
 const DOTS=new Set();
 const scheduleRender=()=>{if(rT)return;rT=setTimeout(()=>{rT=0;if(mapReady)renderHex()},250)};
@@ -854,7 +857,7 @@ function ovStyle(){if(!mapReady||!map.getLayer('ov-c'))return;const V=['in',['ge
  map.setPaintProperty('ov-city','circle-color',['case',['get','v'],S.color,'rgba(120,128,145,.9)']);map.setPaintProperty('ov-cityl','text-halo-color',S.color);
  const vis=(id,on)=>map.setLayoutProperty(id,'visibility',on?'visible':'none');
  map.setPaintProperty('ov-r','fill-color',['case',['get','v'],S.color,'#05070d']);map.setPaintProperty('ov-rg','line-color',S.color);
- vis('wc',S.ov!=='region');vis('wcl',S.ov!=='region');vis('ov-c',false);vis('ov-cg',false);vis('ov-cl',false);for(const id of ['ov-r','ov-rl','ov-rg','ov-rv','ov-rs'])vis(id,S.ov==='region');vis('ov-city',S.ov==='city');vis('ov-cityl',S.ov==='city')}
+ vis('wc',S.ov!=='region');vis('wcl',S.ov!=='region');vis('ov-c',false);vis('ov-cg',false);vis('ov-cl',false);for(const id of ['ov-r','ov-rl','ov-rg','ov-rv','ov-rs'])vis(id,S.ov==='region'||cstReg());cstPaint();if((S.ov==='region'||cstReg())&&regN!==Object.keys(S.ci).length)renderRegions();vis('ov-city',S.ov==='city');vis('ov-cityl',S.ov==='city')}
 let CITIES=null,NCV=0;
 const cityR=p=>p>=5e6?15:p>=1e6?9:p>=2e5?5:3;
 function renderCities(){if(!CITIES||!mapReady)return;const cells=Object.keys(S.hex),V7=new Set(cells.map(c=>h3.cellToParent(c,7))),V3=new Set();
@@ -873,14 +876,38 @@ function regionModal(k){const [c,ix]=k.split('~'),r=(RGD[c]||[])[+ix];if(!r)retu
   <div class="rnums"><div><b>${fmt(nh)}</b><span>hexágonos pintados</span></div><div><b>${got}<small> de ${ps.length}</small></b><span>lugares sellados</span></div></div>
   ${ps.length?`<div class="rpl">${ps.slice(0,8).map(p=>`<span class="${S.mons[p.id]?'on':''}" style="--rc:${RAR[p.r].c}">${esc(p.n)}</span>`).join('')}${ps.length>8?`<span>+${ps.length-8} más</span>`:''}</div>`:''}`,
   [['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(c)}],['Cerrar','btn alt',null]])}
+/* Cómo se pintan los países (en pruebas): ahora / al ampliar / según % / borde / rayas / al ampliar + según % */
+const CST=[['ahora','Ahora','El país entero se pinta en cuanto lo pisas.'],['ampliar','Al ampliar','De lejos se pinta el país; al acercarte pasa solo a provincias.'],['pct','Según %','Más fuerte cuantas más provincias del país has pisado.'],['borde','Borde','El país solo con borde; se rellenan las provincias que has pisado.'],['rayas','Rayas','El país rayado; sólido cuando has pisado casi todas sus provincias.'],['mix','Ampliar + %','Según % de lejos y, al acercarte, provincias.']];
+const cstK=()=>CST.some(c=>c[0]===S.cst)?S.cst:'ahora';
+const cstReg=()=>S.ov!=='region'&&['ampliar','borde','mix'].includes(cstK());
+function stripeImg(c,solid){const n=16,cv=document.createElement('canvas');cv.width=cv.height=n*2;const x=cv.getContext('2d');x.scale(2,2);
+ if(solid){x.fillStyle=c;x.fillRect(0,0,n,n)}else{x.fillStyle=c;x.globalAlpha=.22;x.fillRect(0,0,n,n);x.globalAlpha=1;x.strokeStyle=c;x.lineWidth=3.2;x.lineCap='square';x.beginPath();for(let k=-n;k<=n*2;k+=8){x.moveTo(k,n);x.lineTo(k+n,0)}x.stroke()}
+ return x.getImageData(0,0,n*2,n*2)}
+let stripeCol='';
+function cstPaint(){if(!mapReady||!map.getLayer('wc')||!map.getLayer('ov-r'))return;const k=cstK(),P_=(id,p,v)=>map.setPaintProperty(id,p,v),Z=(...a)=>['interpolate',['linear'],['zoom'],...a],V=['get','v'];
+ const pm=['match',['get','iso']];for(const i of Object.keys(S.ci)){const g=RGC[i];pm.push(i,g&&g[1]?Math.min(1,g[0]/g[1]):0)}pm.push(0);const pct=Object.keys(S.ci).length?pm:0;
+ const M=['+',.34,['*',.66,pct]];
+ if(stripeCol!==S.color){for(const [n,so] of [['ystripe',0],['ysolid',1]]){const im=stripeImg(S.color,so);map.hasImage(n)?map.updateImage(n,im):map.addImage(n,im,{pixelRatio:2})}stripeCol=S.color}
+ /* países */
+ P_('wc','fill-pattern',k==='rayas'?['case',['>=',pct,.9],'ysolid','ystripe']:undefined);
+ P_('wc','fill-opacity',k==='ampliar'?Z(1,.78,2.8,.7,3.8,0):k==='pct'?Z(1,['*',.85,M],4.5,['*',.6,M],6.5,0):k==='mix'?Z(1,['*',.85,M],2.8,['*',.75,M],3.8,0):k==='borde'?0:k==='rayas'?Z(1,.95,4.5,.8,6.5,0):Z(1,.78,4.5,.55,6.5,0));
+ P_('wcl','line-color',k==='borde'?S.color:'#ffffff');P_('wcl','line-width',k==='borde'?Z(1,1.6,5,3):1);
+ P_('wcl','line-opacity',k==='ampliar'||k==='mix'?Z(1,.8,3.8,0):k==='borde'?Z(1,1,6.5,0):Z(1,.8,6.5,0));
+ /* provincias */
+ const reg=S.ov==='region',zin=!reg&&(k==='ampliar'||k==='mix'),bor=!reg&&k==='borde';
+ P_('ov-r','fill-color',['case',V,S.color,'#05070d']);
+ P_('ov-r','fill-opacity',zin?Z(2.8,0,3.8,['case',V,.8,.45],5.6,['case',V,.8,.45],7.2,0):bor?Z(1,['case',V,.8,0],5.6,['case',V,.8,0],7.2,0):Z(5.6,['case',V,.8,.5],7.2,0));
+ P_('ov-rl','line-opacity',zin?Z(2.8,0,3.8,1,5.6,1,7.2,.6):bor?0:Z(5.6,1,7.2,.6));
+ P_('ov-rg','line-opacity',zin?Z(2.8,0,3.8,.9,5.6,.9,7.2,0):Z(5.6,.9,7.2,0));
+ P_('ov-rv','line-opacity',zin?Z(2.8,0,3.8,1,5.6,1,7.2,.5):Z(5.6,1,7.2,.5))}
 function setOv(m){S.ov=m;save();if(m==='city')renderCities();if(m==='region')renderRegions();ovStyle();layPanel()}
 /* Provincias o estados pintados: los de los países que has pisado, en tu color si has pasado por ellos */
-const RGD={};let NRV=0,NRT=0,regN=-1,regBusy=false,regAgain=false;
+const RGD={},RGC={};let NRV=0,NRT=0,regN=-1,regBusy=false,regAgain=false;
 async function renderRegions(){if(regBusy){regAgain=true;return}regBusy=true;try{
  const cs=Object.keys(S.ci);regN=cs.length;await Promise.all(cs.filter(i=>!(i in RGD)).map(i=>getJSON('map/regions/'+i+'.json',false).then(g=>{RGD[i]=g.features.map(f=>({f,polys:polysOf(f.geometry)})).filter(r=>r.polys.length);for(const r of RGD[i])r.b=bboxOf([r])}).catch(()=>{RGD[i]=[]})));
  const pts=Object.keys(S.hex).map(c=>{const [la,ln]=h3.cellToLatLng(c);return [ln,la]});for(const p of P)if(S.mons[p.id])pts.push([p.x,p.y]);
- const F=[];NRV=0;NRT=0;for(const i of cs)for(const r of RGD[i]||[]){const b=r.b,v=pts.some(([x,y])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys));NRT++;if(v)NRV++;F.push({type:'Feature',geometry:r.f.geometry,properties:{v,n:r.f.properties.g||'',k:i+'~'+RGD[i].indexOf(r)}})}
- const so=mapReady&&map.getSource('ovreg');so&&so.setData({type:'FeatureCollection',features:F});layPanel()}finally{regBusy=false;if(regAgain){regAgain=false;renderRegions()}}}
+ const F=[];NRV=0;NRT=0;for(const k in RGC)delete RGC[k];for(const i of cs)for(const r of RGD[i]||[]){const b=r.b,v=pts.some(([x,y])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys));NRT++;if(v)NRV++;const g=RGC[i]||(RGC[i]=[0,0]);g[1]++;if(v)g[0]++;F.push({type:'Feature',geometry:r.f.geometry,properties:{v,n:r.f.properties.g||'',k:i+'~'+RGD[i].indexOf(r)}})}
+ const so=mapReady&&map.getSource('ovreg');so&&so.setData({type:'FeatureCollection',features:F});cstPaint();layPanel()}finally{regBusy=false;if(regAgain){regAgain=false;renderRegions()}}}
 /* Panel "Tu mapa": estilo, qué colorear y qué mostrar */
 const ICZ='<svg viewBox="0 0 24 24"><path d="M7 2.5l4 2.3v4.6l-4 2.3-4-2.3V4.8zm10 0l4 2.3v4.6l-4 2.3-4-2.3V4.8zm-5 9l4 2.3v4.6L12 20.7l-4-2.3v-4.6z"/></svg>',
  ICP='<svg viewBox="0 0 24 24"><path d="M5 2h2v20H5zm3 1h11l-2.6 4.5L19 12H8z"/></svg>',
@@ -895,9 +922,10 @@ function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.ke
  <div class="lsec">Estilo</div><div class="lrow2">${sty('sat','Satélite')}${sty('map','Mapa')}</div>${online?'':'<p class="lno">Sin internet se ve el mapa básico.</p>'}
  <div class="lsec">Fondo</div><div class="lsky">${SKY.map(v=>`<button class="${skyV()===v?'on':''}" data-sky="${v.k}"><span style="background-image:url(icons/sky-${v.k}.jpg),${v.bg}"></span><b>${v.n}</b></button>`).join('')}</div>
  <div class="lsec">Colorear</div><div class="lrow2">${col('country','Países',ICP)}${col('region','Provincias',ICR)}</div>
- <p class="lno">${ov==='region'?'Ves coloreadas las provincias por las que has pasado.':'Ves coloreados los países que has pisado.'}</p>`;}
+ <p class="lno">${ov==='region'?'Ves coloreadas las provincias por las que has pasado.':'Ves coloreados los países que has pisado.'}</p>
+ ${ov==='region'?'':`<div class="lsec">Cómo se pintan los países</div><div class="lcst">${CST.map(([k,n])=>`<button class="${cstK()===k?'on':''}" data-cst="${k}">${n}</button>`).join('')}</div><p class="lno">${CST.find(c=>c[0]===cstK())[2]}</p>`}`;}
 $('#lay').onclick=e=>{e.stopPropagation();const p=$('#layp');p.hidden=!p.hidden;layPanel()};
-$('#layp').onclick=e=>{e.stopPropagation();const sk=e.target.closest('[data-sky]');if(sk){S.skyk=sk.dataset.sky;save();applySky();layPanel();return}const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
+$('#layp').onclick=e=>{e.stopPropagation();const cs=e.target.closest('[data-cst]');if(cs){S.cst=cs.dataset.cst;save();ovStyle();layPanel();return}const sk=e.target.closest('[data-sky]');if(sk){S.skyk=sk.dataset.sky;save();applySky();layPanel();return}const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
 document.addEventListener('click',()=>{const p=$('#layp');if(p&&!p.hidden)p.hidden=true});
 /* Satélite: no dejar ampliar más allá de donde Esri tiene fotos (en algunos sitios llega al zoom 17, en otros al 19) */
 const SATZ={};let satT=0;
