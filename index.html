@@ -13,18 +13,27 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="You Map">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>/* iPhone con la app en la pantalla de inicio: a veces (sobre todo tras abrir el teclado) el iPhone mide mal la pantalla
-   y deja una franja negra abajo. Si pasa, se le obliga a volver a medirla ocultando y mostrando la página un instante */
-(function(){if(!navigator.standalone)return;const full=()=>innerWidth>innerHeight?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);let mx=innerHeight,busy=0;
- const heal=()=>{if(busy||document.hidden)return;const want=Math.max(mx,full());if(innerHeight>=want-4)return;busy=1;const b=document.body;b.style.display='none';void b.offsetHeight;b.style.display='';void b.offsetHeight;setTimeout(()=>{busy=0;mx=Math.max(mx,innerHeight);dispatchEvent(new Event('resize'))},60)};
- addEventListener('resize',()=>{mx=Math.max(mx,innerHeight)});addEventListener('orientationchange',()=>{mx=0;setTimeout(()=>{mx=innerHeight;heal()},400)});
- document.addEventListener('focusout',()=>setTimeout(heal,160));document.addEventListener('visibilitychange',()=>setTimeout(heal,200));addEventListener('load',()=>{setTimeout(heal,300);setTimeout(heal,1500)});
- window.__heal=heal})();</script>
+<script>/* iPhone con la app en la pantalla de inicio: a veces el iPhone hace la pantalla de la app más corta (justo lo que mide
+   la barra de arriba, la de la hora) y deja una franja vacía abajo, con la barra de abajo flotando más arriba.
+   1) Se intenta que lo vuelva a medir (ocultar y mostrar la página un instante).
+   2) Si sigue corta, se mide lo que falta y todo lo de abajo se baja esa distancia (--gap).
+   Solo se hace cuando la app se dibuja también detrás de la barra de la hora: si el iPhone deja esa barra aparte,
+   la pantalla es más corta de verdad y no hay que bajar nada (así no se corta la barra de abajo). */
+(function(){if(!navigator.standalone)return;const R=document.documentElement;
+ const full=()=>innerWidth>innerHeight?Math.min(screen.width,screen.height):Math.max(screen.width,screen.height);
+ let mx=innerHeight,busy=0,pr=null;
+ const top=()=>{if(!document.body)return 0;if(!pr){pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';document.body.appendChild(pr)}return pr.offsetHeight};
+ const gap=()=>{const t=top(),g=full()-innerHeight;R.style.setProperty('--gap',(t>0&&g>4&&g<=Math.max(70,t+12)?g:0)+'px')};
+ const heal=()=>{if(busy||document.hidden){gap();return}const want=Math.max(mx,full());if(innerHeight>=want-4){gap();return}busy=1;const b=document.body;b.style.display='none';void b.offsetHeight;b.style.display='';void b.offsetHeight;setTimeout(()=>{busy=0;mx=Math.max(mx,innerHeight);gap();dispatchEvent(new Event('resize'))},60)};
+ addEventListener('resize',()=>{mx=Math.max(mx,innerHeight);gap()});addEventListener('orientationchange',()=>{mx=0;setTimeout(()=>{mx=innerHeight;heal()},400)});
+ document.addEventListener('focusout',()=>setTimeout(heal,160));document.addEventListener('visibilitychange',()=>setTimeout(heal,200));
+ document.addEventListener('DOMContentLoaded',gap);addEventListener('load',()=>{setTimeout(heal,300);setTimeout(heal,1500)});
+ window.__heal=heal;window.__gap=gap})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--sea:light-dark(#bcd5f2,#0e1622);--card:light-dark(#fff,#1b1e26);--soft:light-dark(#f1f3f6,#262a33);--ink:light-dark(#1a1c22,#f2f3f6);--mute:light-dark(#6b7385,#9aa2b1);--line:light-dark(#e6e9ee,#2f3440);--paint:#2e5bff;--sun:#ffd60a;--sunink:#2a2300;--hd:Unbounded,system-ui,sans-serif;--sh:0 8px 28px light-dark(rgba(26,28,34,.16),rgba(0,0,0,.5));--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--nb:max(calc(var(--sb) - 20px),8px)}
+:root{color-scheme:light dark;--sea:light-dark(#bcd5f2,#0e1622);--card:light-dark(#fff,#1b1e26);--soft:light-dark(#f1f3f6,#262a33);--ink:light-dark(#1a1c22,#f2f3f6);--mute:light-dark(#6b7385,#9aa2b1);--line:light-dark(#e6e9ee,#2f3440);--paint:#2e5bff;--sun:#ffd60a;--sunink:#2a2300;--hd:Unbounded,system-ui,sans-serif;--sh:0 8px 28px light-dark(rgba(26,28,34,.16),rgba(0,0,0,.5));--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--nb:calc(max(calc(var(--sb) - 20px),8px) - var(--gap,0px))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -46,7 +55,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <body>
 
 <style>
-#map{position:fixed;inset:0;background:radial-gradient(circle at 50% 45%,#0b1630 0,#04070f 70%)}
+#map{position:fixed;inset:0;bottom:calc(0px - var(--gap,0px));background:radial-gradient(circle at 50% 45%,#0b1630 0,#04070f 70%)}
 .maplibregl-ctrl-bottom-right{bottom:calc(86px + var(--nb))}
 .maplibregl-ctrl-attrib{background:transparent!important;font-size:10px}
 .maplibregl-ctrl-attrib a{color:var(--mute)!important}
@@ -78,6 +87,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #layp{position:fixed;right:14px;top:calc(76px + var(--st));z-index:850;width:min(320px,calc(100% - 28px));background:var(--card);border-radius:24px;box-shadow:var(--sh);padding:16px 14px 10px;animation:up .2s;max-height:calc(100% - 180px);overflow:auto}
 #layp[hidden]{display:none}
 #layp .lt{display:block;font:800 17px var(--hd);padding:0 2px}
+.lsky{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px}
+.lsky button{display:grid;justify-items:center;gap:5px;padding:4px 0;color:var(--ink)}
+.lsky span{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.lsky b{font-size:12px;font-weight:700;color:var(--mute)}
+.lsky .on span{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 0 3px var(--card),0 0 0 5px var(--paint)}.lsky .on b{color:var(--paint)}
 .lsec{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.07em;margin:14px 2px 8px}
 .lrow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lrow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -137,7 +151,7 @@ nav button.on[data-n]::after{display:none}
 </nav>
 
 <style>
-#sheet{position:fixed;left:0;right:0;bottom:0;top:calc(72px + var(--st));z-index:1000;background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);overflow-y:auto;overscroll-behavior:contain;transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+#sheet{position:fixed;left:0;right:0;bottom:calc(0px - var(--gap,0px));top:calc(72px + var(--st));z-index:1000;background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18);overflow-y:auto;overscroll-behavior:contain;transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}
 #sheet.open{transform:none}
 .in{max-width:720px;margin:0 auto;padding:26px 20px calc(120px + var(--sb))}
 .in h2{font-size:34px;margin-bottom:18px}
@@ -169,9 +183,6 @@ nav button.on[data-n]::after{display:none}
 :root{--mapgrey:light-dark(#d3d8e0,#3a4150)}
 body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 #loc,#mode{transition:opacity .25s}
-.skyp{position:absolute;left:0;right:0;bottom:calc(100% + 10px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}.skyp::-webkit-scrollbar{display:none}
-.skyp button{flex:none;height:36px;padding:0 13px;border-radius:999px;background:rgba(10,16,32,.62);color:#fff;font:700 13px var(--bd,inherit);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18)}
-.skyp button.on{background:#fff;color:#0b1220}
 #glow{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);display:none}
 #world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--nb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px;align-items:center;background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:12px;animation:up .35s}
 #world[hidden]{display:none}
@@ -371,7 +382,7 @@ textarea{width:100%;min-height:80px;background:var(--soft);border:0;border-radiu
 <section id="sheet" aria-live="polite"><div class="in" id="sheetIn"></div></section>
 
 <style>
-#modal{position:fixed;inset:0;z-index:2000;background:rgba(14,16,22,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + var(--sb))}
+#modal{position:fixed;inset:0;bottom:calc(0px - var(--gap,0px));z-index:2000;background:rgba(14,16,22,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + var(--sb))}
 #modal.open{display:flex}
 @media(min-width:600px){#modal{align-items:center}}
 .mbox{background:var(--card);border-radius:30px;padding:28px 22px 20px;max-width:420px;width:100%;text-align:center;max-height:88vh;overflow-y:auto;animation:up .35s cubic-bezier(.2,.8,.2,1)}
@@ -705,13 +716,12 @@ function worldCard(){const w=$('#world');if(!w||!P.length)return;
  const cs=Object.keys(S.ci).sort((a,b)=>S.ci[b]-S.ci[a]),nc=cs.length,t=NCT()||197,pc=nc/t*100,nm=Object.keys(S.mons).filter(id=>PI[id]).length;
  const R=28,C=2*Math.PI*R,frac=Math.max(nc?.02:0,nc/t),pcs=pc>0&&pc<1?'&lt;1':Math.round(pc),nco=new Set(cs.map(i=>CI[i]&&CI[i].reg).filter(Boolean)).size;
  const fl=nc?cs.slice(0,5).map(i=>flagImg(i,'wf')).join('')+(nc>5?`<span class="wf wmore">+${nc-5}</span>`:''):'<em>Tu primer país te espera</em>';
- w.innerHTML=skyBar()+`<button class="wtop" id="wpa" aria-label="Ver tus países"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
+ w.innerHTML=`<button class="wtop" id="wpa" aria-label="Ver tus países"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
  <span class="wid"><small>Tu mundo</small><b>${nco} <i>de 6 continentes</i></b><span class="wfl">${fl}</span></span></button>
  <button class="wgo" id="wgo" aria-label="Ir a mi zona"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 017 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 017-7zm0 4a3 3 0 100 6 3 3 0 000-6z"/></svg><span>Mi zona</span></button>
  <div class="wst"><button data-w="land" aria-label="Ver tus países"><b>${nc}</b><small>de ${t} países</small></button><button data-w="places" aria-label="Ver tus lugares"><b>${fmt(nm)}</b><small>lugares</small></button><span><b>${S.km<10?fmt(S.km,1):fmt(Math.round(S.km))}</b><small>km recorridos</small></span></div>`;
  $('#wgo').onclick=()=>{document.body.classList.remove('globe');map.flyTo({center:[S.pos[1],S.pos[0]],zoom:15,duration:2600})};
  $('#wpa').onclick=()=>{pv='land';openSheet('pass')};
- w.querySelectorAll('[data-sky]').forEach(b=>b.onclick=e=>{e.stopPropagation();S.sky=+b.dataset.sky;save();applySky();w.querySelectorAll('[data-sky]').forEach(x=>x.classList.toggle('on',x===b))});
  w.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{pv=b.dataset.w;pf.v='home';openSheet('pass')})}
 /* ---------- Cielo: fondo del espacio, halo y luz del planeta (versiones para elegir) ---------- */
 const STARS='radial-gradient(1.5px 1.5px at 12% 18%,rgba(255,255,255,0.9) 50%,transparent 52%),radial-gradient(1px 1px at 33% 72%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1.2px 1.2px at 58% 12%,rgba(255,255,255,0.8) 50%,transparent 52%),radial-gradient(1px 1px at 77% 44%,rgba(255,255,255,0.6) 50%,transparent 52%),radial-gradient(1.6px 1.6px at 88% 82%,rgba(255,255,255,0.9) 50%,transparent 52%),radial-gradient(1px 1px at 24% 52%,rgba(255,255,255,0.5) 50%,transparent 52%),radial-gradient(1.3px 1.3px at 66% 64%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1px 1px at 46% 90%,rgba(255,255,255,0.6) 50%,transparent 52%),radial-gradient(1px 1px at 92% 8%,rgba(255,255,255,0.7) 50%,transparent 52%),radial-gradient(1.2px 1.2px at 5% 66%,rgba(255,255,255,0.6) 50%,transparent 52%)',STSZ='173px 191px,211px 157px,149px 223px,197px 181px,241px 199px,167px 211px,229px 173px,181px 239px,203px 167px,157px 229px';
@@ -729,7 +739,6 @@ function applySky(){const M=$('#map'),v=skyV();if(!M)return;
  let g=$('#glow');if(!g){g=document.createElement('div');g.id='glow';M.insertBefore(g,M.firstChild)}
  if(v.g)g.style.background=`radial-gradient(circle closest-side,${v.g[0]} 90%,${v.g[1]} 94%,transparent 100%)`;
  skyGlow();skySat()}
-const skyBar=()=>`<div class="skyp" id="skyp">${SKY.map((v,i)=>`<button data-sky="${i}" class="${(S.sky||0)===i?'on':''}">${v.n}</button>`).join('')}</div>`;
 function worldVis(){if(!mapReady)return;const on=map.getZoom()<3.2;if(on&&$('#world').hidden)worldCard();document.body.classList.toggle('globe',on);$('#world').hidden=!on}
 
 /* ---------- Mapas dibujados (SVG): países y regiones ---------- */
@@ -894,10 +903,11 @@ function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.ke
  const col=(k,t,ic)=>`<button class="lcol${ov===k?' on':''}" data-ov="${k}"><span class="lic">${ic}</span><b>${t}</b></button>`;
  p.innerHTML=`<b class="lt">Tu mapa</b>
  <div class="lsec">Estilo</div><div class="lrow2">${sty('sat','Satélite')}${sty('map','Mapa')}</div>${online?'':'<p class="lno">Sin internet se ve el mapa básico.</p>'}
+ <div class="lsec">Fondo</div><div class="lsky">${SKY.map((v,i)=>`<button class="${(S.sky||0)===i?'on':''}" data-sky="${i}"><span style="background:${v.bg||'radial-gradient(circle at 50% 45%,#0b1630 0,#04070f 70%)'}"></span><b>${v.n.replace(/^\d+ /,'')}</b></button>`).join('')}</div>
  <div class="lsec">Colorear</div><div class="lrow2">${col('country','Países',ICP)}${col('region','Provincias',ICR)}</div>
  <p class="lno">${ov==='region'?'Ves coloreadas las provincias por las que has pasado.':'Ves coloreados los países que has pisado.'}</p>`;}
 $('#lay').onclick=e=>{e.stopPropagation();const p=$('#layp');p.hidden=!p.hidden;layPanel()};
-$('#layp').onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
+$('#layp').onclick=e=>{e.stopPropagation();const sk=e.target.closest('[data-sky]');if(sk){S.sky=+sk.dataset.sky;save();applySky();layPanel();return}const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
 document.addEventListener('click',()=>{const p=$('#layp');if(p&&!p.hidden)p.hidden=true});
 /* Satélite: no dejar ampliar más allá de donde Esri tiene fotos (en algunos sitios llega al zoom 17, en otros al 19) */
 const SATZ={};let satT=0;
