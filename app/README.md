@@ -1,13 +1,13 @@
-# You Map como app de iPhone
+# Trace Map como app de iPhone
 
-Esta carpeta convierte la web de You Map en una app nativa de iPhone con [Capacitor](https://capacitorjs.com).
+Esta carpeta convierte la web de Trace Map en una app nativa de iPhone con [Capacitor](https://capacitorjs.com).
 La diferencia con la web: **la app sigue pintando hexágonos con la app cerrada o el móvil bloqueado**
 (GPS en segundo plano con `@capacitor-community/background-geolocation`).
 
 ## Qué hay hecho
-- Proyecto de Xcode en `ios/` (nombre "You Map", identificador `io.github.gasparveraa.youmap`).
+- Proyecto de Xcode en `ios/` (nombre "Trace Map", identificador `io.github.gasparveraa.youmap`).
 - Permisos de ubicación y modo de ubicación en segundo plano en `ios/App/App/Info.plist`.
-- Icono y pantalla de carga de You Map.
+- Icono y pantalla de carga de Trace Map.
 - La web (`../index.html`) detecta que está dentro de la app y usa el GPS nativo. Si el GPS estaba encendido, se vuelve a encender solo al abrir la app.
 - Cada vez que se sube un cambio, GitHub compila la app en un Mac para comprobar que funciona (pestaña **Actions** del repositorio).
 

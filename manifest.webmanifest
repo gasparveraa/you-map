@@ -1,6 +1,6 @@
 {
-  "name": "You Map",
-  "short_name": "You Map",
+  "name": "Trace Map",
+  "short_name": "Trace Map",
   "description": "Pinta el mundo a pie: hexágonos, monumentos y países.",
   "lang": "es",
   "start_url": "./",

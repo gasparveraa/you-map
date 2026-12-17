@@ -1,4 +1,4 @@
-// Copia la web de You Map (la carpeta de arriba) a www/, que es lo que va dentro de la app
+// Copia la web de Trace Map (la carpeta de arriba) a www/, que es lo que va dentro de la app
 const fs=require('fs'),path=require('path');
 const src=path.join(__dirname,'..'),dst=path.join(__dirname,'www');
 const SKIP=new Set(['app','.git','.github','README.md','.nojekyll','sw.js']);

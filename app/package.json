@@ -2,7 +2,7 @@
   "name": "you-map-app",
   "version": "1.0.0",
   "private": true,
-  "description": "You Map como app nativa de iPhone (Capacitor), con GPS en segundo plano",
+  "description": "Trace Map como app nativa de iPhone (Capacitor), con GPS en segundo plano",
   "scripts": {
     "www": "node copy-www.js",
     "sync": "node copy-www.js && npx cap sync ios"

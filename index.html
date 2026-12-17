@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>You Map</title>
-<meta name="claude:search" content="You Map es un juego de caminar sobre un mapa del mundo dividido en hexágonos: cada hexágono que pisas se pinta de tu color y, al acercarte a monumentos, Patrimonio de la Humanidad o capitales, los sellas en tu pasaporte. Tiene tres pestañas, Mapa, Pasaporte y Tú, con misiones diarias y medallas. Se parece a Pokémon GO o Fog of World, con mapa a pantalla completa y diseño limpio.">
+<title>Trace Map</title>
+<meta name="claude:search" content="Trace Map es un juego de caminar sobre un mapa del mundo dividido en hexágonos: cada hexágono que pisas se pinta de tu color y, al acercarte a monumentos, Patrimonio de la Humanidad o capitales, los sellas en tu pasaporte. Tiene tres pestañas, Mapa, Pasaporte y Tú, con misiones diarias y medallas. Se parece a Pokémon GO o Fog of World, con mapa a pantalla completa y diseño limpio.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="theme-color" content="#2e5bff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="You Map">
+<meta name="apple-mobile-web-app-title" content="Trace Map">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>/* iPhone con la app en la pantalla de inicio: a veces (sobre todo tras abrir el teclado) el iPhone mide mal la pantalla
    y deja una franja negra abajo. Si pasa, se le obliga a volver a medirla ocultando y mostrando la página un instante */
@@ -116,7 +116,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #hint:empty{opacity:0;pointer-events:none}
 </style>
 <div id="map" role="application" aria-label="Mapa del mundo"></div>
-<div id="load"><div><span class="hx"></span><b>You Map</b><small id="loadT">Cargando el mapa</small><div class="bar"><i id="loadB" style="width:4%"></i></div></div></div>
+<div id="load"><div><span class="hx"></span><b>Trace Map</b><small id="loadT">Cargando el mapa</small><div class="bar"><i id="loadB" style="width:4%"></i></div></div></div>
 <button id="lvl" aria-label="Tu nivel y experiencia"><span class="hx" id="lvn">1</span><div><strong id="rank">Turista</strong><div class="bar"><i id="xpb" style="width:0"></i></div></div></button>
 <div id="hint"></div>
 <div id="world" hidden></div>
@@ -856,8 +856,8 @@ async function zipStr(str){try{if(window.CompressionStream){const st=new Blob([s
 async function unzipStr(s){const a=ub64(s.slice(1));if(s[0]==='1'){const st=new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(st).text()}return new TextDecoder().decode(a)}
 async function myLink(){const o={u:S.uid,n:S.name,c:S.color,ci:Object.keys(S.ci),m:Object.keys(S.mons).filter(id=>PI[id]),h:Object.keys(S.hex).length,km:Math.round(S.km*10)/10,t:Date.now()};
  return (/^https?:$/.test(location.protocol)&&!NATIVE&&!/claude/i.test(location.hostname)?location.origin+location.pathname:'https://gasparveraa.github.io/you-map/')+'#amigo='+await zipStr(JSON.stringify(o))}
-async function shareMe(){const url=await myLink();const txt='Mira mi mapa en You Map y compárate conmigo';
- try{if(navigator.share){await navigator.share({title:'You Map',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+async function shareMe(){const url=await myLink();const txt='Mira mi mapa en Trace Map y compárate conmigo';
+ try{if(navigator.share){await navigator.share({title:'Trace Map',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);toast('Enlace copiado. Pégalo en WhatsApp para tus amigos')}catch(e){modal(`<h2>Tu enlace</h2><p>Cópialo y mándaselo a tus amigos.</p><textarea readonly style="width:100%;height:110px">${esc(url)}</textarea>`)}}
 async function addFriend(text){const m=String(text||'').match(/amigo=([A-Za-z0-9_-]+)/)||String(text||'').trim().match(/^([01][A-Za-z0-9_-]{10,})$/);if(!m)throw new Error('code');
  const o=JSON.parse(await unzipStr(m[1]));if(!o||!o.u||!Array.isArray(o.ci))throw new Error('code');if(o.u===S.uid)return 'self';
@@ -1066,7 +1066,7 @@ const BGGEO=NATIVE&&window.Capacitor.registerPlugin?window.Capacitor.registerPlu
 const canWalk=()=>!NATIVE&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 const canGPS=()=>!!BGGEO||('geolocation' in navigator&&!/claude/i.test(location.hostname));
 function gpsStop(){if(gpsId!==null)try{if(BGGEO)BGGEO.removeWatcher({id:gpsId});else navigator.geolocation.clearWatch(gpsId)}catch(e){}gpsId=null;S.gps=0;save();lastFix=null;$('#loc').classList.remove('on');hint('')}
-function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no deja usar tu ubicación. Toca el mapa y tu personaje caminará hasta allí. Para caminar de verdad, abre You Map desde gasparveraa.github.io/you-map.</p>')}
+function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no deja usar tu ubicación. Toca el mapa y tu personaje caminará hasta allí. Para caminar de verdad, abre Trace Map desde gasparveraa.github.io/you-map.</p>')}
 /* Andando, corriendo, en coche y en tren se pinta y cuentan los km. En avión no. Es avión si:
    - va a más de 380 km/h (el AVE va a unos 300 y los trenes más rápidos de China a 350),
    - está a más de 6.000 m de altura (no hay carreteras ni trenes tan altos; La Paz o Cusco, a 3.600 m, sí pintan),
@@ -1101,8 +1101,8 @@ $('#loc').onclick=()=>{
   try{gpsId=navigator.geolocation.watchPosition(onFix,()=>{gpsStop();modal('<h2>Sin permiso de ubicación</h2><p>Para pintar mientras caminas, permite la ubicación. En el iPhone: Ajustes, Privacidad, Localización, Safari.</p>')},{enableHighAccuracy:true,maximumAge:2000,timeout:25000})}catch(e){gpsFail()}};
 
 function gpsNative(){S.gps=1;save();gpsId='…';
-  BGGEO.addWatcher({backgroundMessage:'You Map sigue pintando tu camino',backgroundTitle:'You Map',requestPermissions:true,stale:false,distanceFilter:15},(loc,err)=>{
-   if(err){if(err.code==='NOT_AUTHORIZED'){gpsStop();modal('<h2>Sin permiso de ubicación</h2><p>Para pintar por donde vas, permite la ubicación de You Map. Elige "Siempre" para que siga pintando con la app cerrada.</p>',[['Abrir Ajustes','btn',()=>BGGEO.openSettings()],['Ahora no','btn alt',null]])}return}
+  BGGEO.addWatcher({backgroundMessage:'Trace Map sigue pintando tu camino',backgroundTitle:'Trace Map',requestPermissions:true,stale:false,distanceFilter:15},(loc,err)=>{
+   if(err){if(err.code==='NOT_AUTHORIZED'){gpsStop();modal('<h2>Sin permiso de ubicación</h2><p>Para pintar por donde vas, permite la ubicación de Trace Map. Elige "Siempre" para que siga pintando con la app cerrada.</p>',[['Abrir Ajustes','btn',()=>BGGEO.openSettings()],['Ahora no','btn alt',null]])}return}
    if(loc)onFix({coords:{latitude:loc.latitude,longitude:loc.longitude,accuracy:loc.accuracy,altitude:loc.altitude,speed:loc.speed},timestamp:loc.time||Date.now()})}).then(id=>{if(gpsId===null)BGGEO.removeWatcher({id});else gpsId=id}).catch(()=>gpsFail())}
 if(BGGEO&&S.gps)setTimeout(()=>{if(gpsId===null){$('#loc').classList.add('on');gpsNative()}},1500);
 const DEMO=[[40.4169,-3.7035],[40.4155,-3.7074],[40.4163,-3.7112],[40.418,-3.7143],[40.4215,-3.7155],[40.424,-3.7177],[40.4232,-3.7121],[40.4195,-3.7015],[40.42,-3.6887]];
@@ -1252,7 +1252,7 @@ async function shareCanvas(y){await needFlags();try{await Promise.all(['800 64px
  let sd=hsh(S.uid||'x');const rnd=()=>{sd=Math.imul(sd^sd>>>15,2246822507)^Math.imul(sd^sd>>>13,3266489909);return((sd^=sd>>>16)>>>0)/4294967296};
  for(let i=0;i<170;i++){g.globalAlpha=.25+rnd()*.7;g.fillStyle='#fff';g.beginPath();g.arc(rnd()*W_,rnd()*H,.8+rnd()*1.9,0,7);g.fill()}g.globalAlpha=1;
  const [lo,la]=globeCenter(st.cs);drawGlobe(g,W_/2,760,400,lo,la,new Set(st.cs),col);
- g.textAlign='center';g.fillStyle='#fff';g.font='800 46px Unbounded, sans-serif';g.fillText('YOU MAP',W_/2,150);
+ g.textAlign='center';g.fillStyle='#fff';g.font='800 46px Unbounded, sans-serif';g.fillText('TRACE MAP',W_/2,150);
  g.font='700 38px Figtree, sans-serif';g.globalAlpha=.8;g.fillText(y?`${S.name} · Mi ${y}`:S.name,W_/2,212);g.globalAlpha=1;
  /* tarjeta */
  const x0=70,y0=1230,w=W_-140,h=560,rr=56;g.fillStyle='rgba(255,255,255,.97)';g.beginPath();g.roundRect(x0,y0,w,h,rr);g.fill();
@@ -1269,8 +1269,8 @@ async function shareCanvas(y){await needFlags();try{await Promise.all(['800 64px
  g.textAlign='center';g.fillStyle='rgba(255,255,255,.85)';g.font='700 34px Figtree, sans-serif';g.fillText('gasparveraa.github.io/you-map',W_/2,H-60);
  return cv}
 async function shareImage(y){busy('Preparando tu imagen…');await yieldUI();let cv;try{cv=await shareCanvas(y)}catch(e){busy();toast('No se ha podido crear la imagen');return}busy();
- const blob=await new Promise(r=>cv.toBlob(r,'image/png')),name=y?`You Map ${y}.png`:'Mi mapa You Map.png',file=new File([blob],name,{type:'image/png'}),url=URL.createObjectURL(blob);
- const go=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'You Map',text:'Mira por dónde he ido 🌍'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png')),name=y?`Trace Map ${y}.png`:'Mi mapa Trace Map.png',file=new File([blob],name,{type:'image/png'}),url=URL.createObjectURL(blob);
+ const go=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Trace Map',text:'Mira por dónde he ido 🌍'});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()};
  modal(`<img class="shimg" src="${url}" alt="Tu imagen para compartir"><p class="mute" style="font-size:14px;text-align:center">También puedes mantener pulsada la imagen para guardarla.</p>`,[['Compartir','btn',go],['Cerrar','btn alt',null]])}
 
@@ -1287,7 +1287,7 @@ const KMREF=[[505,'de Madrid a Barcelona'],[1050,'de Madrid a París'],[1365,'de
 function kmLine(km){if(km<1)return 'Cada paso cuenta.';if(km<42.195)return `Eso son ${fmt(km*2.5,0)} vueltas a una pista de atletismo.`;if(km<505)return `Eso son ${fmt(km/42.195,1)} maratones.`;let best=KMREF[0];for(const r of KMREF)if(km>=r[0])best=r;const x=km/best[0];return x>=1.95?`Como ir ${fmt(x,1)} veces ${best[1]}.`:`Como ir ${best[1]}.`}
 let WR=null;
 function openWrap(y){const D=yearData(y),sl=[];
- sl.push({c:'w0',h:`<small>Tu año en You Map</small><b class="wy">${y}</b><p>Toca para empezar</p>`});
+ sl.push({c:'w0',h:`<small>Tu año en Trace Map</small><b class="wy">${y}</b><p>Toca para empezar</p>`});
  if(D.km>0)sl.push({c:'w1',h:`<small>En ${y} has recorrido</small><b data-n="${D.km}" data-d="${D.km<10?1:0}">0</b><em>kilómetros</em><p>${kmLine(D.km)}</p>`});
  if(D.nh>0)sl.push({c:'w2',h:`<small>Has pintado</small><b data-n="${D.nh}">0</b><em>hexágonos nuevos</em><p>Son ${fmt(D.nh*CELLKM2,1)} km² de mundo que ya son tuyos.${D.act?` Tu mes más activo fue <strong>${MES[D.mi]}</strong>.`:''}</p>`});
  sl.push({c:'w3',h:D.cs.length?`<small>Este año has pisado</small><b data-n="${D.cs.length}">0</b><em>${D.cs.length===1?'país nuevo':'países nuevos'}</em><div class="wfl">${D.cs.slice(0,12).map(i=>flagImg(i,'wfi')).join('')}</div><p>El primero fue <strong>${esc(cname(D.cs[0]))}</strong>.</p>`
@@ -1451,7 +1451,7 @@ const COLORS=['#2e5bff','#ff5a1f','#e8318a','#8b4dff','#0ea5a4','#1a1c22'];
 function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),na=Object.keys(S.ach).length;
  $('#sheetIn').innerHTML=`<div class="me-top"><div class="hx">${l}</div><div style="flex:1"><input id="nm" class="name" value="${esc(S.name)}" maxlength="24" aria-label="Tu nombre"><p class="mute">${esc(rankOf(l))}. Te faltan ${fmt(b-S.xp)} XP para el nivel ${l+1}.</p><div class="bar"><i style="width:${(S.xp-a)/(b-a)*100}%"></i></div></div></div>
  ${(()=>{const ys=yearsWithData(),y=ys[0]||new Date().getFullYear(),w=W(),nw=Object.keys(w.c).length+Object.keys(w.p).length;
-  return `<div class="mlife"><button class="myr" data-a="wrap" data-y="${y}"><small>Tu resumen</small><b>Tu ${y} en You Map</b><small>Kilómetros, países, lugares y tu mejor día</small>${ys.length>1?`<div class="myrs">${ys.slice(1,5).map(x=>`<span data-a="wrap" data-y="${x}">${x}</span>`).join('')}</div>`:''}</button>
+  return `<div class="mlife"><button class="myr" data-a="wrap" data-y="${y}"><small>Tu resumen</small><b>Tu ${y} en Trace Map</b><small>Kilómetros, países, lugares y tu mejor día</small>${ys.length>1?`<div class="myrs">${ys.slice(1,5).map(x=>`<span data-a="wrap" data-y="${x}">${x}</span>`).join('')}</div>`:''}</button>
   <button data-a="sharemap"><span class="mic">📸</span><b>Imagen de tu mapa</b><small>Para subirla a Instagram o WhatsApp</small></button>
   <button data-a="life"><span class="mic">🕰️</span><b>Toda tu vida</b><small>Importa tu historial de Google Maps</small></button>
   <button data-a="wish" style="grid-column:1/-1;min-height:0"><span class="mic">⭐</span><b>Lista de deseos</b><small>${nw?`${Object.keys(w.c).length} países y ${Object.keys(w.p).length} lugares a los que quieres ir`:'Marca países y lugares con «Quiero ir»'}</small></button></div>`})()}

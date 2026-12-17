@@ -47,15 +47,15 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>You Map usa tu ubicación para pintar los hexágonos por los que pasas y sellar los lugares que visitas.</string>
+	<string>Trace Map usa tu ubicación para pintar los hexágonos por los que pasas y sellar los lugares que visitas.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>You Map sigue pintando tu camino aunque cierres la app o bloquees el móvil.</string>
+	<string>Trace Map sigue pintando tu camino aunque cierres la app o bloquees el móvil.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>You Map</string>
+	<string>Trace Map</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
