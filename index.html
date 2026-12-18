@@ -1065,7 +1065,6 @@ async function regionModal(k){const [c,ix]=k.split('~');await loadReg(c);const r
  modal(`<div class="rhead">${flagImg(c,'rflag')}<span>${esc(t[0].toUpperCase()+t.slice(1))} de ${esc(cname(c))}</span></div><h2>${esc(nm)}</h2>
   <div class="rbadge${v?' on':''}">${gv?'Ya has estado aquí':man?'Ya has estado aquí · marcado a mano':wi?'★ En tu lista de deseos':'Aún no has estado aquí'}</div>
   <div class="rnums"><div><b>${fmt(nh)}</b><span>hexágonos pintados</span></div><div><b>${got}<small> de ${ps.length}</small></b><span>lugares sellados</span></div></div>
-  ${ps.length?`<p class="rplh">Lugares para sellar aquí</p><div class="rpl">${ps.slice(0,8).map(p=>`<span class="${S.mons[p.id]?'on':''}" style="--rc:${RAR[p.r].c}"><i class="hx"></i>${esc(p.n)}${S.mons[p.id]?' ✓':''}</span>`).join('')}${ps.length>8?`<span>+${ps.length-8} más</span>`:''}</div>`:''}
   ${!gv&&!man?'<p class="mute" style="font-size:13px;margin:4px 0 0">Si ya estuviste pero no tenías la ubicación puesta, márcala tú. Las marcas a mano no dan XP.</p>':''}`,acts)}
 /* Cómo se pintan los países: de lejos el país entero; al acercarte, pasa solo a provincias */
 const cstK=()=>'ampliar';delete S.cst;
