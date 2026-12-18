@@ -364,6 +364,64 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .medal.lock .hx{background:var(--soft)}
 .medal.lock .hx svg{fill:var(--mute)}
 .medal b{font-size:13px;line-height:1.2}
+/* ---------- Perfil ---------- */
+.pcard{position:relative;margin:-4px -4px 14px;border-radius:28px;overflow:hidden;background:#0b1433;color:#fff;padding:0 18px 18px;box-shadow:var(--sh)}
+.pcov{height:104px;margin:0 -18px;position:relative;background:var(--cov)}
+.pcov::after{content:'';position:absolute;inset:0;opacity:.18;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8zM14 32l14 8v16M14 32L0 40v16' fill='none' stroke='white' stroke-width='1.2'/%3E%3C/svg%3E");background-size:28px 48px;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
+.ptop{display:flex;align-items:flex-end;gap:14px;margin-top:-50px;position:relative}
+.pav{position:relative;flex:none;width:100px;height:112px;background:#0b1433;display:grid;place-items:center}
+.pav>.hx{width:90px;height:102px;display:grid;place-items:center;background:var(--pc);font:800 40px var(--hd);color:#fff;overflow:hidden}
+.pav>.hx img{width:100%;height:100%;object-fit:cover}
+.pav>.hx.em{font-size:48px;font-family:system-ui}
+.plv{position:absolute;right:-4px;bottom:6px;min-width:34px;height:30px;padding:0 8px;border-radius:15px;background:#ffc400;color:#0b1433;font:800 15px var(--hd);display:grid;place-items:center;border:3px solid #0b1433}
+.pacts{display:flex;gap:8px;margin-left:auto;padding-bottom:6px}
+.pacts button{height:38px;padding:0 14px;border-radius:19px;background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:14px}
+.pacts button.ic{width:38px;padding:0;display:grid;place-items:center}
+.pacts svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pname{font:800 25px/1.15 var(--hd);letter-spacing:-.02em;margin:12px 0 2px;overflow-wrap:anywhere}
+.pline{display:flex;flex-wrap:wrap;gap:6px 12px;color:#b9c3dd;font-weight:700;font-size:14px}
+.pline .fl{width:20px;height:15px;border-radius:3px;vertical-align:-2px;margin-right:5px;object-fit:cover}
+.pbio{margin:10px 0 0;font-size:15px;line-height:1.4;color:#e4e9f7;white-space:pre-line}
+.prank{margin-top:14px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.08)}
+.prank div{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:14px}
+.prank div span:last-child{color:#b9c3dd;font-weight:700}
+.prank .bar{height:8px;margin-top:8px;background:rgba(255,255,255,.14)}
+.prank .bar i{background:#ffc400}
+.pstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.pstats div{padding:10px 4px;border-radius:16px;background:rgba(255,255,255,.08);text-align:center}
+.pstats b{display:block;font:800 19px/1.1 var(--hd);letter-spacing:-.02em}
+.pstats span{display:block;font-size:12px;color:#b9c3dd;font-weight:700;margin-top:3px}
+.prow{display:flex;gap:8px;margin:4px 0 18px}
+.prar{flex:1;display:grid;justify-items:center;gap:3px;padding:12px 4px 10px;border-radius:18px;background:var(--soft);text-align:center}
+.prar i{width:24px;height:27px;flex:none;background:var(--rc)}
+.prar b{font:800 18px var(--hd)}.prar small{display:block;font-size:11px;color:var(--mute);font-weight:700;line-height:1.1}
+.pshow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.pshow button{display:grid;justify-items:center;gap:6px;padding:14px 6px;border-radius:20px;background:var(--soft);text-align:center}
+.pshow .hx{width:52px;height:59px;background:var(--sun);display:grid;place-items:center}
+.pshow .hx svg{width:24px;height:24px;fill:var(--sunink)}
+.pshow .emp .hx{background:var(--line)}.pshow .emp .hx svg{fill:var(--mute)}
+.pshow b{font-size:13px;line-height:1.2}
+.mhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.mhead button{color:var(--paint);font-weight:800;font-size:14px}
+.mis{background:var(--soft);border-radius:18px;padding:14px;margin-bottom:8px;border:0}
+/* editar perfil */
+.ped{display:grid;gap:18px}
+.ped .pav{margin:4px auto 0;background:transparent}
+.ped label.f{display:grid;gap:6px;font-weight:800;font-size:14px}
+.ped input,.ped textarea,.ped select{width:100%;font:600 16px Figtree,system-ui,sans-serif;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.ped textarea{height:84px;resize:none}
+.ped .at{position:relative}.ped .at input{padding-left:32px}.ped .at::before{content:'@';position:absolute;left:14px;top:12px;color:var(--mute);font-weight:800}
+.ped small.c{justify-self:end;color:var(--mute);font-weight:700;margin-top:-2px}
+.ped .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ped .ems{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.ped .ems button{aspect-ratio:1;border-radius:14px;background:var(--soft);font-size:24px}
+.ped .ems button.on,.ped .covs button.on{outline:3px solid var(--paint);outline-offset:2px}
+.ped .covs{display:flex;gap:10px;flex-wrap:wrap}
+.ped .covs button{width:56px;height:40px;border-radius:12px;background:var(--cov)}
+.ped .pmed{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 8px}
+.ped .pmed .medal{padding:8px 4px;border-radius:16px}
+.ped .pmed .medal.on{background:color-mix(in srgb,var(--sun) 22%,transparent)}
+.ped h4{margin:0;font-size:14px}
 details{border-top:1px solid var(--line);margin-top:36px;padding-top:6px}
 summary{font:800 19px var(--hd);padding:12px 0;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -430,8 +488,8 @@ ol.steps{text-align:left;padding-left:20px;margin:10px 0 14px;display:grid;gap:8
 .mlife button{display:grid;justify-items:start;gap:4px;text-align:left;padding:14px;border-radius:20px;background:var(--soft);color:var(--ink);min-height:96px}
 .mlife button b{font-size:15px;line-height:1.2}.mlife button small{color:var(--mute);font-weight:600;font-size:13px;line-height:1.3}
 .mlife .mic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--card);font-size:18px}
-.mlife .myr{grid-column:1/-1;min-height:0;padding:18px;background:linear-gradient(135deg,#2e5bff,#8b4dff 55%,#e8318a);color:#fff;position:relative;overflow:hidden}
-.mlife .myr b{font:800 22px var(--hd);letter-spacing:-.02em}.mlife .myr small{color:rgba(255,255,255,.85)}
+.mlife .myr{grid-column:1/-1;min-height:0;padding:18px;background:linear-gradient(135deg,#2e5bff,#0b1433 75%);color:#fff;position:relative;overflow:hidden}
+.mlife .myr b{font:800 22px var(--hd);letter-spacing:-.02em}.mlife .myr small{color:rgba(255,255,255,.85)}.mlife .myr small:first-child{color:#ffc400}
 .mlife .myr::after{content:'';position:absolute;right:-30px;top:-30px;width:150px;height:150px;background:rgba(255,255,255,.12);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .myrs{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}.myrs span{background:rgba(255,255,255,.2);border-radius:999px;padding:3px 10px;font-weight:800;font-size:13px}
 #wrap{position:fixed;inset:0;z-index:1950;color:#fff;display:flex;flex-direction:column;overflow:hidden;transition:background .5s;user-select:none;-webkit-user-select:none}
@@ -854,14 +912,14 @@ const b64u=a=>{let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function zipStr(str){try{if(window.CompressionStream){const st=new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'));return '1'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}}catch(e){}return '0'+b64u(new TextEncoder().encode(str))}
 async function unzipStr(s){const a=ub64(s.slice(1));if(s[0]==='1'){const st=new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(st).text()}return new TextDecoder().decode(a)}
-async function myLink(){const o={u:S.uid,n:S.name,c:S.color,ci:Object.keys(S.ci),m:Object.keys(S.mons).filter(id=>PI[id]),h:Object.keys(S.hex).length,km:Math.round(S.km*10)/10,t:Date.now()};
+async function myLink(){const o={u:S.uid,n:S.name,c:S.color,e:PF().em||'',hm:PF().home||'',ci:Object.keys(S.ci),m:Object.keys(S.mons).filter(id=>PI[id]),h:Object.keys(S.hex).length,km:Math.round(S.km*10)/10,t:Date.now()};
  return (/^https?:$/.test(location.protocol)&&!NATIVE&&!/claude/i.test(location.hostname)?location.origin+location.pathname:'https://gasparveraa.github.io/you-map/')+'#amigo='+await zipStr(JSON.stringify(o))}
 async function shareMe(){const url=await myLink();const txt='Mira mi mapa en Trace Map y compárate conmigo';
  try{if(navigator.share){await navigator.share({title:'Trace Map',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);toast('Enlace copiado. Pégalo en WhatsApp para tus amigos')}catch(e){modal(`<h2>Tu enlace</h2><p>Cópialo y mándaselo a tus amigos.</p><textarea readonly style="width:100%;height:110px">${esc(url)}</textarea>`)}}
 async function addFriend(text){const m=String(text||'').match(/amigo=([A-Za-z0-9_-]+)/)||String(text||'').trim().match(/^([01][A-Za-z0-9_-]{10,})$/);if(!m)throw new Error('code');
  const o=JSON.parse(await unzipStr(m[1]));if(!o||!o.u||!Array.isArray(o.ci))throw new Error('code');if(o.u===S.uid)return 'self';
- S.friends[o.u]={n:String(o.n||'Amigo').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#14b8a6',ci:o.ci.filter(k=>typeof k==='string').slice(0,300),m:(o.m||[]).filter(k=>typeof k==='string').slice(0,20000),h:+o.h||0,km:+o.km||0,t:+o.t||Date.now(),at:Date.now()};save();return o.u}
+ S.friends[o.u]={n:String(o.n||'Amigo').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#14b8a6',e:EMOS.includes(o.e)?o.e:'',hm:/^[A-Z]{2}$/.test(o.hm||'')?o.hm:'',ci:o.ci.filter(k=>typeof k==='string').slice(0,300),m:(o.m||[]).filter(k=>typeof k==='string').slice(0,20000),h:+o.h||0,km:+o.km||0,t:+o.t||Date.now(),at:Date.now()};save();return o.u}
 async function checkFriendHash(){if(!/amigo=/.test(location.hash))return;const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  try{const u=await addFriend(h);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}
   modal(`<h2>${esc(S.friends[u].n)} ya está en tus amigos</h2><p>Mira en qué países y monumentos coincidís.</p>`,[['Comparar','btn',()=>{openSheet('me');rCompare(u)}],['Ahora no','btn alt',null]])}catch(e){toast('Ese enlace no es válido')}}
@@ -907,7 +965,7 @@ async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFl
 function friendsHTML(){const L=Object.entries(S.friends).sort((a,b)=>b[1].at-a[1].at);
  return `<h3>Amigos</h3><p class="mute" style="margin-top:-6px">Mándales tu enlace y compárate: países, monumentos y lo que tenéis en común.</p>
  <div class="acts" style="margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-a="share">Compartir mi mapa</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
- ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${u}"><span class="av hx" style="background:${fc}">${initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
+ ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${u}"><span class="av hx" style="background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
 function addFriendModal(){let v='';modal(`<h2>Añadir amigo</h2><p>Pega aquí el enlace que te ha mandado tu amigo.</p><textarea id="fcode" style="width:100%;height:90px" placeholder="https://gasparveraa.github.io/you-map/#amigo=…" oninput="window.__fv=this.value"></textarea>`,
  [['Añadir','btn',async()=>{try{const u=await addFriend(window.__fv);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}rCompare(u)}catch(e){toast('Ese enlace no es válido')}}],['Cancelar','btn alt',null]])}
 
@@ -1448,8 +1506,62 @@ async function countryView(iso){await needFlags();const c=CI[iso];if(!c)return;
   if(e.target.closest('#cgo')){const poly=CPOLY.find(x=>x.iso===iso);closeSheet();if(poly)map.fitBounds([[poly.b[0],poly.b[1]],[poly.b[2],poly.b[3]]],{padding:60,maxZoom:8,duration:1500});else if(ps[0])map.flyTo({center:[ps[0][0].x,ps[0][0].y],zoom:6})}}}
 
 const COLORS=['#2e5bff','#ff5a1f','#e8318a','#8b4dff','#0ea5a4','#1a1c22'];
+/* ---------- Perfil ---------- */
+const COVS={noche:'linear-gradient(135deg,#2e5bff,#0b1433 70%)',oceano:'linear-gradient(135deg,#2f7f73,#0e3b3d 70%)',atardecer:'linear-gradient(135deg,#ff8a3d,#7c2d5e 75%)',aurora:'linear-gradient(135deg,#12a4c9,#5b21b6 75%)',oro:'linear-gradient(135deg,#ffc400,#8a5a00 75%)',selva:'linear-gradient(135deg,#22c55e,#064e3b 75%)'};
+const EMOS=['🧭','🌍','✈️','🏔️','🏖️','🗺️','🚀','🐧','🦊','🏕️','🚲','📸'];
+let medAll=false;
+const PF=()=>{if(!S.pf||typeof S.pf!=='object')S.pf={};return S.pf};
+const flagEmo=iso=>/^[A-Z]{2}$/.test(iso||'')?String.fromCodePoint(...[...iso].map(c=>127397+c.charCodeAt(0))):'';
+const uname=()=>PF().u||String(S.name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9_.]/g,'')||'explorador';
+const okAv=v=>typeof v==='string'&&v.length<400000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+function avHTML(){const p=PF();return okAv(p.av)?`<div class="hx"><img alt="" src="${p.av}"></div>`:p.em&&EMOS.includes(p.em)?`<div class="hx em">${p.em}</div>`:`<div class="hx">${initial(S.name)}</div>`}
+function pfHTML(s,l,a,b,na){const p=PF(),c=CI[p.home],rc=[0,0,0,0];P.forEach(x=>{if(S.mons[x.id])rc[x.r||0]++});
+ const AT=Object.fromEntries(ACH.map(x=>[x[0],x[1]])),sh=(Array.isArray(p.med)?p.med:[]).filter(id=>S.ach[id]&&AT[id]).slice(0,3);
+ return `<div class="pcard" style="--pc:${S.color};--cov:${COVS[p.cov]||COVS.noche}"><div class="pcov"></div>
+ <div class="ptop"><div class="pav">${avHTML()}<span class="plv">${l}</span></div>
+  <div class="pacts"><button data-a="edit">Editar perfil</button><button class="ic" data-a="share" aria-label="Compartir mi perfil"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></button></div></div>
+ <div class="pname">${esc(S.name)}</div>
+ <div class="pline"><span>@${esc(uname())}</span>${c?`<span>${flagImg(p.home,'fl')}${esc(c.n)}</span>`:''}</div>
+ ${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}
+ <div class="prank"><div><span>${esc(rankOf(l))} · nivel ${l}</span><span>${fmt(b-S.xp)} XP para el ${l+1}</span></div><div class="bar"><i style="width:${Math.max(3,(S.xp-a)/(b-a)*100)}%"></i></div></div>
+ <div class="pstats"><div><b>${s.nc}</b><span>países</span></div><div><b>${fmt(s.nm)}</b><span>lugares</span></div><div><b>${fmt(Math.round(s.km))}</b><span>km</span></div><div><b>${fmt(s.nh)}</b><span>hexágonos</span></div></div></div>
+ <div class="prow">${RAR.map((r,i)=>`<div class="prar" style="--rc:${r.c}"><i class="hx"></i><b>${rc[i]}</b><small>${r.n}</small></div>`).reverse().join('')}</div>
+ <div class="mhead"><h3>Tus medallas favoritas</h3><button data-a="edit">${sh.length?'Cambiar':'Elegir'}</button></div>
+ <div class="pshow">${[0,1,2].map(i=>sh[i]?`<button data-a="edit">${hexIcon('',ICO.star)}<b>${esc(AT[sh[i]])}</b></button>`:`<button class="emp" data-a="edit">${hexIcon('','M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z')}<b>${na?'Elige una':'Por conseguir'}</b></button>`).join('')}</div>`}
+async function pickPhoto(f){if(!f)return false;try{const url=URL.createObjectURL(f),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});
+ const n=256,c=document.createElement('canvas'),m=Math.min(im.naturalWidth,im.naturalHeight);c.width=c.height=n;c.getContext('2d').drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,n,n);URL.revokeObjectURL(url);
+ PF().av=c.toDataURL('image/jpeg',.85);delete PF().em;save();return true}catch(e){toast('No se ha podido usar esa foto');return false}}
+function rEdit(){const p=PF(),med=Array.isArray(p.med)?p.med:(p.med=[]);needFlags();
+ $('#sheetIn').innerHTML=`<button class="back" id="eback">‹ Tú</button>
+ <div class="ped" style="--pc:${S.color}"><h2 style="margin:0">Editar perfil</h2>
+  <div class="pav" id="eav">${avHTML()}</div>
+  <div class="row"><label class="btn alt" style="cursor:pointer">Subir una foto<input type="file" accept="image/*" id="efile" hidden></label><button class="btn alt" data-e="noav"${p.av||p.em?'':' hidden'}>Usar mi inicial</button></div>
+  <div class="f"><h4 style="margin-bottom:8px">O elige un icono</h4><div class="ems">${EMOS.map(e=>`<button data-em="${e}" class="${p.em===e&&!p.av?'on':''}" aria-label="Icono ${e}">${e}</button>`).join('')}</div></div>
+  <label class="f">Nombre<input id="enm" maxlength="24" value="${esc(S.name)}"></label>
+  <label class="f">Usuario<span class="at"><input id="eun" maxlength="20" value="${esc(uname())}" autocapitalize="none" autocomplete="off" spellcheck="false"></span></label>
+  <label class="f">Sobre ti<textarea id="ebio" maxlength="90" placeholder="Por ejemplo: recorriendo Europa en tren">${esc(p.bio||'')}</textarea><small class="c" id="ebc">${(p.bio||'').length}/90</small></label>
+  <label class="f">País de origen<select id="ehome"><option value="">Sin elegir</option>${CLIST().map(([k,c])=>`<option value="${k}"${p.home===k?' selected':''}>${flagEmo(k)} ${esc(c.n)}</option>`).join('')}</select></label>
+  <div class="f"><h4 style="margin-bottom:8px">Tu color</h4><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div><small class="mute">Es el color de tus hexágonos y de tu perfil.</small></div>
+  <div class="f"><h4 style="margin-bottom:8px">Portada</h4><div class="covs">${Object.entries(COVS).map(([k,v])=>`<button data-cov="${k}" class="${(p.cov||'noche')===k?'on':''}" style="--cov:${v}" aria-label="Portada ${k}"></button>`).join('')}</div></div>
+  <div class="f"><h4 style="margin-bottom:8px">Medallas favoritas (hasta 3)</h4>${ACH.some(x=>S.ach[x[0]])?`<div class="pmed">${ACH.filter(x=>S.ach[x[0]]).map(([id,t])=>`<button class="medal${med.includes(id)?' on':''}" data-med="${id}">${hexIcon('',ICO.star)}<b>${esc(t)}</b></button>`).join('')}</div>`:'<p class="mute" style="margin:0">Aún no tienes medallas. Cuando consigas alguna, podrás elegirla aquí.</p>'}</div>
+  <button class="btn" id="esave">Guardar</button></div>`;
+ $('#sheet').scrollTop=0;
+ const keep=()=>{S.name=$('#enm').value.trim().slice(0,24)||'Explorador';const u=$('#eun').value.toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,20);if(u)p.u=u;else delete p.u;
+  p.bio=$('#ebio').value.replace(/\n{3,}/g,'\n\n').trim().slice(0,90);if(!p.bio)delete p.bio;p.home=$('#ehome').value;if(!p.home)delete p.home;save();hud()};
+ const av=()=>{$('#eav').innerHTML=avHTML();$('#sheetIn [data-e="noav"]').hidden=!(p.av||p.em);$('#sheetIn .ems').querySelectorAll('button').forEach(x=>x.classList.toggle('on',!p.av&&x.dataset.em===p.em))};
+ $('#eun').oninput=e=>{const v=e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g,'');if(v!==e.target.value)e.target.value=v};
+ $('#ebio').oninput=e=>{$('#ebc').textContent=e.target.value.length+'/90'};
+ $('#enm').oninput=()=>{if(!p.av&&!p.em)$('#eav').innerHTML=`<div class="hx">${initial($('#enm').value)}</div>`};
+ $('#efile').onchange=async e=>{if(await pickPhoto(e.target.files[0])){av();toast('Foto de perfil lista')}e.target.value=''};
+ $('#sheetIn').onclick=e=>{if(e.target.closest('#eback')||e.target.closest('#esave')){keep();rMe();if(e.target.closest('#esave'))toast('Perfil guardado');return}
+  const em=e.target.closest('[data-em]');if(em){p.em=em.dataset.em;delete p.av;save();av();return}
+  if(e.target.closest('[data-e="noav"]')){delete p.av;delete p.em;save();av();return}
+  const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();$('.ped').style.setProperty('--pc',S.color);$('#sheetIn .sw').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===c));return}
+  const cv=e.target.closest('[data-cov]');if(cv){p.cov=cv.dataset.cov;save();$('#sheetIn .covs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===cv));return}
+  const md=e.target.closest('[data-med]');if(md){const id=md.dataset.med,i=med.indexOf(id);if(i>=0)med.splice(i,1);else{if(med.length>=3){toast('Puedes elegir 3 medallas');return}med.push(id)}save();md.classList.toggle('on',i<0)}}}
 function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),na=Object.keys(S.ach).length;
- $('#sheetIn').innerHTML=`<div class="me-top"><div class="hx">${l}</div><div style="flex:1"><input id="nm" class="name" value="${esc(S.name)}" maxlength="24" aria-label="Tu nombre"><p class="mute">${esc(rankOf(l))}. Te faltan ${fmt(b-S.xp)} XP para el nivel ${l+1}.</p><div class="bar"><i style="width:${(S.xp-a)/(b-a)*100}%"></i></div></div></div>
+ if(!FLAGS&&PF().home)needFlags().then(()=>{if(tab==='me'&&!$('#sheetIn .ped')&&!$('#fback'))rMe()});
+ $('#sheetIn').innerHTML=`${pfHTML(s,l,a,b,na)}
  ${(()=>{const ys=yearsWithData(),y=ys[0]||new Date().getFullYear(),w=W(),nw=Object.keys(w.c).length+Object.keys(w.p).length;
   return `<div class="mlife"><button class="myr" data-a="wrap" data-y="${y}"><small>Tu resumen</small><b>Tu ${y} en Trace Map</b><small>Kilómetros, países, lugares y tu mejor día</small>${ys.length>1?`<div class="myrs">${ys.slice(1,5).map(x=>`<span data-a="wrap" data-y="${x}">${x}</span>`).join('')}</div>`:''}</button>
   <button data-a="sharemap"><span class="mic">📸</span><b>Imagen de tu mapa</b><small>Para subirla a Instagram o WhatsApp</small></button>
@@ -1458,10 +1570,9 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  ${friendsHTML()}
  <h3>Misiones de hoy</h3>
  ${ms.map(x=>{const p=Math.min(x.g,progOf(x)),c=claimed(x),ok=p>=x.g;return `<div class="mis${c?' done':''}"><b>${esc(x.t)}</b><div class="bar"><i style="width:${p/x.g*100}%"></i></div><small>${x.k==='km'?fmt(p,1)+' de '+x.g+' km':Math.floor(p)+' de '+x.g}</small><div class="r">${c?'<small style="color:#16a34a">Hecha</small>':ok?`<button class="btn sun" data-claim="${x.id}">Cobrar</button>`:`<span class="xp">+${x.x} XP</span>`}</div></div>`}).join('')}
- <h3>Tus números</h3>
- <div class="nums"><div><b style="color:var(--paint)">${fmt(s.nh)}</b><span>hexágonos</span></div><div><b>${fmt(s.km,1)}</b><span>km recorridos</span></div><div><b>${fmt(s.nm)}</b><span>lugares sellados</span></div><div><b>${s.nc}</b><span>países</span></div></div>
- <h3>Medallas: ${na} de ${ACH.length}</h3>
- <div class="medals">${ACH.map(([id,t])=>{const u=S.ach[id];return `<div class="medal${u?'':' lock'}">${hexIcon('',u?ICO.star:ICO.lock)}<b>${esc(t)}</b></div>`}).join('')}</div>
+ <div class="mhead"><h3>Medallas</h3><span class="mute" style="font-weight:700">${na} de ${ACH.length}</span></div>
+ <div class="medals">${(()=>{const L=[...ACH].sort((x,y)=>!!S.ach[y[0]]-!!S.ach[x[0]]),n=medAll?L.length:Math.max(6,na+3);return L.slice(0,n).map(([id,t])=>{const u=S.ach[id];return `<div class="medal${u?'':' lock'}">${hexIcon('',u?ICO.star:ICO.lock)}<b>${esc(t)}</b></div>`}).join('')})()}</div>
+ ${ACH.length>Math.max(6,na+3)?`<button class="btn alt more" data-a="allmed" style="margin-top:14px">${medAll?'Ver menos':'Ver todas las medallas'}</button>`:''}
  <details><summary>Ajustes</summary>
   <div class="set"><b>Color de tus hexágonos</b><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
   <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${MODE()==='sat'?'on':''}">Satélite</button><button data-ms="map" class="${MODE()==='map'?'on':''}">Mapa</button></div><p>Se ve en tu web; dentro de Claude solo está el mapa sencillo.</p></div>
@@ -1470,12 +1581,13 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
  </details>
  <p class="mute" style="font-size:13px;margin-top:24px">Mapa: Natural Earth y OpenStreetMap. Lugares: UNESCO y Wikidata. Fotos: Wikimedia Commons, cada una con su autor y licencia en su página. Banderas: flag-icons.</p>`;
- $('#nm').onchange=e=>{S.name=e.target.value.trim().slice(0,24)||'Explorador';save()};
  $('#sheetIn').onclick=e=>{const cl=e.target.closest('[data-claim]');if(cl){claim(cl.dataset.claim);return}
   const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}
   const ms=e.target.closest('[data-ms]');if(ms){S.ms=ms.dataset.ms;save();applyMapMode();$('#msty').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ms));return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(!a)return;
+  if(a==='edit'){rEdit();return}
+  if(a==='allmed'){medAll=!medAll;rMe();return}
   if(a==='demo'){closeSheet();demo()}
   if(a==='wrap'){openWrap(+(e.target.closest('[data-y]')||{}).dataset.y||new Date().getFullYear());return}
   if(a==='sharemap'){shareImage();return}

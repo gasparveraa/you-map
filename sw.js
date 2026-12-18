@@ -1,5 +1,5 @@
 // Trace Map: guarda la app y el mapa en el móvil para que abra rápido y funcione con mala cobertura.
-const V = 'youmap-v44';
+const V = 'youmap-v45';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())
