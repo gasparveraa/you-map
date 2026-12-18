@@ -397,6 +397,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .pstats div{padding:10px 4px;border-radius:16px;background:rgba(255,255,255,.08);text-align:center}
 .pstats b{display:block;font:800 19px/1.1 var(--hd);letter-spacing:-.02em}
 .pstats span{display:block;font-size:12px;color:#b9c3dd;font-weight:700;margin-top:3px}
+.pstats.p5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.pstats.p5 div{padding:10px 2px;border-radius:14px}.pstats.p5 b{font-size:17px}.pstats.p5 span{font-size:10.5px}
 .prow{display:flex;gap:8px;margin:4px 0 18px}
 .prar{flex:1;display:grid;justify-items:center;gap:3px;padding:12px 4px 10px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 30%,var(--card)),color-mix(in srgb,var(--rc) 12%,var(--card)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rc) 35%,transparent);text-align:center}
 .prar i{width:24px;height:27px;flex:none;background:var(--rc);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--rc) 70%,transparent))}
@@ -998,7 +999,7 @@ async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFl
  const bars=()=>rows.map(([r,l])=>{const t=l.length||1,a=l.filter(([k])=>mine.has(k)).length,b=l.filter(([k])=>his.has(k)).length,va=mode==='%'?Math.round(a/t*100)+'%':a,vb=mode==='%'?Math.round(b/t*100)+'%':b;
   return `<div class="cmp"><span class="cl" style="color:${S.color}">${va}</span><div class="cbars"><b>${r}</b><div class="cb"><div class="ca"><i style="width:${a/t*100}%;background:${S.color}"></i></div><div class="cz"><i style="width:${b/t*100}%;background:${fc}"></i></div></div></div><span class="cr" style="color:${fc}">${vb}</span></div>`}).join('');
  $('#sheetIn').innerHTML=`<button class="back" id="fback">‹ ${tab==='rank'?'Ranking':'Perfil'}</button>
- ${(()=>{const rc=[0,0,0,0];for(const id of hm)rc[PI[id].r||0]++;return pcardHTML({name:f.n,color:fc,inner:EMOS.includes(f.e)?f.e:initial(f.n),em:EMOS.includes(f.e),hm:f.hm,xp:f.xp,nc:his.size,cc:f.cc,pr:f.pr,km:f.km||0,rc,sub:ago(f.t||Date.now())||''})})()}
+ ${(()=>{const rc=[0,0,0,0];for(const id of hm)rc[PI[id].r||0]++;return pcardHTML({name:f.n,color:fc,inner:EMOS.includes(f.e)?f.e:initial(f.n),em:EMOS.includes(f.e),hm:f.hm,xp:f.xp,nc:his.size,nm:hm.size,pr:f.pr,km:f.km||0,rc,sub:ago(f.t||Date.now())||''})})()}
  <div class="sh"><h3>Tu mapa y el de ${esc(f.n)}</h3></div>
  <div class="wmap">${geoSVG(fs,{cluster:false,bbox:[-170,-57,190,80],H:200,sw:.35,defs})}</div>
  <div class="leg"><span><i style="background:${S.color}"></i>Tú</span><span><i style="background:${fc}"></i>${esc(f.n)}</span><span><i class="lb" style="--a:${S.color};--b:${fc}"></i>Los dos</span></div>
@@ -1644,11 +1645,11 @@ function pcardHTML(o){const c=CI[o.hm],l=o.xp!=null?lvl(o.xp):null,a=l!=null?nee
  <div class="pname">${esc(o.name)}</div>
  ${c?`<div class="pline"><span>${flagImg(o.hm,'fl')}${esc(c.n)}</span>${o.sub?`<span>${o.sub}</span>`:''}</div>`:o.sub?`<div class="pline"><span>${o.sub}</span></div>`:''}
  ${l!=null?`<div class="prank"><div><span>${esc(rankOf(l))} · nivel ${l}</span>${o.me?`<span>${fmt(b-o.xp)} XP para el ${l+1}</span>`:''}</div><div class="bar"><i style="width:${Math.max(3,(o.xp-a)/(b-a)*100)}%"></i></div></div>`:''}
- <div class="pstats"><div><b>${pctTxt(o.nc)}%</b><span>del mundo</span></div><div><b id="${o.me?'pscc':''}">${o.cc==null?'—':fmt(o.cc)}</b><span>ciudades</span></div><div><b id="${o.me?'pspr':''}">${o.pr==null?'—':fmt(o.pr)}</b><span>provincias</span></div><div><b>${fmt(Math.round(o.km))}</b><span>km</span></div></div></div>
+ <div class="pstats p5"><div><b>${pctTxt(o.nc)}%</b><span>del mundo</span></div><div><b>${o.nc}</b><span>países</span></div><div><b id="${o.me?'pspr':''}">${o.pr==null?'—':fmt(o.pr)}</b><span>provincias</span></div><div><b>${fmt(o.nm)}</b><span>lugares</span></div><div><b>${fmt(Math.round(o.km))}</b><span>km</span></div></div></div>
  <div class="prow">${RAR.map((r,i)=>`<div class="prar" style="--rc:${r.c}"><i class="hx"></i><b>${o.rc[i]}</b><small>${r.n}</small></div>`).reverse().join('')}</div>`}
 function pfHTML(s,l,a,b,na){const p=PF(),rc=[0,0,0,0];P.forEach(x=>{if(S.mons[x.id])rc[x.r||0]++});
  const inner=okAv(p.av)?`<img alt="" src="${p.av}">`:p.em&&EMOS.includes(p.em)?p.em:initial(S.name);
- return pcardHTML({me:1,name:S.name,color:S.color,inner,em:!okAv(p.av)&&p.em&&EMOS.includes(p.em),hm:p.home,xp:S.xp,nc:s.nc,cc:countCities(),pr:countProv(),km:s.km,rc,
+ return pcardHTML({me:1,name:S.name,color:S.color,inner,em:!okAv(p.av)&&p.em&&EMOS.includes(p.em),hm:p.home,xp:S.xp,nc:s.nc,nm:s.nm,pr:countProv(),km:s.km,rc,
   acts:`<div class="pacts"><button data-a="edit">Editar perfil</button><button class="ic" data-a="share" aria-label="Compartir mi mapa"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></button></div>`})}
 
 /* ---------- Ranking con amigos ---------- */
