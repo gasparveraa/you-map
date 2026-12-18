@@ -623,7 +623,9 @@ function toast(t,x){const d=document.createElement('div');d.className='toast';d.
 let hintT;function hint(t,ms){$('#hint').textContent=t||'';clearTimeout(hintT);if(t&&ms)hintT=setTimeout(()=>$('#hint').textContent='',ms)}
 const MQ=[];let mOpen=false;
 function modal(html,acts){MQ.push([html,acts]);if(!mOpen)nextModal()}
-function nextModal(){const q=MQ.shift();if(!q){$('#modal').classList.remove('open');mOpen=false;return}mOpen=true;const [html,acts=[['Seguir','btn',null]]]=q;$('#mbox').innerHTML=html+'<div class="acts">'+acts.map((a,i)=>`<button class="${a[1]}" data-m="${i}">${esc(a[0])}</button>`).join('')+'</div>';$('#modal').classList.add('open');$('#mbox').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const f=acts[+b.dataset.m][2];nextModal();f&&f()};const f=$('#mbox [data-m]');f&&f.focus()}
+/* Al cerrar las fichas se quita el contorno amarillo de la provincia tocada */
+const clearSel=()=>{try{const so=mapReady&&map.getSource('rsel');if(so)so.setData(EMPTY)}catch(e){}};
+function nextModal(){const q=MQ.shift();if(!q){$('#modal').classList.remove('open');mOpen=false;clearSel();return}mOpen=true;const [html,acts=[['Seguir','btn',null]]]=q;$('#mbox').innerHTML=html+'<div class="acts">'+acts.map((a,i)=>`<button class="${a[1]}" data-m="${i}">${esc(a[0])}</button>`).join('')+'</div>';$('#modal').classList.add('open');$('#mbox').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const f=acts[+b.dataset.m][2];nextModal();f&&f()};const f=$('#mbox [data-m]');f&&f.focus()}
 $('#modal').onclick=e=>{if(e.target.id==='modal')nextModal()};
 const hexIcon=(bg,path,im)=>`<div class="hx" style="background:${bg}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${im?`<img class="pi" alt="" loading="lazy" src="${esc('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(im)+'?width=250')}" onerror="this.remove()">`:''}</div>`;
 const flagImg=(iso,cls)=>{const s=FLAGS&&FLAGS[iso];return s?`<img class="${cls}" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}">`:`<span class="${cls}"></span>`};
@@ -720,7 +722,7 @@ function layers(T){const hl={'text-color':T.label,'text-halo-color':T.halo,'text
  L.push({id:'ov-rl',type:'line',source:'ovreg',layout:{visibility:'none'},filter:['!',['get','v']],paint:{'line-color':'rgba(255,255,255,.45)','line-width':['interpolate',['linear'],['zoom'],3,.4,8,1],'line-opacity':['interpolate',['linear'],['zoom'],5.6,1,7.2,.6]}});
  L.push({id:'ov-rg',type:'line',source:'ovreg',layout:{visibility:'none'},filter:['get','v'],paint:{'line-color':S.color,'line-width':['interpolate',['linear'],['zoom'],3,4,8,10],'line-blur':['interpolate',['linear'],['zoom'],3,3,8,7],'line-opacity':['interpolate',['linear'],['zoom'],5.6,.9,7.2,0]}});
  L.push({id:'ov-rv',type:'line',source:'ovreg',layout:{visibility:'none'},filter:['get','v'],paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],3,1,8,2.2],'line-opacity':['interpolate',['linear'],['zoom'],5.6,1,7.2,.5]}});
- L.push({id:'ov-rs',type:'line',source:'ovreg',layout:{visibility:'none'},filter:['==',['get','k'],''],paint:{'line-color':'#ffd60a','line-width':['interpolate',['linear'],['zoom'],3,2.5,8,4.5]}});
+ L.push({id:'ov-rs',type:'line',source:'rsel',paint:{'line-color':'#ffd60a','line-width':['interpolate',['linear'],['zoom'],3,2.5,8,4.5]}});
  /* Fronteras entre países: más gruesas y con borde, para no confundirlas con las de provincias */
  L.push({id:'cbordc',type:'line',source:'borders',maxzoom:9.5,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'rgba(0,0,0,.5)','line-width':['interpolate',['linear'],['zoom'],1,1.8,4,3.4,7,5,9,6],'line-opacity':['interpolate',['linear'],['zoom'],8.5,1,9.5,0]}});
  L.push({id:'cbord',type:'line',source:'borders',maxzoom:9.5,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.8,4,1.5,7,2.4,9,3],'line-opacity':['interpolate',['linear'],['zoom'],8.5,.95,9.5,0]}});
@@ -758,7 +760,7 @@ async function initMap(){
  const add=(id,data)=>map.addSource(id,{type:'geojson',data,tolerance:.45,buffer:64});
  add('land',L('land'));add('countries',countries);add('borders',L('borders'));add('lakes',L('lakes'));add('rivers',L('rivers'));add('cities',L('cities'));add('marine',L('marine'));add('clabels',clabels);
  for(const k of ['roads','urban','admin1','chest','mons'])map.addSource(k,{type:'geojson',data:EMPTY});
- for(const k of ['hex','terr','dots','ovcity','ovreg','monhex',...LODS.map(([r])=>'lod'+r)])map.addSource(k,{type:'geojson',data:EMPTY,tolerance:0,buffer:16});
+ for(const k of ['hex','terr','dots','ovcity','ovreg','rsel','monhex',...LODS.map(([r])=>'lod'+r)])map.addSource(k,{type:'geojson',data:EMPTY,tolerance:0,buffer:16});
  for(const cat in G)for(let r=0;r<4;r++)for(const u of [0,1])map.addImage(`m-${cat}-${r}-${u}`,hexImg(cat,r,u),{pixelRatio:2});
  map.addImage('chest',chestImg(),{pixelRatio:2});map.on('styleimagemissing',onMissing);
  for(const l of layers(TH()))map.addLayer(l);
@@ -1039,7 +1041,7 @@ function ovStyle(){if(!mapReady||!map.getLayer('ov-c'))return;const V=['in',['ge
  map.setPaintProperty('ov-city','circle-color',['case',['get','v'],S.color,'rgba(120,128,145,.9)']);map.setPaintProperty('ov-cityl','text-halo-color',S.color);
  const vis=(id,on)=>map.setLayoutProperty(id,'visibility',on?'visible':'none');
  map.setPaintProperty('ov-r','fill-color',['case',['get','v'],S.color,['get','w'],'#ffc400','#05070d']);map.setPaintProperty('ov-rg','line-color',S.color);
- vis('wc',S.ov!=='region');vis('wcl',S.ov!=='region');vis('ov-c',false);vis('ov-cg',false);vis('ov-cl',false);for(const id of ['ov-r','ov-rl','ov-rg','ov-rv','ov-rs'])vis(id,S.ov==='region'||cstReg());cstPaint();if((S.ov==='region'||cstReg())&&regN!==Object.keys(S.ci).length)renderRegions();vis('ov-city',S.ov==='city');vis('ov-cityl',S.ov==='city');wishStyle()}
+ vis('wc',S.ov!=='region');vis('wcl',S.ov!=='region');vis('ov-c',false);vis('ov-cg',false);vis('ov-cl',false);for(const id of ['ov-r','ov-rl','ov-rg','ov-rv'])vis(id,S.ov==='region'||cstReg());cstPaint();if((S.ov==='region'||cstReg())&&regN!==Object.keys(S.ci).length)renderRegions();vis('ov-city',S.ov==='city');vis('ov-cityl',S.ov==='city');wishStyle()}
 let CITIES=null,NCV=0;
 const cityR=p=>p>=5e6?15:p>=1e6?9:p>=2e5?5:3;
 function renderCities(){if(!CITIES||!mapReady)return;const cells=Object.keys(S.hex),V7=new Set(cells.map(c=>h3.cellToParent(c,7))),V3=new Set();
@@ -1049,7 +1051,7 @@ function renderCities(){if(!CITIES||!mapReady)return;const cells=Object.keys(S.h
   if(v)NCV++;return {type:'Feature',geometry:f.geometry,properties:{n:P.n,mz:P.mz,v}}});
  F.sort((a,b)=>a.properties.v-b.properties.v);map.getSource('ovcity').setData({type:'FeatureCollection',features:F})}
 /* Ficha de una provincia o estado al tocarla en el mapa */
-async function regionModal(k){const [c,ix]=k.split('~');await loadReg(c);const r=(RGD[c]||[])[+ix];if(!r)return;if(map.getLayer('ov-rs'))map.setFilter('ov-rs',['==',['get','k'],k]);await needFlags();
+async function regionModal(k){const [c,ix]=k.split('~');await loadReg(c);const r=(RGD[c]||[])[+ix];if(!r)return;const so=map.getSource('rsel');if(so)so.setData({type:'FeatureCollection',features:[{type:'Feature',geometry:r.f.geometry,properties:{}}]});await needFlags();
  const b=r.b,inside=(x,y)=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys),rk=rkey(c,r),nm=r.f.properties.g||'';
  let nh=0;for(const h of Object.keys(S.hex)){const [la,ln]=h3.cellToLatLng(h);if(inside(ln,la))nh++}
  const ps=P.filter(p=>p.iso===c&&inside(p.x,p.y)).sort((a,b)=>(S.mons[b.id]?1:0)-(S.mons[a.id]?1:0)||b.r-a.r),got=ps.filter(p=>S.mons[p.id]).length,gv=nh>0||got>0,man=!gv&&!!MAN().r[rk],v=gv||man,wi=!v&&!!W().r[rk],t=rtype(c)[0];
@@ -1175,8 +1177,8 @@ function step(ts){if(!walk)return;if(!walk.last)walk.last=ts;const dt=Math.min(.
   if(walk.done>=walk.d){const n=walk.next;walk=null;hint('');n&&n();return}hint('Caminando, quedan '+dist(walk.d-walk.done));requestAnimationFrame(step)}
 function flyTo(p,label){walk=null;S.flights++;S.pos=p;me.setLngLat([p[1],p[0]]);curCell=h3.latLngToCell(p[0],p[1],RES);map.flyTo({center:[p[1],p[0]],zoom:14.5,duration:2200});toast('Aterrizas en '+label);setTimeout(()=>visit(curCell),2300);save()}
 map.on('click',e=>{const f=map.getLayer('mons')?map.queryRenderedFeatures(e.point,{layers:['mons']}):[];if(f.length){const p=PI[f[0].properties.id];if(p)placeModal(p);return}
-  const z=map.getZoom();
-  if(z<3.6){const ct=countryAt(e.lngLat.lat,e.lngLat.lng);if(ct&&CI[ct.iso]){if(CPI===ct.iso)closeCountry();else countryModal(ct.iso);return}if(CPI){closeCountry();return}}
+  const z=map.getZoom(),provOn=(S.ov==='region'||cstReg())&&z>=3.3;
+  if(z<9&&!provOn){const ct=countryAt(e.lngLat.lat,e.lngLat.lng);if(ct&&CI[ct.iso]){if(CPI===ct.iso)closeCountry();else countryModal(ct.iso);return}if(CPI){closeCountry();return}}
   else if(z<9){if(CPI)closeCountry();regionAt(e.lngLat.lat,e.lngLat.lng).then(r=>{if(!r)return;if(r.k)regionModal(r.k);else countryModal(r.iso)});return}
   if(CPI){closeCountry();return}
   if(gpsId!==null)return;
