@@ -1,5 +1,5 @@
 // Trace Map: guarda la app y el mapa en el móvil para que abra rápido y funcione con mala cobertura.
-const V = 'youmap-v63';
+const V = 'youmap-v64';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())
@@ -7,6 +7,7 @@ self.addEventListener('activate', e => e.waitUntil(
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.pathname.includes('/web/')) return; // la web de la lista de espera va aparte
   const page = r.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('.html');
   if (page) {
     // la página, siempre la más nueva si hay internet

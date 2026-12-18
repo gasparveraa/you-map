@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trace Map · Pinta el mundo por donde pasas</title>
+<meta name="description" content="Trace Map pinta en tu mapa cada calle que pisas. Desbloquea monumentos, colecciona países y descubre cuánto mundo has visto. Apúntate y te avisamos cuando salga.">
+<meta name="theme-color" content="#0B1433">
+<meta property="og:title" content="Trace Map · Pinta el mundo por donde pasas">
+<meta property="og:description" content="Cada calle que pisas se pinta en tu mapa. Apúntate y te avisamos cuando salga.">
+<meta property="og:image" content="https://gasparveraa.github.io/you-map/web/img/og.jpg">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+@font-face{font-family:'Unbounded';font-weight:600;font-display:swap;src:url(fonts/unbounded-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Unbounded';font-weight:800;font-display:swap;src:url(fonts/unbounded-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-weight:400;font-display:swap;src:url(fonts/figtree-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-weight:500;font-display:swap;src:url(fonts/figtree-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-weight:600;font-display:swap;src:url(fonts/figtree-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-weight:700;font-display:swap;src:url(fonts/figtree-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Figtree';font-weight:800;font-display:swap;src:url(fonts/figtree-latin-800-normal.woff2) format('woff2')}
+/* Identidad Órbita: navy, azul órbita, azul eléctrico y dorado */
+:root{--navy:#0B1433;--orb:#1D3D84;--blue:#2E5BFF;--gold:#FFC400;--ink:#F3F5FB;--mute:#AEB8D6;--line:rgba(174,184,214,.18);
+ --hd:'Unbounded',system-ui,sans-serif;--tx:'Figtree',system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--navy);color:var(--ink);font:400 17px/1.55 var(--tx);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%}
+a{color:inherit}
+.wrap{width:min(1120px,100% - 40px);margin:0 auto}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
+
+/* Cabecera */
+.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 19px var(--hd);letter-spacing:-.02em}
+.brand svg{width:34px;height:34px}
+.top .ig{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;font-size:15px;color:var(--mute)}
+.top .ig:hover{color:var(--ink)}
+.top .ig svg{width:20px;height:20px}
+
+/* Portada */
+.hero{position:relative;overflow:hidden;padding-bottom:72px}
+#hexbg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero .hgrid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center;padding-top:28px}
+h1{font:800 clamp(40px,6.4vw,76px)/1.02 var(--hd);letter-spacing:-.035em;margin:0 0 22px;text-wrap:balance}
+.lead{font-size:clamp(18px,2vw,21px);color:#d3dbf0;max-width:34ch;margin:0 0 30px}
+
+/* Formulario */
+.join{max-width:470px}
+.row{display:flex;gap:8px;background:#fff;border-radius:999px;padding:6px;box-shadow:0 18px 50px -12px rgba(46,91,255,.55)}
+.row input{flex:1;min-width:0;border:0;background:transparent;font:600 17px var(--tx);color:#0B1433;padding:0 16px;outline:none}
+.row input::placeholder{color:#7b86a6}
+.row button{flex:none;border:0;border-radius:999px;background:var(--blue);color:#fff;font:800 16px var(--tx);padding:15px 24px;cursor:pointer;transition:background .2s}
+.row button:hover{background:#1f49e6}
+.row button:disabled{opacity:.6;cursor:default}
+.row:focus-within{box-shadow:0 0 0 3px var(--gold),0 18px 50px -12px rgba(46,91,255,.55)}
+.ok{display:flex;align-items:flex-start;gap:10px;margin:14px 4px 0;font-size:14.5px;color:var(--mute);cursor:pointer}
+.ok input{width:19px;height:19px;margin:2px 0 0;accent-color:var(--blue);flex:none}
+.msg{min-height:22px;margin:10px 4px 0;font-weight:700;font-size:15px}
+.msg.err{color:#ff9b8f}
+.done{display:none;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:24px;padding:22px}
+.done b{display:block;font:800 22px/1.2 var(--hd);letter-spacing:-.02em;margin-bottom:6px}
+.done p{margin:0 0 14px;color:#d3dbf0}
+.done button{border:0;border-radius:999px;background:var(--gold);color:var(--navy);font:800 15px var(--tx);padding:12px 20px;cursor:pointer}
+.join.sent form{display:none}.join.sent .done{display:block}
+
+/* Contador */
+.count{margin-top:26px;max-width:470px}
+.count p{margin:0 0 9px;font-size:15px;color:var(--mute)}
+.count p strong{color:var(--ink);font:800 17px var(--hd)}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--gold));transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.count[hidden]{display:none}
+
+/* Móviles con capturas reales */
+.phones{position:relative;height:640px}
+.phone{position:absolute;width:290px;aspect-ratio:390/844;border-radius:46px;padding:9px;background:#05091d;box-shadow:0 0 0 1.5px #2a3560,0 40px 80px -20px rgba(0,0,0,.7)}
+.phone img{width:100%;height:100%;object-fit:cover;border-radius:38px}
+.phone.a{right:150px;top:10px;transform:rotate(-5deg)}
+.phone.b{right:0;top:70px;transform:rotate(5deg)}
+
+/* Secciones */
+section{padding:96px 0}
+h2{font:800 clamp(30px,4.2vw,48px)/1.08 var(--hd);letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}
+.sub{color:#d3dbf0;font-size:19px;max-width:52ch;margin:0}
+.how{background:linear-gradient(180deg,var(--navy),#0e1a40)}
+.steps{list-style:none;margin:48px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:s}
+.steps li{counter-increment:s;padding:28px 26px;border-radius:28px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:44px;height:50px;margin-bottom:18px;font:800 20px var(--hd);color:var(--navy);background:var(--gold);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.steps b{display:block;font:800 21px/1.2 var(--hd);letter-spacing:-.02em;margin-bottom:8px}
+.steps p{margin:0;color:var(--mute)}
+
+.show{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:52px}
+.show figure{margin:0}
+.show .shot{border-radius:32px;overflow:hidden;box-shadow:0 0 0 1.5px #2a3560;background:#05091d;aspect-ratio:390/700}
+.show .shot img{width:100%;height:100%;object-fit:cover;object-position:top}
+.show figcaption{margin-top:18px}
+.show figcaption b{display:block;font:800 20px var(--hd);letter-spacing:-.02em;margin-bottom:6px}
+.show figcaption span{color:var(--mute)}
+
+.rar{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.rar span{display:inline-flex;align-items:center;gap:8px;padding:9px 14px 9px 12px;border-radius:99px;font-weight:800;font-size:15px;background:color-mix(in srgb,var(--c) 20%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent)}
+.rar i{width:14px;height:16px;background:var(--c);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.life{background:radial-gradient(90% 120% at 100% 0,var(--orb),var(--navy) 65%)}
+.life .shot{max-width:320px;aspect-ratio:390/640;margin-left:auto;border-radius:40px;overflow:hidden;box-shadow:0 0 0 1.5px #2a3560,0 40px 80px -20px rgba(0,0,0,.6)}
+.life .shot img{width:100%;height:100%;object-fit:cover;object-position:top}
+.checks{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px}
+.checks li{display:flex;gap:12px;align-items:flex-start;color:#d3dbf0}
+.checks li::before{content:"";flex:none;width:22px;height:22px;margin-top:2px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+
+/* Dudas */
+.faq{max-width:780px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;font:700 19px/1.3 var(--tx)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:12px;height:12px;border-right:2.5px solid var(--gold);border-bottom:2.5px solid var(--gold);transform:rotate(45deg) translateY(-4px);transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(225deg) translateY(-2px)}
+.faq details p{margin:0 0 22px;color:var(--mute);max-width:62ch}
+
+/* Final */
+.end{text-align:center;background:linear-gradient(180deg,#0e1a40,var(--navy))}
+.end .join,.end .count{margin-left:auto;margin-right:auto}
+.end .ok{justify-content:center;text-align:left}
+.end .sub{margin:0 auto 34px}
+footer{padding:36px 0 48px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{text-decoration:none;font-weight:700}
+
+@media (max-width:900px){
+ .hero .hgrid{grid-template-columns:1fr;gap:20px}
+ .phones{height:470px;margin:10px auto 0;width:min(100%,420px)}
+ .phone{width:210px;border-radius:36px;padding:7px}.phone img{border-radius:30px}
+ .phone.a{right:auto;left:0}.phone.b{right:0;top:50px}
+ .steps,.show{grid-template-columns:1fr}
+ .show .shot{aspect-ratio:390/560}
+ .split{grid-template-columns:1fr;gap:36px}
+ .life .shot{margin:0 auto;max-width:250px}
+ section{padding:72px 0}
+}
+@media (max-width:420px){.row button{padding:14px 18px}.phone{width:180px}.phones{height:410px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+ <svg id="hexbg" aria-hidden="true"></svg>
+ <div class="wrap top">
+  <a class="brand" href="#"><svg viewBox="-12 -8 120 120" aria-hidden="true"><path d="M48 2 92 27v50L48 102 4 77V27z" fill="#2E5BFF"/><path d="M48 26c-11 0-19 8-19 18 0 14 19 32 19 32s19-18 19-32c0-10-8-18-19-18z" fill="#fff"/><circle cx="48" cy="44" r="7" fill="#2E5BFF"/></svg>Trace Map</a>
+  <a class="ig" href="https://instagram.com/tracemap_app" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@tracemap_app</a>
+ </div>
+ <div class="wrap hgrid">
+  <div>
+   <h1>Pinta el mundo por donde pasas</h1>
+   <p class="lead">Cada calle que pisas se pinta en tu mapa. Desbloquea monumentos, colecciona países y descubre cuánto mundo has visto de verdad.</p>
+   <div class="join" data-join>
+    <form novalidate>
+     <div class="row"><input type="email" name="email" placeholder="Tu email" autocomplete="email" required aria-label="Tu email"><button type="submit">Apuntarme</button></div>
+     <label class="ok"><input type="checkbox" name="ok" required><span>Quiero que me aviséis por email cuando salga Trace Map. Solo para eso.</span></label>
+     <p class="msg" role="status"></p>
+    </form>
+    <div class="done" role="status"><b>¡Ya estás dentro!</b><p class="dtx">Te avisaremos por email el día que salga.</p><button type="button" data-share>Compartir con amigos</button></div>
+   </div>
+   <div class="count" hidden><p><strong data-n>0</strong> personas apuntadas · sale cuando seamos <strong data-goal>1.000</strong></p><div class="bar"><i></i></div></div>
+  </div>
+  <div class="phones" aria-hidden="true">
+   <div class="phone a"><img src="img/globo.webp" alt="" width="600" height="1298"></div>
+   <div class="phone b"><img src="img/calles.webp" alt="" width="600" height="1298"></div>
+  </div>
+ </div>
+</header>
+
+<main>
+ <section class="how">
+  <div class="wrap">
+   <h2>Así funciona</h2>
+   <p class="sub">Tú vives tu vida. Trace Map se encarga de dibujarla.</p>
+   <ol class="steps">
+    <li><b>Sal a la calle</b><p>Al caminar, ir en bici o viajar, la app pinta los hexágonos por los que pasas. Aunque la lleves cerrada en el bolsillo.</p></li>
+    <li><b>Desbloquea lugares</b><p>Al pasar cerca de un monumento, un parque natural o un centro histórico, lo sellas en tu pasaporte.</p></li>
+    <li><b>Completa tu mapa</b><p>Mira qué parte del mundo has visto, qué provincias te faltan y compite con tus amigos.</p></li>
+   </ol>
+  </div>
+ </section>
+
+ <section>
+  <div class="wrap">
+   <h2>11.279 lugares que coleccionar</h2>
+   <p class="sub">Repartidos por 197 países. Cuanto más difícil de conseguir, más brilla en tu pasaporte.</p>
+   <div class="rar"><span style="--c:#a3adc2"><i></i>Comunes</span><span style="--c:#1e88ff"><i></i>Raros</span><span style="--c:#a646ff"><i></i>Épicos</span><span style="--c:#ffb700"><i></i>Legendarios</span></div>
+   <div class="show">
+    <figure><div class="shot"><img src="img/pasaporte.webp" alt="Pasaporte de Trace Map con los lugares sellados por rareza" loading="lazy" width="600" height="1298"></div><figcaption><b>Tu pasaporte</b><span>Países pisados y lugares sellados, del Coliseo a la Alhambra.</span></figcaption></figure>
+    <figure><div class="shot"><img src="img/perfil.webp" alt="Perfil con nivel, porcentaje del mundo, países, provincias y lugares" loading="lazy" width="600" height="1298"></div><figcaption><b>Tu perfil</b><span>Sube de nivel y mira tu % del mundo, provincias y kilómetros.</span></figcaption></figure>
+    <figure><div class="shot"><img src="img/ranking.webp" alt="Ranking con amigos" loading="lazy" width="600" height="1298"></div><figcaption><b>Tus amigos</b><span>Compara vuestros mapas y descubre quién ha visto más mundo.</span></figcaption></figure>
+   </div>
+  </div>
+ </section>
+
+ <section class="life">
+  <div class="wrap split">
+   <div>
+    <h2>Empieza con toda tu vida ya pintada</h2>
+    <p class="sub">No empiezas de cero. Importa tu historial de Google Maps y aparecerán en tu mapa todos los sitios donde ya has estado.</p>
+    <ul class="checks">
+     <li>Pensada para gastar poca batería: cuando estás quieto, apaga el GPS.</li>
+     <li>¿No quieres pintar calles? Puedes desbloquear lugares y países sin hacerlo.</li>
+     <li>¿Estuviste en algún sitio antes de tener la app? Márcalo a mano.</li>
+     <li>Al final del año, tu resumen con tu mapa para compartir.</li>
+    </ul>
+   </div>
+   <div class="shot"><img src="img/globo.webp" alt="Globo terráqueo con los países visitados pintados" loading="lazy" width="600" height="1298"></div>
+  </div>
+ </section>
+
+ <section>
+  <div class="wrap">
+   <h2>Dudas</h2>
+   <div class="faq">
+    <details><summary>¿Cuándo sale Trace Map?</summary><p>Cuando lleguemos a <span data-goal>1.000</span> personas apuntadas. Ese día te mandamos un email para que seas de los primeros en tenerla.</p></details>
+    <details><summary>¿Tengo que llevar la app abierta?</summary><p>No. Trace Map pinta tu mapa aunque la tengas cerrada y el móvil bloqueado en el bolsillo.</p></details>
+    <details><summary>¿Gasta mucha batería?</summary><p>Está pensada para gastar poco: cuando llevas un rato quieto apaga el GPS, y mientras te mueves pide tu posición lo justo para pintar. Si prefieres no pintar calles, también puedes desbloquear lugares y países casi sin gastar.</p></details>
+    <details><summary>¿Y si no quiero dar mi ubicación?</summary><p>Puedes usarla igualmente: toca en el mapa los países y provincias donde has estado y márcalos tú.</p></details>
+    <details><summary>¿Quién ve dónde he estado?</summary><p>Tu mapa se guarda en tu móvil. Solo lo ven los amigos a los que tú les mandes tu enlace.</p></details>
+    <details><summary>¿Qué hacéis con mi email?</summary><p>Solo lo usamos para avisarte de que ha salido Trace Map. Si quieres que lo borremos, escríbenos por Instagram a @tracemap_app.</p></details>
+   </div>
+  </div>
+ </section>
+
+ <section class="end">
+  <div class="wrap">
+   <h2>¿Cuánto mundo has visto?</h2>
+   <p class="sub">Apúntate y sé de los primeros en descubrirlo.</p>
+   <div class="join" data-join>
+    <form novalidate>
+     <div class="row"><input type="email" name="email" placeholder="Tu email" autocomplete="email" required aria-label="Tu email"><button type="submit">Apuntarme</button></div>
+     <label class="ok"><input type="checkbox" name="ok" required><span>Quiero que me aviséis por email cuando salga Trace Map. Solo para eso.</span></label>
+     <p class="msg" role="status"></p>
+    </form>
+    <div class="done" role="status"><b>¡Ya estás dentro!</b><p class="dtx">Te avisaremos por email el día que salga.</p><button type="button" data-share>Compartir con amigos</button></div>
+   </div>
+   <div class="count" hidden><p><strong data-n>0</strong> personas apuntadas · sale cuando seamos <strong data-goal>1.000</strong></p><div class="bar"><i></i></div></div>
+  </div>
+ </section>
+</main>
+
+<footer>
+ <div class="wrap"><span>© 2026 Trace Map</span><a href="https://instagram.com/tracemap_app" target="_blank" rel="noopener">Instagram · @tracemap_app</a></div>
+</footer>
+
+<script>
+/* ===== Ajustes =====
+   LISTA: la dirección del script de Google que guarda los emails (ver instrucciones).
+   OBJETIVO: cuántas personas apuntadas hacen falta para sacar la app. */
+const LISTA='';
+const OBJETIVO=1000;
+
+const fmt=n=>Number(n).toLocaleString('es-ES');
+document.querySelectorAll('[data-goal]').forEach(e=>e.textContent=fmt(OBJETIVO));
+
+/* Contador de apuntados */
+function showCount(n){if(!Number.isFinite(n))return;document.querySelectorAll('.count').forEach(c=>{c.hidden=false;c.querySelector('[data-n]').textContent=fmt(n);requestAnimationFrame(()=>{c.querySelector('.bar i').style.width=Math.min(100,Math.max(2,n/OBJETIVO*100))+'%'})})}
+if(LISTA)fetch(LISTA+'?accion=contar').then(r=>r.json()).then(d=>showCount(+d.total)).catch(()=>{});
+
+/* Apuntarse */
+const okMail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+document.querySelectorAll('[data-join]').forEach(box=>{
+ const f=box.querySelector('form'),msg=f.querySelector('.msg'),btn=f.querySelector('button');
+ f.addEventListener('submit',async ev=>{ev.preventDefault();msg.className='msg';msg.textContent='';
+  const email=f.email.value.trim().toLowerCase();
+  if(!okMail(email)){msg.className='msg err';msg.textContent='Revisa el email: parece que le falta algo.';f.email.focus();return}
+  if(!f.ok.checked){msg.className='msg err';msg.textContent='Marca la casilla para que podamos avisarte.';return}
+  if(!LISTA){msg.className='msg err';msg.textContent='Las inscripciones abren muy pronto. Síguenos en Instagram para enterarte.';return}
+  btn.disabled=true;btn.textContent='Apuntando…';
+  try{const r=await fetch(LISTA,{method:'POST',body:JSON.stringify({email,origen:location.hash.slice(1)||'web'})});const d=await r.json();
+   if(!d.ok)throw new Error(d.error||'x');
+   document.querySelectorAll('[data-join]').forEach(b=>{b.classList.add('sent');b.querySelector('.dtx').textContent=d.nuevo?`Eres la persona número ${fmt(d.total)}. Te avisaremos por email el día que salga.`:'Ya estabas apuntado con este email. Te avisaremos el día que salga.'});
+   showCount(+d.total);try{localStorage.setItem('tm-apuntado','1')}catch(e){}
+  }catch(e){msg.className='msg err';msg.textContent='No se ha podido guardar. Prueba otra vez en un momento.'}
+  btn.disabled=false;btn.textContent='Apuntarme'});
+});
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-share]'))return;
+ const data={title:'Trace Map',text:'Trace Map pinta en un mapa cada calle que pisas. Sale cuando seamos '+fmt(OBJETIVO)+': apúntate',url:location.origin+location.pathname};
+ try{if(navigator.share){await navigator.share(data);return}await navigator.clipboard.writeText(data.url);e.target.textContent='Enlace copiado'}catch(err){}});
+
+/* Fondo: un camino de hexágonos que se va pintando al abrir la página */
+(function(){const svg=document.getElementById('hexbg'),R=34,W=Math.sqrt(3)*R,ns='http://www.w3.org/2000/svg';
+ const draw=()=>{const w=svg.clientWidth,h=svg.clientHeight;svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.innerHTML='';
+  const cols=Math.ceil(w/W)+2,rows=Math.ceil(h/(R*1.5))+2,cells=[];
+  const pts=(cx,cy)=>Array.from({length:6},(_,i)=>{const a=Math.PI/180*(60*i-30);return (cx+R*.96*Math.cos(a)).toFixed(1)+','+(cy+R*.96*Math.sin(a)).toFixed(1)}).join(' ');
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const cx=c*W+(r%2?W/2:0)-W/2,cy=r*R*1.5-R/2;const p=document.createElementNS(ns,'polygon');p.setAttribute('points',pts(cx,cy));p.setAttribute('fill','none');p.setAttribute('stroke','rgba(120,150,255,.07)');svg.appendChild(p);cells.push({p,cx,cy,r,c})}
+  /* el camino: de abajo a la izquierda hacia la derecha, como alguien que pasea */
+  const path=[];let r=rows-1,c=Math.floor(cols*.48);const seen=new Set();
+  while(r>=0&&c<cols&&path.length<60){const k=r+','+c;if(!seen.has(k)){seen.add(k);const cell=cells.find(x=>x.r===r&&x.c===c);if(cell)path.push(cell)}
+   const t=path.length%5;if(t<2)c++;else if(t<4)r--;else{c++;r--}}
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  path.forEach((cell,i)=>{const last=i===path.length-1;const go=()=>{cell.p.setAttribute('fill',last?'rgba(255,196,0,.55)':'rgba(46,91,255,'+(0.16+((i*37)%5)/30)+')');cell.p.setAttribute('stroke',last?'rgba(255,196,0,.8)':'rgba(120,150,255,.25)')};
+   still?go():setTimeout(go,300+i*55)})};
+ draw();let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(draw,250)})})();
+</script>
+</body>
+</html>
