@@ -364,8 +364,10 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .medals{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:20px 10px}
 .medal{display:grid;justify-items:center;text-align:center;gap:6px;align-content:start}
 .medal .hx{width:60px;height:68px;background:var(--sun);display:grid;place-items:center}
+.medal .mimg{width:66px;height:76px;filter:drop-shadow(0 4px 6px rgba(11,20,51,.28))}
+.medal.lock .mimg{filter:grayscale(1)}
 .medal .hx svg{width:26px;height:26px;fill:var(--sunink)}
-.medal.lock{opacity:.45}
+.medal.lock{opacity:.5}
 .medal.lock .hx{background:var(--soft)}
 .medal.lock .hx svg{fill:var(--mute)}
 .medal b{font-size:13px;line-height:1.2}
@@ -1522,6 +1524,44 @@ function autoClaim(){if(!P.length)return;let n=0;for(const x of missions())if(!c
 function claim(id){const x=missions().find(m=>m.id===id);if(!x||claimed(x)||progOf(x)<x.g)return;(S.claimed[today()]=S.claimed[today()]||[]).push(id);addXP(x.x);toast('Recompensa cobrada',x.x);checkAch();save();rMe()}
 function stats(){const got=P.filter(p=>S.mons[p.id]);return {nh:Object.keys(S.hex).length,km:S.km,nm:got.length,leg:got.filter(p=>p.r===3).length,nu:got.filter(p=>p.k==='u').length,ncap:got.filter(p=>p.k==='c').length,nc:Object.keys(S.ci).length,st:S.best,ch:Object.keys(S.chests).length}}
 /* Medallas: [id, nombre, condición, XP]. Más difícil, más XP: fácil 50, media 150, difícil 400, muy difícil 1.000 */
+/* Medallas: cada una con su dibujo; el color dice lo difícil que es (bronce, plata, oro, épica) */
+const MEDT={50:['#F6C08E','#C9733A','#8A4A1F'],150:['#F4F7FB','#A7B2C4','#66728A'],400:['#FFE58A','#FFB300','#B87400'],1000:['#9DB4FF','#6B3CFF','#341C9E']};
+const MEDG={
+h1:'<g fill="#fff"><ellipse cx="26" cy="44" rx="5" ry="7.5" transform="rotate(-12 26 44)"/><circle cx="21.5" cy="34.5" r="1.9"/><circle cx="25" cy="33" r="1.9"/><circle cx="28.6" cy="33.6" r="1.7"/><ellipse cx="39" cy="33" rx="4.6" ry="7" transform="rotate(12 39 33)"/><circle cx="35.5" cy="24.4" r="1.7"/><circle cx="39" cy="23.2" r="1.8"/><circle cx="42.6" cy="24.2" r="1.7"/></g>',
+h50:'<path d="M19 36 32 24.5 45 36"/><path d="M23 33v15h18V33"/><path d="M29.5 48v-8h5v8" fill="#fff"/><path d="M38 27v-3.5h3v6.2"/>',
+h250:'<path d="M24 50V22"/><path d="M24 23.5h18l-4.5 6.5 4.5 6.5H24z" fill="#fff"/><path d="M19.5 50h9"/>',
+h1k:'<path d="M17 49h30"/><path d="M20 49V33h7v16M27 49V24h9v25M36 49V36h8v13"/><g fill="#fff" stroke="none"><rect x="30" y="28" width="3" height="3"/><rect x="30" y="34" width="3" height="3"/><rect x="30" y="40" width="3" height="3"/><rect x="22.5" y="37" width="2.4" height="2.4"/><rect x="38.8" y="40" width="2.4" height="2.4"/></g>',
+k1:'<path d="M17.5 44.5c0-7 1.5-13 4.2-16l6 3c2.5 4.5 8.5 6.6 14.3 7.6 3 .6 4.5 2.4 4.5 5.4v2H17.5z" fill="#fff"/><path d="M17.5 46.5h29" stroke-width="2.4"/>',
+k10:'<path d="M22 50 29.5 22M42 50 34.5 22"/><path d="M32 47v-4M32 37.5v-3M32 30v-2" stroke-width="2.6"/>',
+k42:'<path d="M21.5 47c-6-6-6-16-.5-23M42.5 47c6-6 6-16 .5-23"/><g fill="#fff" stroke="none"><ellipse cx="17.8" cy="33" rx="2" ry="3.4" transform="rotate(-20 17.8 33)"/><ellipse cx="18.6" cy="41" rx="2" ry="3.4" transform="rotate(-45 18.6 41)"/><ellipse cx="46.2" cy="33" rx="2" ry="3.4" transform="rotate(20 46.2 33)"/><ellipse cx="45.4" cy="41" rx="2" ry="3.4" transform="rotate(45 45.4 41)"/></g>',
+k100:'<path d="M16 49l11-17 6 8 4-5 11 14z" fill="#fff"/><path d="M27 32v-9"/><path d="M27 23.5h7l-2 3 2 3h-7" fill="#fff" stroke-width="2"/>',
+m1:'<circle cx="32" cy="24.5" r="4.5"/><path d="M29.5 29v5M34.5 29v5"/><path d="M21 34h22v7H21z" fill="#fff"/><path d="M19 46.5h26" stroke-width="2.6" stroke-dasharray="3 2.6"/>',
+m5:'<path d="M21 23h22v26H21z" stroke-dasharray="2.4 2.2"/><path d="M32 29.5l2 4.2 4.6.6-3.3 3.2.8 4.6-4.1-2.2-4.1 2.2.8-4.6-3.3-3.2 4.6-.6z" fill="#fff" stroke-width="1.2"/>',
+m20:'<path d="M22 22h17a3 3 0 0 1 3 3v24H25a3 3 0 0 1-3-3z" fill="#fff"/><circle cx="32" cy="34" r="5.2" stroke="var(--mrim)" stroke-width="2"/><path d="M26.8 34h10.4M32 28.8c2.2 2.8 2.2 7.6 0 10.4M32 28.8c-2.2 2.8-2.2 7.6 0 10.4" stroke="var(--mrim)" stroke-width="1.6"/>',
+m50:'<path d="M24 23h16v7a8 8 0 0 1-16 0z" fill="#fff"/><path d="M24 26h-4c0 5 2 7 5 7.5M40 26h4c0 5-2 7-5 7.5"/><path d="M32 38v5M26 48h12M28 43.5h8"/>',
+leg:'<path d="M19 44 17 26l8 7 7-11 7 11 8-7-2 18z" fill="#fff"/><path d="M19.5 48.5h25"/><g fill="var(--mrim)" stroke="none"><circle cx="32" cy="36" r="2.2"/><circle cx="25" cy="38" r="1.6"/><circle cx="39" cy="38" r="1.6"/></g>',
+u1:'<path d="M18 29 32 21l14 8z" fill="#fff"/><path d="M22 32v13M28 32v13M36 32v13M42 32v13"/><path d="M18 48.5h28"/>',
+cap1:'<path d="M32 50s-11-11-11-19a11 11 0 0 1 22 0c0 8-11 19-11 19z" fill="#fff"/><path d="M32 25.5l1.8 3.6 4 .5-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.5z" fill="var(--mrim)" stroke="none"/>',
+cap10:'<path d="M24 33a8 8 0 0 1 16 0z" fill="#fff"/><path d="M32 25v-3.5"/><path d="M20 49V36h24v13M18 49h28M26 49v-8M32 49v-8M38 49v-8"/>',
+c2:'<path d="M32 18c1.6 0 2.4 1.6 2.4 3.6V31l12 7v3.2l-12-3.6v7.2l3.6 2.8V50L32 48.4 26 50v-2.4l3.6-2.8v-7.2l-12 3.6V38l12-7v-9.4c0-2 .8-3.6 2.4-3.6z" fill="#fff" stroke-width="1"/>',
+c5:'<circle cx="32" cy="35" r="13"/><path d="M19 35h26M32 22c4.5 4 4.5 22 0 26M32 22c-4.5 4-4.5 22 0 26M21.5 28h21M21.5 42h21" stroke-width="2"/>',
+c15:'<circle cx="32" cy="35" r="13"/><path d="M32 24.5l4 10.5-4 10.5-4-10.5z" fill="#fff" stroke-width="1.4"/><path d="M32 24.5l4 10.5h-8z" fill="var(--mrim)" stroke="none"/>',
+s3:'<path d="M32 50c-7 0-11-4.5-11-10.5 0-7 6-10 6-17 4 2 6.5 5.5 6.5 9 2-1 3-3 3-5.5 4 3 6.5 7.5 6.5 13.5 0 6-4 10.5-11 10.5z" fill="#fff"/><path d="M32 49c-3 0-5-2-5-5 0-3.5 3-5 3-8.5 3 2 7 5 7 8.5 0 3-2 5-5 5z" fill="var(--mrim)" stroke="none"/>',
+s7:'<path d="M20 26h24v22H20z" fill="#fff"/><path d="M20 26h24v6H20z" fill="var(--mrim)" stroke-width="2.4"/><path d="M26 22.5v6M38 22.5v6"/><path d="M26.5 40l4 3.5 7-7.5" stroke="var(--mrim)"/>',
+s30:'<path d="M37.5 48c-8.5 0-15-6.8-15-15 0-5.2 2.6-9.6 6.6-12.4-1 1.9-1.6 4-1.6 6.4 0 7.5 6 13.5 13.5 13.5 2.4 0 4.6-.6 6.5-1.7C44.9 45 41.4 48 37.5 48z" fill="#fff"/><path d="M41 22.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1zM46.5 31l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z" fill="#fff" stroke="none"/>',
+b1:'<path d="M19 33a5 5 0 0 1 5-7h16a5 5 0 0 1 5 7z" fill="#fff"/><path d="M19 33h26v15H19z" fill="#fff"/><path d="M19 33h26M27 26v22M37 26v22" stroke="var(--mrim)" stroke-width="2"/><path d="M30 34.5h4v5h-4z" fill="var(--mrim)" stroke="none"/>',
+b10:'<path d="M21 50V21"/><path d="M21 22.5h22v16H21z" fill="#fff"/><circle cx="32" cy="29.5" r="4" fill="var(--mrim)" stroke="none"/><path d="M30.5 34.5h3" stroke="var(--mrim)" stroke-width="2"/><path d="M26.5 34l11 3M37.5 34l-11 3" stroke="var(--mrim)" stroke-width="1.6"/><g fill="#fff" stroke="none"><circle cx="30.4" cy="29.4" r="1.1"/><circle cx="33.6" cy="29.4" r="1.1"/></g>'};
+const MED42='<text x="32" y="41" text-anchor="middle" font-family="Unbounded,Figtree,sans-serif" font-weight="800" font-size="13" fill="#fff" stroke="none">42</text>';
+const MEDN={k10:'10',k100:'100',m5:'5',m20:'20',m50:'50',cap10:'10',c2:'2',c5:'5',c15:'15',s3:'3',s7:'7',s30:'30',b10:'10',h50:'100',h250:'500',h1k:'2,5k'};
+function medSvg(id,x,u){const N0=MEDN[id],[a,b,r]=u?(MEDT[x]||MEDT[50]):['#CDD2DA','#9097A5','#6B7383'],g='mg'+id+(u?'':'l'),n=u?N0:'';
+ return `<svg class="mimg" viewBox="0 0 64 74" aria-hidden="true" style="--mrim:${r}"><defs><linearGradient id="${g}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+<path d="M32 2.5 59.5 18.3v33.4L32 67.5 4.5 51.7V18.3z" fill="${r}" stroke="${r}" stroke-width="4" stroke-linejoin="round"/>
+<path d="M32 2.5 59.5 18.3v33.4L32 67.5 4.5 51.7V18.3z" fill="url(#${g})" stroke="${r}" stroke-width="2" stroke-linejoin="round" transform="translate(0 -2.2)"/>
+<path d="M32 8.5 54 21.2v26.6L32 60.5 10 47.8V21.2z" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linejoin="round" transform="translate(0 -2.2)"/>
+<path d="M32 4.8 57 19.2v8C46 22 30 22 7 30v-10.8z" fill="#fff" opacity=".22" transform="translate(0 -2.2)"/>
+<g transform="translate(0 -1.2)"><g fill="none" stroke="${r}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".55" transform="translate(0 1.6)">${MEDG[id]||''}</g><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${MEDG[id]||''}</g>${id==='k42'?MED42:''}</g>
+${n?`<g transform="translate(51 59)"><circle r="${n.length>2?10.5:9}" fill="${r}" stroke="#fff" stroke-width="2"/><text y="${n.length>2?3:3.6}" text-anchor="middle" font-family="Unbounded,Figtree,sans-serif" font-weight="800" font-size="${n.length>2?7.5:n.length>1?9:10.5}" fill="#fff">${n}</text></g>`:''}${u?'':`<g transform="translate(51 59)"><circle r="9" fill="${r}" stroke="#fff" stroke-width="2"/><path d="M-3.2 -1v-2a3.2 3.2 0 0 1 6.4 0v2" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="-4.4" y="-1.2" width="8.8" height="6.4" rx="1.2" fill="#fff"/></g>`}</svg>`}
+
 const ACH=[['h1','Primer paso',s=>s.nh>=1,50],['h50','Barrio conocido',s=>s.nh>=100,150],['h250','Conquistador',s=>s.nh>=500,400],['h1k','Explorador urbano',s=>s.nh>=2500,1000],
 ['k1','Primer kilómetro',s=>s.km>=1,50],['k10','10 km',s=>s.km>=10,150],['k42','Maratón',s=>s.km>=42.195,400],['k100','100 km',s=>s.km>=100,1000],
 ['m1','Primer sello',s=>s.nm>=1,50],['m5','5 sellos',s=>s.nm>=5,150],['m20','20 sellos',s=>s.nm>=20,400],['m50','50 sellos',s=>s.nm>=50,1000],['leg','Legendario',s=>s.leg>=1,1000],['u1','Patrimonio',s=>s.nu>=1,150],['cap1','Capitalino',s=>s.ncap>=1,50],['cap10','10 capitales',s=>s.ncap>=10,400],
@@ -1744,7 +1784,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  <h3>Misiones de hoy</h3>
  ${ms.map(x=>{const p=Math.min(x.g,progOf(x)),c=claimed(x),ok=p>=x.g;return `<div class="mis${c?' done':''}"><b>${esc(x.t)}</b><div class="bar"><i style="width:${p/x.g*100}%"></i></div><small>${x.k==='km'?fmt(p,1)+' de '+x.g+' km':Math.floor(p)+' de '+x.g}</small><div class="r">${c||ok?'<small style="color:#16a34a;font-weight:800">Hecha ✓</small>':`<span class="xp">+${x.x} XP</span>`}</div></div>`}).join('')}
  <div class="mhead"><h3>Medallas</h3><span class="mute" style="font-weight:700">${na} de ${ACH.length}</span></div>
- <div class="medals">${(()=>{const L=[...ACH].sort((x,y)=>!!S.ach[y[0]]-!!S.ach[x[0]]),n=medAll?L.length:Math.max(6,na+3);return L.slice(0,n).map(([id,t,,x])=>{const u=S.ach[id];return `<div class="medal${u?'':' lock'}">${hexIcon('',u?ICO.star:ICO.lock)}<b>${esc(t)}</b><small class="mxp">+${fmt(x)} XP</small></div>`}).join('')})()}</div>
+ <div class="medals">${(()=>{const L=[...ACH].sort((x,y)=>!!S.ach[y[0]]-!!S.ach[x[0]]),n=medAll?L.length:Math.max(6,na+3);return L.slice(0,n).map(([id,t,,x])=>{const u=S.ach[id];return `<div class="medal${u?'':' lock'}">${medSvg(id,x,!!u)}<b>${esc(t)}</b><small class="mxp">+${fmt(x)} XP</small></div>`}).join('')})()}</div>
  ${ACH.length>Math.max(6,na+3)?`<button class="btn alt more" data-a="allmed" style="margin-top:14px">${medAll?'Ver menos':'Ver todas las medallas'}</button>`:''}
  <details><summary>Ajustes</summary>
   <div class="set"><b>Color de tus hexágonos</b><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
