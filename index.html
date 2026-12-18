@@ -1177,7 +1177,7 @@ function step(ts){if(!walk)return;if(!walk.last)walk.last=ts;const dt=Math.min(.
   if(walk.done>=walk.d){const n=walk.next;walk=null;hint('');n&&n();return}hint('Caminando, quedan '+dist(walk.d-walk.done));requestAnimationFrame(step)}
 function flyTo(p,label){walk=null;S.flights++;S.pos=p;me.setLngLat([p[1],p[0]]);curCell=h3.latLngToCell(p[0],p[1],RES);map.flyTo({center:[p[1],p[0]],zoom:14.5,duration:2200});toast('Aterrizas en '+label);setTimeout(()=>visit(curCell),2300);save()}
 map.on('click',e=>{const f=map.getLayer('mons')?map.queryRenderedFeatures(e.point,{layers:['mons']}):[];if(f.length){const p=PI[f[0].properties.id];if(p)placeModal(p);return}
-  const z=map.getZoom(),provOn=(S.ov==='region'||cstReg())&&z>=3.3;
+  const z=map.getZoom(),provOn=z>=3.6; /* de lejos el país; de cerca la provincia, en cualquier modo */
   if(z<9&&!provOn){const ct=countryAt(e.lngLat.lat,e.lngLat.lng);if(ct&&CI[ct.iso]){if(CPI===ct.iso)closeCountry();else countryModal(ct.iso);return}if(CPI){closeCountry();return}}
   else if(z<9){if(CPI)closeCountry();regionAt(e.lngLat.lat,e.lngLat.lng).then(r=>{if(!r)return;if(r.k)regionModal(r.k);else countryModal(r.iso)});return}
   if(CPI){closeCountry();return}
