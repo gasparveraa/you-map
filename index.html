@@ -62,6 +62,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .me.me-m{width:16px;height:16px;border-width:3px;box-shadow:0 0 0 4px color-mix(in srgb,var(--paint) 25%,transparent),0 2px 6px rgba(0,0,0,.3)}
 .me.me-s{width:10px;height:10px;border-width:2px;box-shadow:0 0 0 3px color-mix(in srgb,var(--paint) 30%,transparent),0 1px 4px rgba(0,0,0,.35)}
 #lvl{position:fixed;left:14px;top:calc(14px + var(--st));z-index:800;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:999px;padding:6px 18px 6px 6px;box-shadow:var(--sh);text-align:left}
+#lvl{display:none!important}
 #lvl .hx{width:40px;height:45px;background:var(--paint);color:#fff;display:grid;place-items:center;font:800 17px var(--hd)}
 #lvl div{display:grid;gap:5px;width:96px}
 #lvl strong{font-size:15px;line-height:1}
@@ -126,7 +127,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <button id="loc" aria-label="Caminar con GPS"><svg viewBox="0 0 24 24"><path d="M12 2l8 20-8-5-8 5z"/></svg></button>
 
 <style>
-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--nb);z-index:1500;display:flex;gap:4px;background:var(--ink);border-radius:999px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.3);width:min(calc(100% - 28px),360px)}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--nb);z-index:1500;display:flex;gap:4px;background:var(--ink);border-radius:999px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.3);width:min(calc(100% - 28px),380px)}
 nav button{flex:1;display:flex;justify-content:center;align-items:center;gap:8px;height:52px;border-radius:999px;color:color-mix(in srgb,var(--card) 65%,transparent);font-size:15px;font-weight:700;transition:background .2s,color .2s;position:relative}
 nav svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button span{display:none}
@@ -138,7 +139,8 @@ nav button.on[data-n]::after{display:none}
 <nav id="nav">
   <button data-tab="map" class="on" aria-label="Mapa"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/></svg><span>Mapa</span></button>
   <button data-tab="pass" aria-label="Pasaporte"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 7l3 1.7v3.6L12 14l-3-1.7V8.7z"/></svg><span>Pasaporte</span></button>
-  <button data-tab="me" id="tabMe" aria-label="Tú"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Tú</span></button>
+  <button data-tab="rank" aria-label="Ranking"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21v-6h4v6M10 21V9h4v12M15 21v-9h4v9"/><path d="M12 2.5l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 4.6l2-.3z"/></svg><span>Ranking</span></button>
+  <button data-tab="me" id="tabMe" aria-label="Perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg><span>Perfil</span></button>
 </nav>
 
 <style>
@@ -404,6 +406,26 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .mhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .mhead button{color:var(--paint);font-weight:800;font-size:14px}
 .mis{background:var(--soft);border-radius:18px;padding:14px;margin-bottom:8px;border:0}
+.rkm{display:flex;gap:6px;overflow-x:auto;margin:14px -2px 12px;padding:2px;scrollbar-width:none}.rkm::-webkit-scrollbar{display:none}
+.rkm button{flex:none;height:38px;padding:0 15px;border-radius:19px;background:var(--soft);color:var(--ink);font-weight:800;font-size:14px}
+.rkm button.on{background:var(--ink);color:var(--card)}
+.rkr{display:grid;grid-template-columns:30px 46px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:18px;margin-bottom:6px;background:var(--soft)}
+.rkr.rme{background:color-mix(in srgb,var(--paint) 14%,var(--card));box-shadow:inset 0 0 0 2px var(--paint)}
+.rkp{font:800 17px var(--hd);text-align:center;color:var(--mute)}
+.rkp.p1,.rkp.p2,.rkp.p3{width:30px;height:34px;display:grid;place-items:center;color:#1a1c22;font-size:15px}
+.rkp.p1{background:#ffc400}.rkp.p2{background:#d5dae3}.rkp.p3{background:#e3a56f}
+.rkr b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkr small{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:13px;font-weight:700}
+.rkr small img{width:16px;height:12px;border-radius:2px;object-fit:cover}
+.rkr strong{font:800 18px var(--hd);letter-spacing:-.02em;white-space:nowrap}
+.av img{width:100%;height:100%;object-fit:cover}
+.rkempty{padding:22px 18px;border-radius:22px;background:var(--soft);text-align:center;display:grid;gap:8px;justify-items:center}
+.rkempty .hx{width:56px;height:63px;background:var(--paint);display:grid;place-items:center}.rkempty .hx svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rkempty b{font-size:17px}.rkempty p{margin:0;color:var(--mute);font-size:15px}
+.rkglob{margin-top:22px;padding:18px;border-radius:22px;background:#0b1433;color:#fff;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.rkglob .hx{width:48px;height:54px;background:#2e5bff;display:grid;place-items:center}.rkglob svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2}
+.rkglob b{display:block;font:800 16px var(--hd)}.rkglob small{display:block;color:#b9c3dd;font-weight:600;font-size:14px;margin-top:3px}
+.rkglob em{font-style:normal;font-size:12px;font-weight:800;color:#0b1433;background:#ffc400;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:2px}
 /* editar perfil */
 .ped{display:grid;gap:18px}
 .ped .pav{margin:4px auto 0;background:transparent}
@@ -912,17 +934,17 @@ const b64u=a=>{let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function zipStr(str){try{if(window.CompressionStream){const st=new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'));return '1'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}}catch(e){}return '0'+b64u(new TextEncoder().encode(str))}
 async function unzipStr(s){const a=ub64(s.slice(1));if(s[0]==='1'){const st=new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(st).text()}return new TextDecoder().decode(a)}
-async function myLink(){const o={u:S.uid,n:S.name,c:S.color,e:PF().em||'',hm:PF().home||'',ci:Object.keys(S.ci),m:Object.keys(S.mons).filter(id=>PI[id]),h:Object.keys(S.hex).length,km:Math.round(S.km*10)/10,t:Date.now()};
+async function myLink(){const o={u:S.uid,n:S.name,c:S.color,x:Math.round(S.xp),e:PF().em||'',hm:PF().home||'',ci:Object.keys(S.ci),m:Object.keys(S.mons).filter(id=>PI[id]),h:Object.keys(S.hex).length,km:Math.round(S.km*10)/10,t:Date.now()};
  return (/^https?:$/.test(location.protocol)&&!NATIVE&&!/claude/i.test(location.hostname)?location.origin+location.pathname:'https://gasparveraa.github.io/you-map/')+'#amigo='+await zipStr(JSON.stringify(o))}
 async function shareMe(){const url=await myLink();const txt='Mira mi mapa en Trace Map y compárate conmigo';
  try{if(navigator.share){await navigator.share({title:'Trace Map',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);toast('Enlace copiado. Pégalo en WhatsApp para tus amigos')}catch(e){modal(`<h2>Tu enlace</h2><p>Cópialo y mándaselo a tus amigos.</p><textarea readonly style="width:100%;height:110px">${esc(url)}</textarea>`)}}
 async function addFriend(text){const m=String(text||'').match(/amigo=([A-Za-z0-9_-]+)/)||String(text||'').trim().match(/^([01][A-Za-z0-9_-]{10,})$/);if(!m)throw new Error('code');
  const o=JSON.parse(await unzipStr(m[1]));if(!o||!o.u||!Array.isArray(o.ci))throw new Error('code');if(o.u===S.uid)return 'self';
- S.friends[o.u]={n:String(o.n||'Amigo').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#14b8a6',e:EMOS.includes(o.e)?o.e:'',hm:/^[A-Z]{2}$/.test(o.hm||'')?o.hm:'',ci:o.ci.filter(k=>typeof k==='string').slice(0,300),m:(o.m||[]).filter(k=>typeof k==='string').slice(0,20000),h:+o.h||0,km:+o.km||0,t:+o.t||Date.now(),at:Date.now()};save();return o.u}
+ S.friends[o.u]={n:String(o.n||'Amigo').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#14b8a6',xp:Number.isFinite(+o.x)&&+o.x>=0?+o.x:null,e:EMOS.includes(o.e)?o.e:'',hm:/^[A-Z]{2}$/.test(o.hm||'')?o.hm:'',ci:o.ci.filter(k=>typeof k==='string').slice(0,300),m:(o.m||[]).filter(k=>typeof k==='string').slice(0,20000),h:+o.h||0,km:+o.km||0,t:+o.t||Date.now(),at:Date.now()};save();return o.u}
 async function checkFriendHash(){if(!/amigo=/.test(location.hash))return;const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  try{const u=await addFriend(h);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}
-  modal(`<h2>${esc(S.friends[u].n)} ya está en tus amigos</h2><p>Mira en qué países y monumentos coincidís.</p>`,[['Comparar','btn',()=>{openSheet('me');rCompare(u)}],['Ahora no','btn alt',null]])}catch(e){toast('Ese enlace no es válido')}}
+  modal(`<h2>${esc(S.friends[u].n)} ya está en tus amigos</h2><p>Mira en qué países y monumentos coincidís.</p>`,[['Comparar','btn',()=>{openSheet('rank');rCompare(u)}],['Ahora no','btn alt',null]])}catch(e){toast('Ese enlace no es válido')}}
 const fColor=f=>{const c=(f.c||'').toLowerCase();return c===S.color.toLowerCase()?(c==='#14b8a6'?'#f59e0b':'#14b8a6'):f.c};
 const initial=n=>esc((String(n||'?').trim()[0]||'?').toUpperCase());
 async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFlags();const fc=fColor(f),mine=new Set(Object.keys(S.ci)),his=new Set(f.ci);
@@ -937,8 +959,8 @@ async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFl
  const flags=l=>l.length?`<div class="fchips">${l.sort((a,b)=>CI[a].n.localeCompare(CI[b].n,'es')).map(k=>`<button class="fchip" data-iso="${k}">${flagImg(k,'tlf')}<span>${esc(CI[k].n)}</span></button>`).join('')}</div>`:'<p class="mute">Ninguno todavía.</p>';
  const bars=()=>rows.map(([r,l])=>{const t=l.length||1,a=l.filter(([k])=>mine.has(k)).length,b=l.filter(([k])=>his.has(k)).length,va=mode==='%'?Math.round(a/t*100)+'%':a,vb=mode==='%'?Math.round(b/t*100)+'%':b;
   return `<div class="cmp"><span class="cl" style="color:${S.color}">${va}</span><div class="cbars"><b>${r}</b><div class="cb"><div class="ca"><i style="width:${a/t*100}%;background:${S.color}"></i></div><div class="cz"><i style="width:${b/t*100}%;background:${fc}"></i></div></div></div><span class="cr" style="color:${fc}">${vb}</span></div>`}).join('');
- $('#sheetIn').innerHTML=`<button class="back" id="fback">‹ Tú</button>
- <div class="vs"><div><span class="av hx" style="background:${S.color}">${initial(S.name)}</span><b style="color:${S.color}">${esc(S.name)}</b></div><i></i><div><span class="av hx" style="background:${fc}">${initial(f.n)}</span><b style="color:${fc}">${esc(f.n)}</b></div></div>
+ $('#sheetIn').innerHTML=`<button class="back" id="fback">‹ ${tab==='rank'?'Ranking':'Perfil'}</button>
+ <div class="vs"><div><span class="av hx" style="background:${S.color}">${okAv(PF().av)?`<img alt="" src="${PF().av}">`:EMOS.includes(PF().em)?PF().em:initial(S.name)}</span><b style="color:${S.color}">${esc(S.name)}</b></div><i></i><div><span class="av hx" style="background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><b style="color:${fc}">${esc(f.n)}</b></div></div>
  <div class="wmap">${geoSVG(fs,{cluster:false,bbox:[-170,-57,190,80],H:200,sw:.35,defs})}</div>
  <div class="leg"><span><i style="background:${S.color}"></i>Tú</span><span><i style="background:${fc}"></i>${esc(f.n)}</span><span><i class="lb" style="--a:${S.color};--b:${fc}"></i>Los dos</span></div>
  <div class="pills" id="cmode" style="justify-content:center"><button class="on" data-cm="%">%</button><button data-cm="#">Países</button></div>
@@ -957,9 +979,9 @@ async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFl
  <p class="mute" style="font-size:13px;margin-top:20px">Datos de ${esc(f.n)} del ${new Date(f.t).getDate()} de ${MES[new Date(f.t).getMonth()]}. Para ver lo último, pídele que te mande su enlace otra vez.</p>
  <button class="btn alt" id="fdel" style="color:#e5484d">Quitar a ${esc(f.n)}</button>`;
  $('#sheet').scrollTop=0;
- $('#sheetIn').onclick=e=>{if(e.target.closest('#fback')){rMe();return}
+ $('#sheetIn').onclick=e=>{if(e.target.closest('#fback')){(tab==='rank'?rRank:rMe)();return}
   const m=e.target.closest('[data-cm]');if(m){mode=m.dataset.cm;$('#cmode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===m));$('#cbars').innerHTML=bars();return}
-  if(e.target.closest('#fdel')){delete S.friends[u];save();rMe();toast('Amigo quitado');return}
+  if(e.target.closest('#fdel')){delete S.friends[u];save();(tab==='rank'?rRank:rMe)();toast('Amigo quitado');return}
   const b=e.target.closest('[data-id]');if(b){placeModal(PI[b.dataset.id]);return}
   const c=e.target.closest('[data-iso]');if(c){pv='land';tab='pass';document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab==='pass'));countryView(c.dataset.iso)}}}
 function friendsHTML(){const L=Object.entries(S.friends).sort((a,b)=>b[1].at-a[1].at);
@@ -1383,7 +1405,7 @@ function checkAch(){if(!P.length)return;const s=stats();for(const [id,n,f] of AC
 
 /* ---------- Pestañas ---------- */
 let tab='map',pv='land',pf={v:'home',f:'all',q:'',show:'all',lim:24,from:'home'};
-function openSheet(t){if(typeof closeCountry==='function'&&CPI)closeCountry();if(t==='pass'&&tab!=='pass')pf.v='home';tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(t==='map'){$('#sheet').classList.remove('open');return}$('#sheetIn').onclick=null;(t==='pass'?rPass:rMe)();$('#sheet').classList.add('open');$('#sheet').scrollTop=0}
+function openSheet(t){if(typeof closeCountry==='function'&&CPI)closeCountry();if(t==='pass'&&tab!=='pass')pf.v='home';tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));if(t==='map'){$('#sheet').classList.remove('open');return}$('#sheetIn').onclick=null;(t==='pass'?rPass:t==='rank'?rRank:rMe)();$('#sheet').classList.add('open');$('#sheet').scrollTop=0}
 const closeSheet=()=>openSheet('map');
 $('#nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)openSheet(b.dataset.tab)};
 $('#lvl').onclick=()=>openSheet('me');
@@ -1515,50 +1537,61 @@ const flagEmo=iso=>/^[A-Z]{2}$/.test(iso||'')?String.fromCodePoint(...[...iso].m
 const uname=()=>PF().u||String(S.name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9_.]/g,'')||'explorador';
 const okAv=v=>typeof v==='string'&&v.length<400000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
 function avHTML(){const p=PF();return okAv(p.av)?`<div class="hx"><img alt="" src="${p.av}"></div>`:p.em&&EMOS.includes(p.em)?`<div class="hx em">${p.em}</div>`:`<div class="hx">${initial(S.name)}</div>`}
+const pctW=n=>{const p=n/(NCT()||197)*100;return p>0&&p<1?'<1':String(Math.round(p))};
 function pfHTML(s,l,a,b,na){const p=PF(),c=CI[p.home],rc=[0,0,0,0];P.forEach(x=>{if(S.mons[x.id])rc[x.r||0]++});
- const AT=Object.fromEntries(ACH.map(x=>[x[0],x[1]])),sh=(Array.isArray(p.med)?p.med:[]).filter(id=>S.ach[id]&&AT[id]).slice(0,3);
- return `<div class="pcard" style="--pc:${S.color};--cov:${COVS[p.cov]||COVS.noche}"><div class="pcov"></div>
+ return `<div class="pcard" style="--pc:${S.color};--cov:${COVS.noche}"><div class="pcov"></div>
  <div class="ptop"><div class="pav">${avHTML()}<span class="plv">${l}</span></div>
-  <div class="pacts"><button data-a="edit">Editar perfil</button><button class="ic" data-a="share" aria-label="Compartir mi perfil"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></button></div></div>
+  <div class="pacts"><button data-a="edit">Editar perfil</button><button class="ic" data-a="share" aria-label="Compartir mi mapa"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></button></div></div>
  <div class="pname">${esc(S.name)}</div>
- <div class="pline"><span>@${esc(uname())}</span>${c?`<span>${flagImg(p.home,'fl')}${esc(c.n)}</span>`:''}</div>
- ${p.bio?`<p class="pbio">${esc(p.bio)}</p>`:''}
+ ${c?`<div class="pline"><span>${flagImg(p.home,'fl')}${esc(c.n)}</span></div>`:''}
  <div class="prank"><div><span>${esc(rankOf(l))} · nivel ${l}</span><span>${fmt(b-S.xp)} XP para el ${l+1}</span></div><div class="bar"><i style="width:${Math.max(3,(S.xp-a)/(b-a)*100)}%"></i></div></div>
- <div class="pstats"><div><b>${s.nc}</b><span>países</span></div><div><b>${fmt(s.nm)}</b><span>lugares</span></div><div><b>${fmt(Math.round(s.km))}</b><span>km</span></div><div><b>${fmt(s.nh)}</b><span>hexágonos</span></div></div></div>
- <div class="prow">${RAR.map((r,i)=>`<div class="prar" style="--rc:${r.c}"><i class="hx"></i><b>${rc[i]}</b><small>${r.n}</small></div>`).reverse().join('')}</div>
- <div class="mhead"><h3>Tus medallas favoritas</h3><button data-a="edit">${sh.length?'Cambiar':'Elegir'}</button></div>
- <div class="pshow">${[0,1,2].map(i=>sh[i]?`<button data-a="edit">${hexIcon('',ICO.star)}<b>${esc(AT[sh[i]])}</b></button>`:`<button class="emp" data-a="edit">${hexIcon('','M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z')}<b>${na?'Elige una':'Por conseguir'}</b></button>`).join('')}</div>`}
+ <div class="pstats"><div><b>${s.nc}</b><span>países</span></div><div><b>${pctW(s.nc)}%</b><span>del mundo</span></div><div><b>${fmt(s.nm)}</b><span>lugares</span></div><div><b>${fmt(Math.round(s.km))}</b><span>km</span></div></div></div>
+ <div class="prow">${RAR.map((r,i)=>`<div class="prar" style="--rc:${r.c}"><i class="hx"></i><b>${rc[i]}</b><small>${r.n}</small></div>`).reverse().join('')}</div>`}
+
+/* ---------- Ranking con amigos ---------- */
+let rkM='lvl';
+const RKM=[['lvl','Nivel'],['ci','Países'],['pc','% del mundo'],['km','Kilómetros'],['leg','Legendarios']];
+const legOf=ids=>ids.filter(id=>PI[id]&&PI[id].r===3).length;
+const ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'':d===1?'datos de ayer':`datos de hace ${d} días`};
+function rkRows(){const p=PF(),rows=[{me:1,n:S.name,c:S.color,e:p.em,av:okAv(p.av)?p.av:'',hm:p.home,xp:S.xp,ci:Object.keys(S.ci).length,km:S.km,leg:legOf(Object.keys(S.mons))}];
+ for(const [u,f] of Object.entries(S.friends))rows.push({u,n:f.n,c:fColor(f),e:f.e,hm:f.hm,xp:f.xp,ci:f.ci.length,km:f.km||0,leg:legOf(f.m),t:f.t});return rows}
+const rkVal=r=>rkM==='lvl'?(r.xp==null?-1:r.xp):rkM==='km'?r.km:rkM==='leg'?r.leg:r.ci;
+const rkTxt=r=>rkM==='lvl'?(r.xp==null?'—':'Nv. '+lvl(r.xp)):rkM==='ci'?`${r.ci}`:rkM==='pc'?pctW(r.ci)+'%':rkM==='km'?fmt(Math.round(r.km))+' km':`${r.leg}`;
+function rRank(){if(!FLAGS)needFlags().then(()=>{if(tab==='rank'&&!$('#fback'))rRank()});
+ const rows=rkRows().sort((a,b)=>rkVal(b)-rkVal(a)||(a.me?-1:b.me?1:0)),nf=rows.length-1;
+ $('#sheetIn').innerHTML=`<h2 style="margin:0">Ranking</h2><p class="mute" style="margin:6px 0 0">Compite con tus amigos: quién ha visto más mundo.</p>
+ <div class="rkm">${RKM.map(([k,t])=>`<button data-rk="${k}" class="${rkM===k?'on':''}">${t}</button>`).join('')}</div>
+ ${rows.map((r,i)=>{const c=CI[r.hm];return `<button class="rkr${r.me?' rme':''}" ${r.me?'data-a="me"':`data-f="${r.u}"`}><span class="rkp hx${i<3&&nf?' p'+(i+1):''}">${i+1}</span>
+  <span class="av hx" style="background:${r.c}">${r.av?`<img alt="" src="${r.av}">`:EMOS.includes(r.e)?r.e:initial(r.n)}</span>
+  <span><b>${esc(r.n)}${r.me?' (tú)':''}</b><small>${c?flagImg(r.hm,'')+esc(c.n):''}${!r.me&&r.t&&ago(r.t)?(c?' · ':'')+ago(r.t):''}</small></span><strong>${rkTxt(r)}</strong></button>`}).join('')}
+ ${nf?'':`<div class="rkempty" style="margin-top:6px"><div class="hx"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M17 11v6M14 14h6"/></svg></div><b>Aún no tienes rivales</b><p>Manda tu enlace a tus amigos. Cuando te manden el suyo, aparecerán aquí y podréis competir.</p></div>`}
+ <div class="acts" style="margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-a="share">Invitar amigos</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
+ ${nf?'<p class="mute" style="font-size:13px;margin:10px 2px 0">Los datos de cada amigo son los de su último enlace. Para actualizarlos, pídele que te lo vuelva a mandar.</p>':''}
+ <div class="rkglob"><div class="hx"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></div><div><b>Ranking mundial<em>Pronto</em></b><small>Compite con todo el mundo y con la gente de tu país en ligas semanales.</small></div></div>`;
+ $('#sheetIn').onclick=e=>{const k=e.target.closest('[data-rk]');if(k){rkM=k.dataset.rk;rRank();return}
+  const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
+  const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(a==='me'){openSheet('me');return}if(a==='share'){shareMe();return}if(a==='addf'){addFriendModal();return}}}
 async function pickPhoto(f){if(!f)return false;try{const url=URL.createObjectURL(f),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});
  const n=256,c=document.createElement('canvas'),m=Math.min(im.naturalWidth,im.naturalHeight);c.width=c.height=n;c.getContext('2d').drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,n,n);URL.revokeObjectURL(url);
  PF().av=c.toDataURL('image/jpeg',.85);delete PF().em;save();return true}catch(e){toast('No se ha podido usar esa foto');return false}}
-function rEdit(){const p=PF(),med=Array.isArray(p.med)?p.med:(p.med=[]);needFlags();
- $('#sheetIn').innerHTML=`<button class="back" id="eback">‹ Tú</button>
+function rEdit(){const p=PF();needFlags();
+ $('#sheetIn').innerHTML=`<button class="back" id="eback">‹ Perfil</button>
  <div class="ped" style="--pc:${S.color}"><h2 style="margin:0">Editar perfil</h2>
   <div class="pav" id="eav">${avHTML()}</div>
   <div class="row"><label class="btn alt" style="cursor:pointer">Subir una foto<input type="file" accept="image/*" id="efile" hidden></label><button class="btn alt" data-e="noav"${p.av||p.em?'':' hidden'}>Usar mi inicial</button></div>
   <div class="f"><h4 style="margin-bottom:8px">O elige un icono</h4><div class="ems">${EMOS.map(e=>`<button data-em="${e}" class="${p.em===e&&!p.av?'on':''}" aria-label="Icono ${e}">${e}</button>`).join('')}</div></div>
   <label class="f">Nombre<input id="enm" maxlength="24" value="${esc(S.name)}"></label>
-  <label class="f">Usuario<span class="at"><input id="eun" maxlength="20" value="${esc(uname())}" autocapitalize="none" autocomplete="off" spellcheck="false"></span></label>
-  <label class="f">Sobre ti<textarea id="ebio" maxlength="90" placeholder="Por ejemplo: recorriendo Europa en tren">${esc(p.bio||'')}</textarea><small class="c" id="ebc">${(p.bio||'').length}/90</small></label>
   <label class="f">País de origen<select id="ehome"><option value="">Sin elegir</option>${CLIST().map(([k,c])=>`<option value="${k}"${p.home===k?' selected':''}>${flagEmo(k)} ${esc(c.n)}</option>`).join('')}</select></label>
-  <div class="f"><h4 style="margin-bottom:8px">Tu color</h4><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div><small class="mute">Es el color de tus hexágonos y de tu perfil.</small></div>
-  <div class="f"><h4 style="margin-bottom:8px">Portada</h4><div class="covs">${Object.entries(COVS).map(([k,v])=>`<button data-cov="${k}" class="${(p.cov||'noche')===k?'on':''}" style="--cov:${v}" aria-label="Portada ${k}"></button>`).join('')}</div></div>
-  <div class="f"><h4 style="margin-bottom:8px">Medallas favoritas (hasta 3)</h4>${ACH.some(x=>S.ach[x[0]])?`<div class="pmed">${ACH.filter(x=>S.ach[x[0]]).map(([id,t])=>`<button class="medal${med.includes(id)?' on':''}" data-med="${id}">${hexIcon('',ICO.star)}<b>${esc(t)}</b></button>`).join('')}</div>`:'<p class="mute" style="margin:0">Aún no tienes medallas. Cuando consigas alguna, podrás elegirla aquí.</p>'}</div>
+  <p class="mute" style="margin:-6px 0 0;font-size:14px">Tus amigos verán tu nombre, tu icono y tu país en el ranking.</p>
   <button class="btn" id="esave">Guardar</button></div>`;
  $('#sheet').scrollTop=0;
- const keep=()=>{S.name=$('#enm').value.trim().slice(0,24)||'Explorador';const u=$('#eun').value.toLowerCase().replace(/[^a-z0-9_.]/g,'').slice(0,20);if(u)p.u=u;else delete p.u;
-  p.bio=$('#ebio').value.replace(/\n{3,}/g,'\n\n').trim().slice(0,90);if(!p.bio)delete p.bio;p.home=$('#ehome').value;if(!p.home)delete p.home;save();hud()};
+ const keep=()=>{S.name=$('#enm').value.trim().slice(0,24)||'Explorador';p.home=$('#ehome').value;if(!p.home)delete p.home;delete p.u;delete p.bio;delete p.cov;delete p.med;save();hud()};
  const av=()=>{$('#eav').innerHTML=avHTML();$('#sheetIn [data-e="noav"]').hidden=!(p.av||p.em);$('#sheetIn .ems').querySelectorAll('button').forEach(x=>x.classList.toggle('on',!p.av&&x.dataset.em===p.em))};
- $('#eun').oninput=e=>{const v=e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g,'');if(v!==e.target.value)e.target.value=v};
- $('#ebio').oninput=e=>{$('#ebc').textContent=e.target.value.length+'/90'};
  $('#enm').oninput=()=>{if(!p.av&&!p.em)$('#eav').innerHTML=`<div class="hx">${initial($('#enm').value)}</div>`};
  $('#efile').onchange=async e=>{if(await pickPhoto(e.target.files[0])){av();toast('Foto de perfil lista')}e.target.value=''};
  $('#sheetIn').onclick=e=>{if(e.target.closest('#eback')||e.target.closest('#esave')){keep();rMe();if(e.target.closest('#esave'))toast('Perfil guardado');return}
   const em=e.target.closest('[data-em]');if(em){p.em=em.dataset.em;delete p.av;save();av();return}
-  if(e.target.closest('[data-e="noav"]')){delete p.av;delete p.em;save();av();return}
-  const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();$('.ped').style.setProperty('--pc',S.color);$('#sheetIn .sw').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===c));return}
-  const cv=e.target.closest('[data-cov]');if(cv){p.cov=cv.dataset.cov;save();$('#sheetIn .covs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===cv));return}
-  const md=e.target.closest('[data-med]');if(md){const id=md.dataset.med,i=med.indexOf(id);if(i>=0)med.splice(i,1);else{if(med.length>=3){toast('Puedes elegir 3 medallas');return}med.push(id)}save();md.classList.toggle('on',i<0)}}}
+  if(e.target.closest('[data-e="noav"]')){delete p.av;delete p.em;save();av();return}}}
 function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),na=Object.keys(S.ach).length;
  if(!FLAGS&&PF().home)needFlags().then(()=>{if(tab==='me'&&!$('#sheetIn .ped')&&!$('#fback'))rMe()});
  $('#sheetIn').innerHTML=`${pfHTML(s,l,a,b,na)}
@@ -1567,7 +1600,6 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   <button data-a="sharemap"><span class="mic">📸</span><b>Imagen de tu mapa</b><small>Para subirla a Instagram o WhatsApp</small></button>
   <button data-a="life"><span class="mic">🕰️</span><b>Toda tu vida</b><small>Importa tu historial de Google Maps</small></button>
   <button data-a="wish" style="grid-column:1/-1;min-height:0"><span class="mic">⭐</span><b>Lista de deseos</b><small>${nw?`${Object.keys(w.c).length} países y ${Object.keys(w.p).length} lugares a los que quieres ir`:'Marca países y lugares con «Quiero ir»'}</small></button></div>`})()}
- ${friendsHTML()}
  <h3>Misiones de hoy</h3>
  ${ms.map(x=>{const p=Math.min(x.g,progOf(x)),c=claimed(x),ok=p>=x.g;return `<div class="mis${c?' done':''}"><b>${esc(x.t)}</b><div class="bar"><i style="width:${p/x.g*100}%"></i></div><small>${x.k==='km'?fmt(p,1)+' de '+x.g+' km':Math.floor(p)+' de '+x.g}</small><div class="r">${c?'<small style="color:#16a34a">Hecha</small>':ok?`<button class="btn sun" data-claim="${x.id}">Cobrar</button>`:`<span class="xp">+${x.x} XP</span>`}</div></div>`}).join('')}
  <div class="mhead"><h3>Medallas</h3><span class="mute" style="font-weight:700">${na} de ${ACH.length}</span></div>
