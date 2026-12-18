@@ -1,3 +1,1 @@
-{"type":"FeatureCollection", "features": [
-{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-63.107,18.062],[-63.098,18.036],[-63.018,18.033],[-63.107,18.062]]]},"properties":{"c":"SX","g":"San Martín"}}
-]}
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"c":"SX","g":"San Mart\u00edn"},"geometry":{"type":"Polygon","coordinates":[[[-63.107,18.0621],[-63.0859,18.0585],[-63.0176,18.0334],[-63.0306,18.0191],[-63.0976,18.036],[-63.1122,18.043],[-63.1189,18.0515],[-63.107,18.0621]]]}}]}

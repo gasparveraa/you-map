@@ -1,3 +1,1 @@
-{"type":"FeatureCollection", "features": [
-{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[7.366,43.723],[7.437,43.743],[7.407,43.764],[7.366,43.723]]]},"properties":{"c":"MC","g":"Monaco-Ville"}}
-]}
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"c":"MC","g":"Monaco-Ville"},"geometry":{"type":"Polygon","coordinates":[[[7.407,43.7635],[7.4262,43.7555],[7.4375,43.7434],[7.4043,43.718],[7.3658,43.7227],[7.3727,43.7458],[7.3875,43.7579],[7.407,43.7635]]]}}]}

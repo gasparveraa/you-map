@@ -1,3 +1,1 @@
-{"type":"FeatureCollection", "features": [
-{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-5.358,36.141],[-5.35,36.119],[-5.339,36.124],[-5.339,36.141],[-5.358,36.141]]]},"properties":{"c":"GI","g":"Gibraltar"}}
-]}
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"c":"GI","g":"Gibraltar"},"geometry":{"type":"Polygon","coordinates":[[[-5.3584,36.1411],[-5.3388,36.1411],[-5.342,36.1105],[-5.3502,36.1193],[-5.3584,36.1411]]]}}]}

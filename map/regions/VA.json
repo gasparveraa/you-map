@@ -1,3 +1,1 @@
-{"type":"FeatureCollection", "features": [
-{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[12.453,41.903],[12.454,41.903],[12.454,41.904],[12.453,41.904],[12.453,41.903]]]},"properties":{"c":"VA","g":"Vaticano"}}
-]}
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"c":"VA","g":"Vaticano"},"geometry":{"type":"Polygon","coordinates":[[[12.4527,41.903],[12.454,41.9039],[12.454,41.9028],[12.4527,41.903]]]}}]}

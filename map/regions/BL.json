@@ -1,3 +1,1 @@
-{"type":"FeatureCollection", "features": [
-{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-62.839,17.882],[-62.792,17.915],[-62.857,17.925],[-62.839,17.882]]]},"properties":{"c":"BL","g":"San Bartolomé"}}
-]}
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"c":"BL","g":"San Bartolom\u00e9"},"geometry":{"type":"Polygon","coordinates":[[[-62.8389,17.882],[-62.8509,17.8904],[-62.8613,17.9054],[-62.8673,17.9204],[-62.8661,17.9291],[-62.8574,17.925],[-62.7917,17.9155],[-62.8101,17.8923],[-62.8238,17.8832],[-62.8389,17.882]]]}}]}
