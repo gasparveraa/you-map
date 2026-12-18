@@ -720,6 +720,9 @@ function layers(T){const hl={'text-color':T.label,'text-halo-color':T.halo,'text
  L.push({id:'ov-rg',type:'line',source:'ovreg',layout:{visibility:'none'},filter:['get','v'],paint:{'line-color':S.color,'line-width':['interpolate',['linear'],['zoom'],3,4,8,10],'line-blur':['interpolate',['linear'],['zoom'],3,3,8,7],'line-opacity':['interpolate',['linear'],['zoom'],5.6,.9,7.2,0]}});
  L.push({id:'ov-rv',type:'line',source:'ovreg',layout:{visibility:'none'},filter:['get','v'],paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],3,1,8,2.2],'line-opacity':['interpolate',['linear'],['zoom'],5.6,1,7.2,.5]}});
  L.push({id:'ov-rs',type:'line',source:'ovreg',layout:{visibility:'none'},filter:['==',['get','k'],''],paint:{'line-color':'#ffd60a','line-width':['interpolate',['linear'],['zoom'],3,2.5,8,4.5]}});
+ /* Fronteras entre países: más gruesas y con borde, para no confundirlas con las de provincias */
+ L.push({id:'cbordc',type:'line',source:'borders',maxzoom:9.5,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':isDark()?'rgba(0,0,0,.55)':'rgba(255,255,255,.75)','line-width':['interpolate',['linear'],['zoom'],1,1.8,4,3.4,7,5,9,6],'line-opacity':['interpolate',['linear'],['zoom'],8.5,1,9.5,0]}});
+ L.push({id:'cbord',type:'line',source:'borders',maxzoom:9.5,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':isDark()?'#ffffff':'#3e4657','line-width':['interpolate',['linear'],['zoom'],1,.8,4,1.5,7,2.4,9,3],'line-opacity':['interpolate',['linear'],['zoom'],8.5,.95,9.5,0]}});
  for(const [r,lo,hi] of LODS){L.push({id:'lod'+r,type:'fill',source:'lod'+r,minzoom:lo,maxzoom:hi,paint:{'fill-color':S.color,'fill-opacity':.45}});L.push({id:'lodl'+r,type:'line',source:'lod'+r,minzoom:lo,maxzoom:hi,layout:{'line-join':'round'},paint:{'line-color':S.color,'line-width':2}})}
  L.push({id:'hexf',type:'fill',source:'hex',minzoom:4.5,paint:{'fill-color':S.color,'fill-opacity':['interpolate',['linear'],['get','n'],1,.38,6,.5,20,.62]}});
  L.push({id:'hexl',type:'line',source:'hex',minzoom:13,paint:{'line-color':T.hexLine,'line-width':1,'line-opacity':['interpolate',['linear'],['zoom'],13,0,14,.55]}});
@@ -787,7 +790,7 @@ function gmap(L,id,c){const P=L.paint=L.paint||{},Y=L.layout=L.layout||{};
   if(/^waterway/.test(id)){P['line-color']=c.water;return L}
   if(/aeroway/.test(id)){P['line-color']=c.bld;return L}
   if(id==='park_outline')return null;
-  if(/^boundary/.test(id)){P['line-color']=id==='boundary_2'?c.b2:c.b3;if(id!=='boundary_2')P['line-dasharray']=[3,2];return L}
+  if(/^boundary/.test(id)){P['line-color']=id==='boundary_2'?c.b2:c.b3;if(id!=='boundary_2'){P['line-dasharray']=[3,2];P['line-width']=['interpolate',['linear'],['zoom'],3,.5,8,1,12,1.4]}return L}
   const cas=/casing/.test(id),tun=/^tunnel/.test(id);let col;
   if(/motorway/.test(id))col=cas?c.mwc:c.mw;
   else if(/trunk_primary/.test(id))col=cas?c.majc:c.maj;
@@ -808,7 +811,7 @@ function gmap(L,id,c){const P=L.paint=L.paint||{},Y=L.layout=L.layout||{};
 const NOISE=/poi|housenumber|aeroway|aerialway|shield|airport|railway|transit|ferry|oneway/i;
 const SATKEEP=/^(boundary|highway_(major|motorway)_inner|highway[-_]name|label_|place_|water_name|waterway_line_label)/;
 const LODS=[];
-const OWN=['polc','wc','wcl','csel','wishf','wishl','wishp','hexf','hexl','terr','dots','chest','mons','bg','monhexg','monhexf','monhexl','ov-c','ov-cg','ov-cl','ov-r','ov-rl','ov-rg','ov-rv','ov-rs','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
+const OWN=['cbord','cbordc','polc','wc','wcl','csel','wishf','wishl','wishp','hexf','hexl','terr','dots','chest','mons','bg','monhexg','monhexf','monhexl','ov-c','ov-cg','ov-cl','ov-r','ov-rl','ov-rg','ov-rv','ov-rs','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
 let ofmIds=[],ofmKey='',styleCache={};
 async function getStyle(u){if(!styleCache[u]){const r=await fetch(u);if(!r.ok)throw 0;styleCache[u]=await r.json()}return styleCache[u]}
 async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(ofmStyle())}catch(e){try{await getStyle(OFM+'styles/positron')}catch(_){return}}online=true;applyMapMode();layPanel()}
@@ -820,14 +823,15 @@ async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='s
  for(const [k,v] of Object.entries(st.sources||{})){const id='ofm-'+k;if(!map.getSource(id))map.addSource(id,v)}
  for(const l of st.layers){
   if(NOISE.test(l.id))continue;if(sat&&!SATKEEP.test(l.id))continue;
-  let L=JSON.parse(JSON.stringify(l));if(!sat){L=gmap(L,l.id,gc);if(!L)continue}L.id='ofm-'+l.id;if(L.source)L.source='ofm-'+L.source;
+  let L=JSON.parse(JSON.stringify(l));if(!sat){L=gmap(L,l.id,gc);if(!L)continue}if(l.id==='boundary_2')L.minzoom=Math.max(L.minzoom||0,8.5);L.id='ofm-'+l.id;if(L.source)L.source='ofm-'+L.source;
   if(L.layout&&L.layout['icon-image']){if(!/^(label|place)_/.test(l.id))continue;for(const k of Object.keys(L.layout))if(k.startsWith('icon-'))delete L.layout[k];if(Array.isArray(L.layout['text-anchor']))delete L.layout['text-anchor'];delete L.layout['text-offset']}
   if(L.layout&&L.layout['text-field'])L.layout['text-field']=['coalesce',['get','name:es'],['get','name:latin'],['get','name']];
   if(sat){L.paint=L.paint||{};
    if(L.type==='symbol'){L.paint['text-color']='#ffffff';L.paint['text-halo-color']='rgba(0,0,0,.75)';L.paint['text-halo-width']=1.4;delete L.paint['text-halo-blur']}
-   if(L.type==='line'){L.paint['line-color']=/boundary/.test(l.id)?'rgba(255,255,255,.75)':/motorway/.test(l.id)?'rgba(255,214,120,.45)':'rgba(255,255,255,.18)';L.paint['line-opacity']=/boundary/.test(l.id)?1:['interpolate',['linear'],['zoom'],10,.5,14,1]}}
+   if(L.type==='line'){L.paint['line-color']=l.id==='boundary_2'?'rgba(255,255,255,.85)':/boundary/.test(l.id)?'rgba(255,255,255,.38)':/motorway/.test(l.id)?'rgba(255,214,120,.45)':'rgba(255,255,255,.18)';L.paint['line-opacity']=/boundary/.test(l.id)?1:['interpolate',['linear'],['zoom'],10,.5,14,1]}}
   try{map.addLayer(L,'wc');ofmIds.push(L.id)}catch(e){}}
  for(const l of map.getStyle().layers)if(!l.id.startsWith('ofm-')&&!OWN.includes(l.id)&&l.id!=='sat')map.setLayoutProperty(l.id,'visibility','none');
+ if(map.getLayer('cbord')){const lt=!sat&&!isDark();map.setPaintProperty('cbord','line-color',lt?'#3e4657':'#ffffff');map.setPaintProperty('cbordc','line-color',lt?'rgba(255,255,255,.75)':'rgba(0,0,0,.55)')}
  if(map.getLayer('polc')){map.setLayoutProperty('polc','visibility',sat?'none':'visible');if(!sat){map.setPaintProperty('polc','fill-color',polColor(isDark()));if(map.getLayer('ofm-water'))map.moveLayer('polc','ofm-water')}}
  const T=TH();map.setPaintProperty('mons','text-color',sat?'#fff':T.label);map.setPaintProperty('mons','text-halo-color',sat?'rgba(0,0,0,.75)':T.halo);
  map.setPaintProperty('hexf','fill-opacity',['interpolate',['linear'],['get','n'],1,sat?.45:.38,6,sat?.58:.5,20,.68]);satZoom()}
