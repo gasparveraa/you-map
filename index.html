@@ -124,7 +124,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <button id="lay" aria-label="Qué ver en el mapa"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
 <div id="layp" hidden></div>
 <button id="mode" hidden aria-label="Cambiar estilo del mapa"><span></span></button>
-<button id="loc" aria-label="Caminar con GPS"><svg viewBox="0 0 24 24"><path d="M12 2l8 20-8-5-8 5z"/></svg></button>
+<button id="loc" aria-label="Centrar el mapa en mí"><svg viewBox="0 0 24 24"><path d="M12 2l8 20-8-5-8 5z"/></svg></button>
 
 <style>
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:var(--nb);z-index:1500;display:flex;gap:4px;background:var(--ink);border-radius:999px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.3);width:min(calc(100% - 28px),380px)}
@@ -183,7 +183,7 @@ body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 .cph div{flex:1;min-width:0}.cph b{display:block;font:800 22px/1.15 var(--hd);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cph small{color:var(--mute);font-weight:700;font-size:13px}
 .cph .cpx{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--mute);font-size:16px;flex:none}
 #cpan .rbadge{margin:0 2px 10px}#cpan .rnums{margin-bottom:12px}
-.cpb{display:grid;grid-template-columns:1fr auto;gap:8px}.cpb .btn{margin:0;height:48px;white-space:nowrap;font-size:15px;padding:0 12px}.cpb .btn.alt{padding:0 16px}
+.cpb{display:grid;grid-template-columns:1fr auto;gap:8px}.cpb.c2{grid-template-columns:1fr 1fr}.cpn{margin:10px 2px 0;font-size:13px;color:var(--mute);font-weight:600}.cpb .btn{margin:0;height:48px;white-space:nowrap;font-size:15px;padding:0 12px}.cpb .btn.alt{padding:0 16px}
 #world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--nb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px;align-items:center;background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:12px;animation:up .35s}
 #world[hidden]{display:none}
 .wtop{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
@@ -891,7 +891,7 @@ function worldCard(){const w=$('#world');if(!w||!P.length)return;
  <span class="wid"><small>Tu mundo</small><b>${nco} <i>de 6 continentes</i></b><span class="wfl">${fl}</span></span></button>
  <button class="wgo" id="wgo" aria-label="Ir a mi zona"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 017 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 017-7zm0 4a3 3 0 100 6 3 3 0 000-6z"/></svg><span>Mi zona</span></button>
  <div class="wst"><button data-w="land" aria-label="Ver tus países"><b>${nc}</b><small>de ${t} países</small></button><button data-w="places" aria-label="Ver tus lugares"><b>${fmt(nm)}</b><small>lugares</small></button><span><b>${S.km<10?fmt(S.km,1):fmt(Math.round(S.km))}</b><small>km recorridos</small></span></div>`;
- $('#wgo').onclick=()=>{document.body.classList.remove('globe');map.flyTo({center:[S.pos[1],S.pos[0]],zoom:15,duration:2600})};
+ $('#wgo').onclick=()=>{followMe=true;document.body.classList.remove('globe');map.flyTo({center:[S.pos[1],S.pos[0]],zoom:15,duration:2600})};
  $('#wpa').onclick=()=>{pv='land';openSheet('pass')};
  w.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{pv=b.dataset.w;pf.v='home';openSheet('pass')})}
 /* ---------- Cielo: fondo del espacio, halo y luz del planeta (versiones para elegir) ---------- */
@@ -1033,7 +1033,7 @@ function ovStyle(){if(!mapReady||!map.getLayer('ov-c'))return;const V=['in',['ge
  map.setFilter('ov-cl',V);map.setFilter('ov-cg',V);ctyStyle(V);
  map.setPaintProperty('ov-city','circle-color',['case',['get','v'],S.color,'rgba(120,128,145,.9)']);map.setPaintProperty('ov-cityl','text-halo-color',S.color);
  const vis=(id,on)=>map.setLayoutProperty(id,'visibility',on?'visible':'none');
- map.setPaintProperty('ov-r','fill-color',['case',['get','v'],S.color,'#05070d']);map.setPaintProperty('ov-rg','line-color',S.color);
+ map.setPaintProperty('ov-r','fill-color',['case',['get','v'],S.color,['get','w'],'#ffc400','#05070d']);map.setPaintProperty('ov-rg','line-color',S.color);
  vis('wc',S.ov!=='region');vis('wcl',S.ov!=='region');vis('ov-c',false);vis('ov-cg',false);vis('ov-cl',false);for(const id of ['ov-r','ov-rl','ov-rg','ov-rv','ov-rs'])vis(id,S.ov==='region'||cstReg());cstPaint();if((S.ov==='region'||cstReg())&&regN!==Object.keys(S.ci).length)renderRegions();vis('ov-city',S.ov==='city');vis('ov-cityl',S.ov==='city');wishStyle()}
 let CITIES=null,NCV=0;
 const cityR=p=>p>=5e6?15:p>=1e6?9:p>=2e5?5:3;
@@ -1044,15 +1044,20 @@ function renderCities(){if(!CITIES||!mapReady)return;const cells=Object.keys(S.h
   if(v)NCV++;return {type:'Feature',geometry:f.geometry,properties:{n:P.n,mz:P.mz,v}}});
  F.sort((a,b)=>a.properties.v-b.properties.v);map.getSource('ovcity').setData({type:'FeatureCollection',features:F})}
 /* Ficha de una provincia o estado al tocarla en el mapa */
-function regionModal(k){const [c,ix]=k.split('~'),r=(RGD[c]||[])[+ix];if(!r)return;if(map.getLayer('ov-rs'))map.setFilter('ov-rs',['==',['get','k'],k]);
- const b=r.b,inside=(x,y)=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys);
+async function regionModal(k){const [c,ix]=k.split('~');await loadReg(c);const r=(RGD[c]||[])[+ix];if(!r)return;if(map.getLayer('ov-rs'))map.setFilter('ov-rs',['==',['get','k'],k]);await needFlags();
+ const b=r.b,inside=(x,y)=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys),rk=rkey(c,r),nm=r.f.properties.g||'';
  let nh=0;for(const h of Object.keys(S.hex)){const [la,ln]=h3.cellToLatLng(h);if(inside(ln,la))nh++}
- const ps=P.filter(p=>p.iso===c&&inside(p.x,p.y)).sort((a,b)=>(S.mons[b.id]?1:0)-(S.mons[a.id]?1:0)||b.r-a.r),got=ps.filter(p=>S.mons[p.id]).length,v=nh>0||got>0,t=rtype(c)[0];
- modal(`<div class="rhead">${flagImg(c,'rflag')}<span>${esc(t[0].toUpperCase()+t.slice(1))} de ${esc(cname(c))}</span></div><h2>${esc(r.f.properties.g||'')}</h2>
-  <div class="rbadge${v?' on':''}">${v?'Ya has estado aquí':'Aún no has estado aquí'}</div>
+ const ps=P.filter(p=>p.iso===c&&inside(p.x,p.y)).sort((a,b)=>(S.mons[b.id]?1:0)-(S.mons[a.id]?1:0)||b.r-a.r),got=ps.filter(p=>S.mons[p.id]).length,gv=nh>0||got>0,man=!gv&&!!MAN().r[rk],v=gv||man,wi=!v&&!!W().r[rk],t=rtype(c)[0];
+ const acts=[];
+ if(!gv)acts.push(man?['Quitar «Ya he estado»','btn alt',()=>unmarkRegion(rk)]:['Ya he estado','btn',()=>markRegion(c,rk,nm)]);
+ if(!v)acts.push([wi?'★ Quitar de deseos':'☆ Quiero ir','btn alt',()=>wishR(rk,nm)]);
+ if(S.ci[c])acts.push(['Ver el país','btn alt',()=>{pv='land';openSheet('pass');countryView(c)}]);
+ acts.push(['Cerrar','btn alt',null]);
+ modal(`<div class="rhead">${flagImg(c,'rflag')}<span>${esc(t[0].toUpperCase()+t.slice(1))} de ${esc(cname(c))}</span></div><h2>${esc(nm)}</h2>
+  <div class="rbadge${v?' on':''}">${gv?'Ya has estado aquí':man?'Ya has estado aquí · marcado a mano':wi?'★ En tu lista de deseos':'Aún no has estado aquí'}</div>
   <div class="rnums"><div><b>${fmt(nh)}</b><span>hexágonos pintados</span></div><div><b>${got}<small> de ${ps.length}</small></b><span>lugares sellados</span></div></div>
-  ${ps.length?`<div class="rpl">${ps.slice(0,8).map(p=>`<span class="${S.mons[p.id]?'on':''}" style="--rc:${RAR[p.r].c}">${esc(p.n)}</span>`).join('')}${ps.length>8?`<span>+${ps.length-8} más</span>`:''}</div>`:''}`,
-  [['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(c)}],['Cerrar','btn alt',null]])}
+  ${ps.length?`<div class="rpl">${ps.slice(0,8).map(p=>`<span class="${S.mons[p.id]?'on':''}" style="--rc:${RAR[p.r].c}">${esc(p.n)}</span>`).join('')}${ps.length>8?`<span>+${ps.length-8} más</span>`:''}</div>`:''}
+  ${!gv&&!man?'<p class="mute" style="font-size:13px;margin:4px 0 0">Si ya estuviste pero no tenías la ubicación puesta, márcala tú. Las marcas a mano no dan XP.</p>':''}`,acts)}
 /* Cómo se pintan los países: de lejos el país entero; al acercarte, pasa solo a provincias */
 const cstK=()=>'ampliar';delete S.cst;
 const cstReg=()=>S.ov!=='region'&&['ampliar','borde','mix'].includes(cstK());
@@ -1071,7 +1076,7 @@ function cstPaint(){if(!mapReady||!map.getLayer('wc')||!map.getLayer('ov-r'))ret
  P_('wcl','line-opacity',k==='ampliar'||k==='mix'?Z(1,.8,3.8,0):k==='borde'?Z(1,1,6.5,0):Z(1,.8,6.5,0));
  /* provincias */
  const reg=S.ov==='region',zin=!reg&&(k==='ampliar'||k==='mix'),bor=!reg&&k==='borde';
- P_('ov-r','fill-color',['case',V,S.color,'#05070d']);
+ P_('ov-r','fill-color',['case',V,S.color,['get','w'],'#ffc400','#05070d']);
  P_('ov-r','fill-opacity',zin?Z(2.8,0,3.8,['case',V,.8,.45],5.6,['case',V,.8,.45],7.2,0):bor?Z(1,['case',V,.8,0],5.6,['case',V,.8,0],7.2,0):Z(5.6,['case',V,.8,.5],7.2,0));
  P_('ov-rl','line-opacity',zin?Z(2.8,0,3.8,1,5.6,1,7.2,.6):bor?0:Z(5.6,1,7.2,.6));
  P_('ov-rg','line-opacity',zin?Z(2.8,0,3.8,.9,5.6,.9,7.2,0):Z(5.6,.9,7.2,0));
@@ -1080,25 +1085,33 @@ function cstPaint(){if(!mapReady||!map.getLayer('wc')||!map.getLayer('ov-r'))ret
 var CPI='';
 function closeCountry(){CPI='';const p=$('#cpan');if(p)p.hidden=true;document.body.classList.remove('cpan-on');if(mapReady&&map.getLayer('csel'))map.setFilter('csel',['==',['get','iso'],''])}
 async function countryModal(iso){await needFlags();const c=CI[iso];if(!c)return;const v=!!S.ci[iso],ps=P.filter(p=>p.iso===iso),g=ps.filter(p=>S.mons[p.id]).length,rg=RGC[iso],t=rtype(iso);
- const fw=v&&typeof S.ci[iso]==='number'&&S.ci[iso]>1e12?new Date(S.ci[iso]):null,wi=!!W().c[iso];
+ const fw=v&&typeof S.ci[iso]==='number'&&S.ci[iso]>1e12?new Date(S.ci[iso]):null,wi=!!W().c[iso],mn=v&&!!MAN().c[iso];
  let p=$('#cpan');if(!p){p=document.createElement('div');p.id='cpan';document.body.append(p)}
  CPI=iso;p.hidden=false;document.body.classList.add('cpan-on');$('#layp')&&($('#layp').hidden=true);
  if(map.getLayer('csel'))map.setFilter('csel',['==',['get','iso'],iso]);
  p.innerHTML=`<div class="cph">${flagImg(iso,'cpf')}<div><b>${esc(c.n)}</b><small>${esc(c.reg||'')}</small></div><button class="cpx" data-cp="x" aria-label="Cerrar">✕</button></div>
-  <div class="rbadge${v?' on':''}">${v?(fw?`Fuiste por primera vez en ${MES[fw.getMonth()]} de ${fw.getFullYear()}`:'Ya has estado aquí'):wi?'★ En tu lista de deseos':'Aún no has estado aquí'}</div>
+  <div class="rbadge${v?' on':''}">${v?(mn?'Ya has estado aquí · marcado a mano':fw?`Fuiste por primera vez en ${MES[fw.getMonth()]} de ${fw.getFullYear()}`:'Ya has estado aquí'):wi?'★ En tu lista de deseos':'Aún no has estado aquí'}</div>
   <div class="rnums"><div><b>${g}<small> de ${ps.length}</small></b><span>lugares sellados</span></div><div><b>${rg?rg[0]+'<small> de '+rg[1]+'</small>':'0'}</b><span>${esc(t[1])} ${['provincia','región'].includes(t[0])?'pisadas':'pisados'}</span></div></div>
-  <div class="cpb"><button class="btn" data-cp="pass">Ver en el pasaporte</button>${v?'':`<button class="btn alt" data-cp="wish">${wi?'★ Quitar':'☆ Quiero ir'}</button>`}</div>`;
+  <div class="cpb${v?'':' c2'}">${v?`<button class="btn" data-cp="pass">Ver en el pasaporte</button>${mn?'<button class="btn alt" data-cp="unmark">Quitar marca</button>':''}`:`<button class="btn" data-cp="mark">Ya he estado</button><button class="btn alt" data-cp="wish">${wi?'★ Quitar':'☆ Quiero ir'}</button>`}</div>
+  ${v?(mn?'<p class="cpn">Marcado a mano. Acércate y toca sus provincias para marcar en cuáles has estado.</p>':''):'<p class="cpn">Acércate al mapa para marcar o desear provincias sueltas.</p>'}`;
  p.onclick=e=>{const k=(e.target.closest('[data-cp]')||{}).dataset?.cp;if(!k)return;
   if(k==='x')closeCountry();
   if(k==='pass'){closeCountry();pv='land';openSheet('pass');countryView(iso)}
-  if(k==='wish'){wishC(iso);countryModal(iso)}}}
+  if(k==='wish'){wishC(iso);countryModal(iso)}
+  if(k==='mark'){markCountry(iso);countryModal(iso)}
+  if(k==='unmark'){unmarkCountry(iso);countryModal(iso)}}}
 function setOv(m){S.ov=m;save();if(m==='city')renderCities();if(m==='region')renderRegions();ovStyle();layPanel()}
 /* Provincias o estados pintados: los de los países que has pisado, en tu color si has pasado por ellos */
 const RGD={},RGC={};let NRV=0,NRT=0,regN=-1,regBusy=false,regAgain=false;
+const rkey=(i,r)=>i+'~'+(r.f.properties.g||RGD[i].indexOf(r));
+const loadReg=i=>i in RGD?Promise.resolve():getJSON('map/regions/'+i+'.json',false).then(g=>{RGD[i]=g.features.map(f=>({f,polys:polysOf(f.geometry)})).filter(r=>r.polys.length);for(const r of RGD[i])r.b=bboxOf([r])}).catch(()=>{RGD[i]=[]});
+/* Qué provincia o estado hay en un punto del mapa (de cualquier país) */
+async function regionAt(la,ln){const ct=countryAt(la,ln);if(!ct||!CI[ct.iso])return null;await loadReg(ct.iso);const L=RGD[ct.iso]||[];
+ const i=L.findIndex(r=>ln>=r.b[0]&&ln<=r.b[2]&&la>=r.b[1]&&la<=r.b[3]&&inPolys(ln,la,r.polys));return i<0?{iso:ct.iso}:{iso:ct.iso,k:ct.iso+'~'+i}}
 async function renderRegions(){if(regBusy){regAgain=true;return}regBusy=true;try{
- const cs=Object.keys(S.ci);regN=cs.length;await Promise.all(cs.filter(i=>!(i in RGD)).map(i=>getJSON('map/regions/'+i+'.json',false).then(g=>{RGD[i]=g.features.map(f=>({f,polys:polysOf(f.geometry)})).filter(r=>r.polys.length);for(const r of RGD[i])r.b=bboxOf([r])}).catch(()=>{RGD[i]=[]})));
+ regN=Object.keys(S.ci).length;const wr=Object.keys(W().r),cs=[...new Set([...Object.keys(S.ci),...wr.map(k=>k.split('~')[0])])];await Promise.all(cs.map(loadReg));
  const pts=Object.keys(S.hex).map(c=>{const [la,ln]=h3.cellToLatLng(c);return [ln,la]});for(const p of P)if(S.mons[p.id])pts.push([p.x,p.y]);
- const F=[];NRV=0;NRT=0;for(const k in RGC)delete RGC[k];for(const i of cs)for(const r of RGD[i]||[]){const b=r.b,v=pts.some(([x,y])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys));NRT++;if(v)NRV++;const g=RGC[i]||(RGC[i]=[0,0]);g[1]++;if(v)g[0]++;F.push({type:'Feature',geometry:r.f.geometry,properties:{v,n:r.f.properties.g||'',k:i+'~'+RGD[i].indexOf(r)}})}
+ const F=[];NRV=0;NRT=0;for(const k in RGC)delete RGC[k];const M=MAN().r,WR=W().r;for(const i of cs){const on=!!S.ci[i];for(const r of RGD[i]||[]){const rk=rkey(i,r),b=r.b,v=on&&(!!M[rk]||pts.some(([x,y])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys))),w=!v&&!!WR[rk];if(!on&&!w)continue;if(on){NRT++;if(v)NRV++;const g=RGC[i]||(RGC[i]=[0,0]);g[1]++;if(v)g[0]++}F.push({type:'Feature',geometry:r.f.geometry,properties:{v,w,n:r.f.properties.g||'',k:i+'~'+RGD[i].indexOf(r)}})}}
  const so=mapReady&&map.getSource('ovreg');so&&so.setData({type:'FeatureCollection',features:F});cstPaint();layPanel()}finally{regBusy=false;if(regAgain){regAgain=false;renderRegions()}}}
 /* Panel "Tu mapa": estilo, qué colorear y qué mostrar */
 const ICZ='<svg viewBox="0 0 24 24"><path d="M7 2.5l4 2.3v4.6l-4 2.3-4-2.3V4.8zm10 0l4 2.3v4.6l-4 2.3-4-2.3V4.8zm-5 9l4 2.3v4.6L12 20.7l-4-2.3v-4.6z"/></svg>',
@@ -1133,7 +1146,7 @@ function drawHud(){const l=lvl(S.xp),a=need(l),b=need(l+1);$('#lvn').textContent
  document.documentElement.style.setProperty('--paint',S.color)}
 function addXP(n){const a=lvl(S.xp);S.xp+=n;if(lvl(S.xp)>a)toast('¡Nivel '+lvl(S.xp)+'!');hud()}
 const C4={},pending=[];
-function checkCountry(c){const p4=h3.cellToParent(c,4);if(C4[p4])return;C4[p4]=1;const [la,ln]=h3.cellToLatLng(c);const ct=countryAt(la,ln);if(!ct||!ct.iso||ct.iso==='-99'||S.ci[ct.iso])return;
+function checkCountry(c){const p4=h3.cellToParent(c,4);if(C4[p4])return;C4[p4]=1;const [la,ln]=h3.cellToLatLng(c);const ct=countryAt(la,ln);if(!ct||!ct.iso||ct.iso==='-99')return;if(S.ci[ct.iso]){if(MAN().c[ct.iso]){delete MAN().c[ct.iso];addXP(300);toast(cname(ct.iso)+' confirmado con GPS',300);save()}return}
   S.ci[ct.iso]=Date.now();addXP(300);updVisited();if(W().c[ct.iso])wishDone('c',cname(ct.iso));
   modal(`${FLAGS&&FLAGS[ct.iso]?flagImg(ct.iso,'fbig'):''}<h2>${esc(cname(ct.iso))}</h2><p>¡País nuevo! Ya has pisado ${Object.keys(S.ci).length}.</p><div class="reward">+300 XP</div>`,[['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(ct.iso)}],['Seguir','btn alt',null]])}
 function visit(c){
@@ -1145,8 +1158,9 @@ function visit(c){
   let un=0;const [cla,cln]=h3.cellToLatLng(c);for(const p of nearPlaces(cla,cln))if(!S.mons[p.id]&&hav([cla,cln],[p.y,p.x])<=radius(p)+60){S.mons[p.id]=Date.now();d.m++;addXP(RAR[p.r].xp);unlockModal(p);un++;if(W().p[p.id])wishDone('p',p.n)}
   if(un){renderMons();wishStyle()}
   checkAch();save();hud()}
-let follow=0;
-function moveTo(p,km){S.pos=p;me.setLngLat([p[1],p[0]]);if(km>0){S.km+=km;day().km+=km}const c=h3.latLngToCell(p[0],p[1],RES);if(c!==curCell){curCell=c;visit(c)}const t=Date.now();if(t-follow>300){follow=t;if(!inView(p[1],p[0],-.22))map.easeTo({center:[p[1],p[0]],duration:400})}}
+let follow=0,followMe=false;
+map.on('dragstart',()=>{followMe=false});
+function moveTo(p,km){S.pos=p;me.setLngLat([p[1],p[0]]);if(km>0){S.km+=km;day().km+=km}const c=h3.latLngToCell(p[0],p[1],RES);if(c!==curCell){curCell=c;visit(c)}const t=Date.now();if(followMe&&t-follow>300){follow=t;if(!inView(p[1],p[0],-.22))map.easeTo({center:[p[1],p[0]],duration:400})}}
 
 /* caminar tocando el mapa (cuando no hay GPS) */
 let walk=null;
@@ -1156,8 +1170,9 @@ function step(ts){if(!walk)return;if(!walk.last)walk.last=ts;const dt=Math.min(.
   if(walk.done>=walk.d){const n=walk.next;walk=null;hint('');n&&n();return}hint('Caminando, quedan '+dist(walk.d-walk.done));requestAnimationFrame(step)}
 function flyTo(p,label){walk=null;S.flights++;S.pos=p;me.setLngLat([p[1],p[0]]);curCell=h3.latLngToCell(p[0],p[1],RES);map.flyTo({center:[p[1],p[0]],zoom:14.5,duration:2200});toast('Aterrizas en '+label);setTimeout(()=>visit(curCell),2300);save()}
 map.on('click',e=>{const f=map.getLayer('mons')?map.queryRenderedFeatures(e.point,{layers:['mons']}):[];if(f.length){const p=PI[f[0].properties.id];if(p)placeModal(p);return}
-  if(S.ov==='region'&&map.getLayer('ov-r')){const g=map.queryRenderedFeatures(e.point,{layers:['ov-r']});if(g.length&&g[0].properties.k){regionModal(g[0].properties.k);return}}
-  if(map.getZoom()<6){const ct=countryAt(e.lngLat.lat,e.lngLat.lng);if(ct&&CI[ct.iso]){if(CPI===ct.iso)closeCountry();else countryModal(ct.iso);return}if(CPI){closeCountry();return}}
+  const z=map.getZoom();
+  if(z<3.6){const ct=countryAt(e.lngLat.lat,e.lngLat.lng);if(ct&&CI[ct.iso]){if(CPI===ct.iso)closeCountry();else countryModal(ct.iso);return}if(CPI){closeCountry();return}}
+  else if(z<9){if(CPI)closeCountry();regionAt(e.lngLat.lat,e.lngLat.lng).then(r=>{if(!r)return;if(r.k)regionModal(r.k);else countryModal(r.iso)});return}
   if(CPI){closeCountry();return}
   if(gpsId!==null)return;
   if(!canWalk()){hint('Para pintar, enciende el GPS y sal a caminar',3500);return}
@@ -1191,7 +1206,7 @@ function onFix(p){const {latitude:la,longitude:ln,accuracy:ac,altitude:al,speed:
   /* cuánto ha subido o bajado en el último medio minuto */
   let vz=null;if(alt!==null){altH.push([t,alt]);while(altH.length>1&&t-altH[1][0]>=30000)altH.shift();const o=altH[0];if(t-o[0]>=30000&&t-o[0]<=120000)vz=(alt-o[1])/((t-o[0])/1000)}
   const stay=m=>{S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);hint(m);save()};
-  if(!lastFix){lastFix={pt,t};if((rep||0)>AIR_KMH||(alt!==null&&alt>AIR_ALT))S.air=t;map.easeTo({center:[ln,la],zoom:16,duration:800});
+  if(!lastFix){lastFix={pt,t};if((rep||0)>AIR_KMH||(alt!==null&&alt>AIR_ALT))S.air=t;if(followMe){document.body.classList.remove('globe');map.easeTo({center:[ln,la],zoom:16,duration:800})}
     if(S.air){stay('En avión no se pinta');return}
     S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);visit(curCell);hint('Pintando por donde vas',2500);return}
   const d=hav(lastFix.pt,pt),dt=(t-lastFix.t)/1000,comp=dt>0?d/dt*3.6:0,kmh=rep!==null?rep:comp;lastFix={pt,t};
@@ -1202,18 +1217,19 @@ function onFix(p){const {latitude:la,longitude:ln,accuracy:ac,altitude:al,speed:
   if(dt>GAP_S&&d>1000){S.pos=pt;me.setLngLat([ln,la]);const c=h3.latLngToCell(la,ln,RES);if(c!==curCell){curCell=c;visit(c)}return}
   const car=kmh>25;if(car)hint('En coche o en tren: pintando el camino');else if($('#hint').textContent)hint('');
   const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],d/n/1000)}
-$('#loc').onclick=()=>{
-  if(gpsId!==null){gpsStop();toast('GPS apagado');return}
-  if(!canGPS()){map.easeTo({center:[S.pos[1],S.pos[0]],zoom:Math.max(map.getZoom(),14.5)});gpsFail();return}
-  walk=null;hint('Buscando tu ubicación');$('#loc').classList.add('on');
-  if(BGGEO){gpsNative();return}
-  try{gpsId=navigator.geolocation.watchPosition(onFix,()=>{gpsStop();modal('<h2>Sin permiso de ubicación</h2><p>Para pintar mientras caminas, permite la ubicación. En el iPhone: Ajustes, Privacidad, Localización, Safari.</p>')},{enableHighAccuracy:true,maximumAge:2000,timeout:25000})}catch(e){gpsFail()}};
-
-function gpsNative(){S.gps=1;save();gpsId='…';
+/* El botón de abajo a la derecha solo centra el mapa en ti (y enciende la ubicación si estaba apagada) */
+function gpsDenied(loud){gpsStop();if(!loud&&S.gpsNo)return;S.gpsNo=1;save();
+ modal('<h2>Sin tu ubicación</h2><p>Sin ubicación el mapa no se pinta solo. Puedes activarla en Ajustes del iPhone, Privacidad, Localización.</p><p>Mientras tanto, marca a mano dónde has estado: toca un país o una provincia en el mapa y pulsa <b>Ya he estado</b>.</p>',BGGEO?[['Abrir Ajustes','btn',()=>BGGEO.openSettings()],['Entendido','btn alt',null]]:[['Entendido','btn',null]])}
+function gpsStart(loud){if(gpsId!==null)return;if(!canGPS()){if(loud)gpsFail();return}walk=null;delete S.gpsOff;$('#loc').classList.add('on');if(loud)hint('Buscando tu ubicación');
+ if(BGGEO){gpsNative(loud);return}
+ try{gpsId=navigator.geolocation.watchPosition(x=>{delete S.gpsNo;onFix(x)},er=>{if(er&&er.code===1)gpsDenied(loud);else if(loud){gpsStop();hint('No se encuentra tu ubicación',3000)}},{enableHighAccuracy:true,maximumAge:2000,timeout:25000})}catch(e){if(loud)gpsFail()}}
+$('#loc').onclick=()=>{followMe=true;document.body.classList.remove('globe');map.easeTo({center:[S.pos[1],S.pos[0]],zoom:Math.max(map.getZoom(),15),duration:800});if(gpsId===null)gpsStart(true)};
+function gpsNative(loud){S.gps=1;save();gpsId='…';
   BGGEO.addWatcher({backgroundMessage:'Trace Map sigue pintando tu camino',backgroundTitle:'Trace Map',requestPermissions:true,stale:false,distanceFilter:15},(loc,err)=>{
-   if(err){if(err.code==='NOT_AUTHORIZED'){gpsStop();modal('<h2>Sin permiso de ubicación</h2><p>Para pintar por donde vas, permite la ubicación de Trace Map. Elige "Siempre" para que siga pintando con la app cerrada.</p>',[['Abrir Ajustes','btn',()=>BGGEO.openSettings()],['Ahora no','btn alt',null]])}return}
-   if(loc)onFix({coords:{latitude:loc.latitude,longitude:loc.longitude,accuracy:loc.accuracy,altitude:loc.altitude,speed:loc.speed},timestamp:loc.time||Date.now()})}).then(id=>{if(gpsId===null)BGGEO.removeWatcher({id});else gpsId=id}).catch(()=>gpsFail())}
-if(BGGEO&&S.gps)setTimeout(()=>{if(gpsId===null){$('#loc').classList.add('on');gpsNative()}},1500);
+   if(err){if(err.code==='NOT_AUTHORIZED')gpsDenied(loud);return}
+   if(loc){delete S.gpsNo;onFix({coords:{latitude:loc.latitude,longitude:loc.longitude,accuracy:loc.accuracy,altitude:loc.altitude,speed:loc.speed},timestamp:loc.time||Date.now()})}}).then(id=>{if(gpsId===null)BGGEO.removeWatcher({id});else gpsId=id}).catch(()=>gpsFail())}
+/* Al abrir la app se pide la ubicación para ir pintando solo (salvo que la hayas apagado en Ajustes) */
+setTimeout(()=>{if(!S.gpsOff&&canGPS())gpsStart(false)},1500);
 const DEMO=[[40.4169,-3.7035],[40.4155,-3.7074],[40.4163,-3.7112],[40.418,-3.7143],[40.4215,-3.7155],[40.424,-3.7177],[40.4232,-3.7121],[40.4195,-3.7015],[40.42,-3.6887]];
 function demo(){const go=()=>{let i=0;const nx=()=>{i++;if(i<DEMO.length)walkTo(DEMO[i],nx)};walkTo(DEMO[0],nx)};
   if(hav(S.pos,DEMO[0])>5000){flyTo(DEMO[0],'Madrid');setTimeout(go,2600)}else{map.jumpTo({center:[S.pos[1],S.pos[0]],zoom:14.5});go()}}
@@ -1296,7 +1312,7 @@ async function lifeApply(pts,acts){
   if(t>0&&t<r.from)r.from=t;if(t>0&&t>r.to)r.to=t;
   if(done.has(c))return;done.add(c);const [la,ln]=h3.cellToLatLng(c);
   const p4=h3.cellToParent(c,4);if(!(p4 in C4L)){const ct=countryAt(la,ln);C4L[p4]=ct&&ct.iso&&ct.iso!=='-99'?ct.iso:null}
-  const iso=C4L[p4];if(iso&&(!S.ci[iso]||tt<S.ci[iso])){if(!S.ci[iso]){r.nc.push(iso);xp+=300;if(S.wish&&S.wish.c[iso])r.wc++}S.ci[iso]=tt}
+  const iso=C4L[p4];if(iso&&S.man&&S.man.c&&S.man.c[iso]){delete S.man.c[iso];xp+=300}if(iso&&(!S.ci[iso]||tt<S.ci[iso])){if(!S.ci[iso]){r.nc.push(iso);xp+=300;if(S.wish&&S.wish.c[iso])r.wc++}S.ci[iso]=tt}
   for(const p of nearPlaces(la,ln))if(hav([la,ln],[p.y,p.x])<=radius(p)+60&&(!S.mons[p.id]||tt<S.mons[p.id])){if(!S.mons[p.id]){r.nm.push(p);xp+=RAR[p.r].xp;dd(dkey(new Date(tt))).m++;if(S.wish&&S.wish.p[p.id])r.wp++}S.mons[p.id]=tt}};
  let pv=-1,kmPts={};
  for(let q=0;q<n;q++){const i=sorted[q],la=pts[i*3],ln=pts[i*3+1],t=pts[i*3+2];
@@ -1328,7 +1344,15 @@ function lifeDone(r){const yr=t=>new Date(t).getFullYear();
  [['Ver mi mapa','btn',()=>{closeSheet();map.flyTo({center:[S.pos[1],Math.max(-60,S.pos[0]-6)],zoom:1.8,duration:1600})}],...(yearsWithData().length?[['Ver mi resumen','btn alt',()=>openWrap(yearsWithData()[0])]]:[]),['Cerrar','btn alt',null]])}
 
 /* ---------- Lista de deseos: países y lugares a los que quieres ir ---------- */
-const W=()=>{if(!S.wish||typeof S.wish!=='object')S.wish={c:{},p:{}};S.wish.c=S.wish.c||{};S.wish.p=S.wish.p||{};return S.wish};
+const W=()=>{if(!S.wish||typeof S.wish!=='object')S.wish={c:{},p:{}};S.wish.c=S.wish.c||{};S.wish.p=S.wish.p||{};S.wish.r=S.wish.r||{};return S.wish};
+/* Marcas a mano («Ya he estado»): se guardan aparte de lo pisado con GPS, no dan XP y en el futuro ranking mundial solo contará lo verificado */
+const MAN=()=>{if(!S.man||typeof S.man!=='object')S.man={c:{},r:{}};S.man.c=S.man.c||{};S.man.r=S.man.r||{};return S.man};
+function manRefresh(){save();updVisited();renderRegions();hud();if(tab!=='map'&&$('#sheet')&&typeof openSheet==='function')openSheet(tab)}
+function markCountry(iso,quiet){if(S.ci[iso])return;S.ci[iso]=Date.now();MAN().c[iso]=S.ci[iso];delete W().c[iso];manRefresh();if(!quiet)toast(cname(iso)+': marcado como visitado')}
+function unmarkCountry(iso){if(!MAN().c[iso])return;delete S.ci[iso];delete MAN().c[iso];for(const k of Object.keys(MAN().r))if(k.startsWith(iso+'~'))delete MAN().r[k];manRefresh();toast('Marca quitada')}
+function markRegion(c,rk,n){MAN().r[rk]=Date.now();delete W().r[rk];if(!S.ci[c])markCountry(c,true);else manRefresh();toast(n+': marcada como visitada')}
+function unmarkRegion(rk){delete MAN().r[rk];manRefresh();toast('Marca quitada')}
+function wishR(rk,n){const w=W();if(w.r[rk])delete w.r[rk];else{w.r[rk]=Date.now();toast(n+': añadida a tu lista de deseos')}save();renderRegions()}
 function wishC(iso){const w=W();if(w.c[iso])delete w.c[iso];else{w.c[iso]=Date.now();toast('Añadido a tu lista de deseos')}save();wishStyle()}
 function wishP(id){const w=W();if(w.p[id])delete w.p[id];else{w.p[id]=Date.now();toast('Añadido a tu lista de deseos')}save();wishStyle();FC=null}
 function wishStyle(){if(!mapReady||!map.getLayer('wishl'))return;const w=W(),cs=Object.keys(w.c).filter(i=>!S.ci[i]),ps=Object.keys(w.p).filter(id=>!S.mons[id]);
@@ -1655,6 +1679,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  <details><summary>Ajustes</summary>
   <div class="set"><b>Color de tus hexágonos</b><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
   <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${MODE()==='sat'?'on':''}">Satélite</button><button data-ms="map" class="${MODE()==='map'?'on':''}">Mapa</button></div><p>Se ve en tu web; dentro de Claude solo está el mapa sencillo.</p></div>
+  <div class="set"><b>Pintar con tu ubicación</b><p>${S.gpsOff?'Apagado: el mapa no se pinta solo. Puedes marcar a mano países y provincias.':'Encendido: el mapa se pinta solo por donde vas.'}</p><div><button class="btn alt" data-a="${S.gpsOff?'gpson':'gpsoff'}">${S.gpsOff?'Encender':'Apagar'}</button></div></div>
   <div class="set"><b>Pasar tu progreso a otro móvil</b><p>Copia el código, pégalo aquí mismo en el otro dispositivo y pulsa Cargar.</p><textarea id="bk" aria-label="Código de progreso"></textarea><div class="acts"><button class="btn alt" data-a="copy">Copiar</button><button class="btn alt" data-a="load">Cargar</button></div></div>
   ${canWalk()?`<div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>`:''}
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
@@ -1666,6 +1691,8 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   const ms=e.target.closest('[data-ms]');if(ms){S.ms=ms.dataset.ms;save();applyMapMode();$('#msty').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ms));return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(!a)return;
   if(a==='edit'){rEdit();return}
+  if(a==='gpsoff'){gpsStop();S.gpsOff=1;save();toast('Ubicación apagada');rMe();$('#sheetIn details').open=true;return}
+  if(a==='gpson'){delete S.gpsOff;save();gpsStart(true);rMe();$('#sheetIn details').open=true;return}
   if(a==='allmed'){medAll=!medAll;rMe();return}
   if(a==='demo'){closeSheet();demo()}
   if(a==='wrap'){openWrap(+(e.target.closest('[data-y]')||{}).dataset.y||new Date().getFullYear());return}
