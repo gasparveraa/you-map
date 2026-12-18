@@ -669,7 +669,7 @@ const me=HASGL?new maplibregl.Marker({element:meEl}).setLngLat([S.pos[1],S.pos[0
 const EMPTY={type:'FeatureCollection',features:[]};
 const MONS=['mons','mons1','mons0','monsL'];
 /* Zoom desde el que se ve cada grupo de lugares. Al alejarte se quedan 3 segundos antes de irse */
-const MONZ={monsL:3.6,mons:3.6,mons1:3.6,mons0:7.5} /* PRUEBA: raros desde lejos */,monOn={},monHold={},monTouch=new Set();
+const MONZ={monsL:0,mons:0,mons1:0,mons0:7.5} /* PRUEBA: todos desde cualquier distancia */,monOn={},monHold={},monTouch=new Set();
 const monStop=id=>{if(monHold[id]){clearTimeout(monHold[id]);monHold[id]=null;map.setPaintProperty(id,'icon-opacity',1);map.setPaintProperty(id,'text-opacity',1)}};
 function monVis(){if(!mapReady)return;const z=map.getZoom();
  for(const id of MONS){if(!map.getLayer(id))continue;const want=!S.clean&&z>=MONZ[id];
@@ -791,7 +791,7 @@ async function initMap(){
  for(const cat in G)for(let r=0;r<4;r++)for(const u of [0,1])map.addImage(`m-${cat}-${r}-${u}`,hexImg(cat,r,u),{pixelRatio:2});
  map.addImage('chest',chestImg(),{pixelRatio:2});map.on('styleimagemissing',onMissing);
  for(const l of layers(TH()))map.addLayer(l);
- renderMons();renderHex();updVisited();mapReady=true;$('#expg').onclick=()=>{const on=MONZ.mons0>4;MONZ.mons0=on?3.6:7.5;$('#expg').textContent=on?'Grises: sí':'Grises: no';$('#expg').setAttribute('aria-pressed',on);monOn.mons0=undefined;monVis()};map.on('zoom',worldVis);map.on('zoom',monVis);monVis();
+ renderMons();renderHex();updVisited();mapReady=true;$('#expg').onclick=()=>{const on=MONZ.mons0>4;MONZ.mons0=on?0:7.5;$('#expg').textContent=on?'Grises: sí':'Grises: no';$('#expg').setAttribute('aria-pressed',on);monOn.mons0=undefined;monVis()};map.on('zoom',worldVis);map.on('zoom',monVis);monVis();
  {const cc=map.getCanvasContainer(),up=e=>{if(monTouch.delete(e.pointerId)&&!monTouch.size)monVis()};
   cc.addEventListener('pointerdown',e=>{monTouch.add(e.pointerId);monVis()});
   addEventListener('pointerup',up);addEventListener('pointercancel',up);
