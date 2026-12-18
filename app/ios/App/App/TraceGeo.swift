@@ -14,7 +14,13 @@ import Capacitor
  - Las posiciones se guardan aquí, en el móvil, aunque la web de dentro de la app esté dormida
    o la app cerrada. Al abrir la app, la web las recoge todas y pinta los hexágonos.
 
- Modos: "always" (también con la app cerrada), "open" (solo con la app abierta) y "off" (no pinta).
+ Modos:
+ - "paint": pinta hexágonos por donde vas (también con la app cerrada), con todo lo de arriba.
+ - "places": NO pinta hexágonos, pero desbloquea lugares y países. No usa el GPS: el iPhone vigila,
+   con las antenas de móvil y wifi, círculos invisibles alrededor de los 19 lugares más cercanos
+   (el máximo que deja iOS son 20) y avisa al entrar. Al moverte unos cientos de metros,
+   se cambian por los 19 más cercanos a donde estés. Gasta muchísimo menos.
+ - "off": nada.
 */
 final class TraceGeo: NSObject, CLLocationManagerDelegate {
     static let shared = TraceGeo()
@@ -31,6 +37,8 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     private var buffer: [[String: Any]] = []
     private let maxPoints = 30000
     private let stillRegionId = "tracegeo.still"
+    private let placePrefix = "tracegeo.p."
+    private var places: [(la: Double, ln: Double, r: Double, id: String)] = []
 
     var onPoints: (() -> Void)?
     var onAuth: ((String) -> Void)?
@@ -42,12 +50,14 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     }
 
     private override init() {
-        mode = UserDefaults.standard.string(forKey: "tracegeo.mode") ?? "off"
+        let m = UserDefaults.standard.string(forKey: "tracegeo.mode") ?? "off"
+        mode = (m == "always" || m == "open") ? "paint" : m
         super.init()
         lm.delegate = self
         lm.activityType = .other
         lm.pausesLocationUpdatesAutomatically = false
         loadBuffer()
+        loadPlaces()
         NotificationCenter.default.addObserver(self, selector: #selector(powerChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
     }
 
@@ -56,7 +66,8 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         if mode != "off" { start(mode: mode) }
     }
 
-    func start(mode m: String) {
+    func start(mode m0: String) {
+        let m = (m0 == "always" || m0 == "open") ? "paint" : m0
         mode = m
         defaults.set(m, forKey: "tracegeo.mode")
         if m == "off" { stop(); return }
@@ -65,7 +76,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
             lm.requestWhenInUseAuthorization()
             return
         }
-        if m == "always" && st == .authorizedWhenInUse && !defaults.bool(forKey: "tracegeo.askedAlways") {
+        if st == .authorizedWhenInUse && !defaults.bool(forKey: "tracegeo.askedAlways") {
             defaults.set(true, forKey: "tracegeo.askedAlways")
             lm.requestAlwaysAuthorization()
         }
@@ -73,15 +84,99 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
             onAuth?(authString())
             return
         }
-        lm.allowsBackgroundLocationUpdates = (m == "always")
         lm.showsBackgroundLocationIndicator = false
-        if m == "always" && st == .authorizedAlways {
-            // Plan B por si iOS cierra la app: la vuelve a despertar cuando te mueves bastante
+        if st == .authorizedAlways {
+            // Despierta la app cuando te mueves bastante, aunque esté cerrada
             lm.startMonitoringSignificantLocationChanges()
         } else {
             lm.stopMonitoringSignificantLocationChanges()
         }
+        if m == "places" {
+            // Sin GPS: solo antenas (cambios grandes de sitio y círculos alrededor de los lugares)
+            stillTimer?.invalidate(); stillTimer = nil
+            for r in lm.monitoredRegions where r.identifier == stillRegionId { lm.stopMonitoring(for: r) }
+            still = false
+            if st == .authorizedAlways {
+                lm.allowsBackgroundLocationUpdates = false
+                lm.stopUpdatingLocation(); updating = false
+                lm.desiredAccuracy = kCLLocationAccuracyHundredMeters
+                lm.requestLocation()
+            } else {
+                // Sin permiso «Siempre» solo funciona con la app abierta: GPS suave mientras se ve
+                lm.allowsBackgroundLocationUpdates = false
+                lm.desiredAccuracy = kCLLocationAccuracyHundredMeters
+                lm.distanceFilter = 100
+                if !updating { lm.startUpdatingLocation(); updating = true }
+            }
+            refreshPlaceRegions(around: lm.location)
+            return
+        }
+        clearPlaceRegions()
+        lm.allowsBackgroundLocationUpdates = true
         goMoving()
+    }
+
+    // MARK: - Círculos alrededor de los lugares (modo "places")
+
+    func setPlaces(_ list: [[Any]]) {
+        places = list.compactMap { a in
+            guard a.count >= 4, let la = (a[0] as? NSNumber)?.doubleValue, let ln = (a[1] as? NSNumber)?.doubleValue,
+                  let r = (a[2] as? NSNumber)?.doubleValue, let id = a[3] as? String else { return nil }
+            return (la, ln, r, id)
+        }
+        if let d = try? JSONSerialization.data(withJSONObject: places.map { [$0.la, $0.ln, $0.r, $0.id] }) {
+            try? d.write(to: placesURL, options: .atomic)
+        }
+        if mode == "places" { refreshPlaceRegions(around: lm.location) }
+    }
+
+    private var placesURL: URL { fileURL.deletingLastPathComponent().appendingPathComponent("tracegeo-places.json") }
+
+    private func loadPlaces() {
+        guard let d = try? Data(contentsOf: placesURL), let a = try? JSONSerialization.jsonObject(with: d) as? [[Any]] else { return }
+        places = a.compactMap { x in
+            guard x.count >= 4, let la = (x[0] as? NSNumber)?.doubleValue, let ln = (x[1] as? NSNumber)?.doubleValue,
+                  let r = (x[2] as? NSNumber)?.doubleValue, let id = x[3] as? String else { return nil }
+            return (la, ln, r, id)
+        }
+    }
+
+    private func clearPlaceRegions() {
+        for r in lm.monitoredRegions where r.identifier.hasPrefix(placePrefix) { lm.stopMonitoring(for: r) }
+    }
+
+    private func refreshPlaceRegions(around loc: CLLocation?) {
+        guard mode == "places", let loc = loc, !places.isEmpty, CLLocationManager.isMonitoringAvailable(for: CLCircularRegion.self) else { return }
+        let la0 = loc.coordinate.latitude, ln0 = loc.coordinate.longitude, k = cos(la0 * .pi / 180)
+        let near = places.map { p -> (Double, Int) in
+            let dy = p.la - la0, dx = (p.ln - ln0) * k
+            return (dy * dy + dx * dx, 0)
+        }.enumerated().sorted { $0.element.0 < $1.element.0 }.prefix(19).map { places[$0.offset] }
+        clearPlaceRegions()
+        let maxR = lm.maximumRegionMonitoringDistance
+        for p in near {
+            let r = CLCircularRegion(center: CLLocationCoordinate2D(latitude: p.la, longitude: p.ln), radius: min(max(p.r, 150), maxR), identifier: placePrefix + p.id)
+            r.notifyOnEntry = true
+            r.notifyOnExit = false
+            lm.startMonitoring(for: r)
+        }
+    }
+
+    func locationManager(_ manager: CLLocationManager, didEnterRegion region: CLRegion) {
+        guard region.identifier.hasPrefix(placePrefix), let c = region as? CLCircularRegion else { return }
+        let id = String(region.identifier.dropFirst(placePrefix.count))
+        places.removeAll { $0.id == id }
+        lm.stopMonitoring(for: region)
+        buffer.append(["la": c.center.latitude, "ln": c.center.longitude, "ac": 30, "np": 1, "t": Date().timeIntervalSince1970 * 1000])
+        saveBuffer()
+        onPoints?()
+    }
+
+    func locationManager(_ manager: CLLocationManager, didDetermineState state: CLRegionState, for region: CLRegion) {
+        // Si al empezar a vigilar ya estás dentro del círculo de un lugar, también cuenta
+        if state == .inside && region.identifier.hasPrefix(placePrefix) {
+            locationManager(manager, didEnterRegion: region)
+        }
     }
 
     func stop() {
@@ -91,6 +186,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         lm.stopUpdatingLocation(); updating = false
         lm.stopMonitoringSignificantLocationChanges()
         for r in lm.monitoredRegions where r.identifier == stillRegionId { lm.stopMonitoring(for: r) }
+        clearPlaceRegions()
         still = false
     }
 
@@ -126,7 +222,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
 
     private func goStill(at loc: CLLocation) {
         // Solo con permiso "Siempre": la vigilancia del círculo necesita ese permiso para despertar la app
-        guard mode == "always", lm.authorizationStatus == .authorizedAlways else { return }
+        guard mode == "paint", lm.authorizationStatus == .authorizedAlways else { return }
         still = true
         stillTimer?.invalidate(); stillTimer = nil
         lm.stopUpdatingLocation(); updating = false
@@ -139,7 +235,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     private func scheduleStillCheck() {
         stillTimer?.invalidate()
         stillTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            guard let self = self, !self.still, self.mode == "always" else { return }
+            guard let self = self, !self.still, self.mode == "paint" else { return }
             if Date().timeIntervalSince(self.anchorTime) >= 180, let loc = self.anchor ?? self.lm.location {
                 self.goStill(at: loc)
             }
@@ -178,6 +274,17 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     // MARK: - CLLocationManagerDelegate
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        if mode == "places" {
+            guard let loc = locations.last, loc.horizontalAccuracy >= 0 else { return }
+            if loc.horizontalAccuracy <= 1500 {
+                buffer.append(["la": loc.coordinate.latitude, "ln": loc.coordinate.longitude, "ac": loc.horizontalAccuracy, "np": 1, "t": loc.timestamp.timeIntervalSince1970 * 1000])
+                if buffer.count > maxPoints { buffer.removeFirst(buffer.count - maxPoints) }
+                saveBuffer()
+                onPoints?()
+            }
+            refreshPlaceRegions(around: loc)
+            return
+        }
         var added = false
         for loc in locations {
             let acc = loc.horizontalAccuracy
@@ -238,7 +345,8 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "drain", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setPlaces", returnType: CAPPluginReturnPromise)
     ]
 
     public override func load() {
@@ -251,7 +359,7 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func start(_ call: CAPPluginCall) {
-        let mode = call.getString("mode") ?? "always"
+        let mode = call.getString("mode") ?? "paint"
         DispatchQueue.main.async {
             TraceGeo.shared.start(mode: mode)
             call.resolve(["auth": TraceGeo.shared.authString()])
@@ -274,6 +382,15 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func status(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             call.resolve(["auth": TraceGeo.shared.authString(), "mode": TraceGeo.shared.mode, "still": TraceGeo.shared.isStill])
+        }
+    }
+
+    @objc func setPlaces(_ call: CAPPluginCall) {
+        let list = call.getArray("places") ?? []
+        let rows = list.compactMap { $0 as? [Any] }
+        DispatchQueue.main.async {
+            TraceGeo.shared.setPlaces(rows)
+            call.resolve()
         }
     }
 
