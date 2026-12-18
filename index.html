@@ -666,6 +666,15 @@ const meEl=document.createElement('div');meEl.className='me';
 const me=HASGL?new maplibregl.Marker({element:meEl}).setLngLat([S.pos[1],S.pos[0]]).addTo(map):{setLngLat(){return this}};
 const EMPTY={type:'FeatureCollection',features:[]};
 const MONS=['mons','mons1','mons0'];
+/* Zoom desde el que se ve cada grupo de lugares. Al alejarte se quedan 3 segundos antes de irse */
+const MONZ={mons:3.6,mons1:5.5,mons0:7.5},monOn={},monHold={};
+function monVis(){if(!mapReady)return;const z=map.getZoom();
+ for(const id of MONS){if(!map.getLayer(id))continue;const want=!S.clean&&z>=MONZ[id];
+  if(want){if(monHold[id]){clearTimeout(monHold[id]);monHold[id]=null;map.setPaintProperty(id,'icon-opacity',1);map.setPaintProperty(id,'text-opacity',1)}
+   if(monOn[id]!==true){map.setLayoutProperty(id,'visibility','visible');monOn[id]=true}continue}
+  if(S.clean||monOn[id]!==true){if(monOn[id]!==false){map.setLayoutProperty(id,'visibility','none');monOn[id]=false}continue}
+  if(!monHold[id])monHold[id]=setTimeout(()=>{map.setPaintProperty(id,'icon-opacity',0);map.setPaintProperty(id,'text-opacity',0);
+   monHold[id]=setTimeout(()=>{monHold[id]=null;map.setPaintProperty(id,'icon-opacity',1);map.setPaintProperty(id,'text-opacity',1);monOn[id]=undefined;monVis()},450)},3000)}}
 const BIG='NotoSansMedium',REG='NotoSansRegular',ITA='NotoSansItalic';
 
 /* Lugares en el mapa: burbujas redondas con la foto del sitio y el borde del color de su rareza */
@@ -749,7 +758,7 @@ function layers(T){const hl={'text-color':T.label,'text-halo-color':T.halo,'text
  L.push({id:'chest',type:'symbol',source:'chest',minzoom:13,layout:{'icon-image':'chest','icon-size':.55,'icon-allow-overlap':true}});
  L.push({id:'wishp',type:'circle',source:'mons',minzoom:3.5,filter:['in',['get','id'],['literal',[]]],paint:{'circle-radius':['interpolate',['linear'],['zoom'],4,7,12,13,16,18],'circle-color':'rgba(255,196,0,.28)','circle-stroke-color':'#ffc400','circle-stroke-width':2.5}});
  /* Lugares: legendarios y épicos aparecen cuando se empiezan a ver las provincias, sin montarse unos encima de otros (si chocan, gana el más raro); los raros al acercarte más y los comunes más cerca */
- const monL=(id,flt,mz,over)=>{const L={id:'mons',type:'symbol',source:'mons',minzoom:3.5,layout:{'icon-image':['step',['zoom'],['get','img'],12.5,['get','pimg']],'icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],1,['*',.5,['get','sz']],6,['*',.62,['get','sz']],12.49,['*',.8,['get','sz']],12.5,['*',.8,['get','sz']],16,['*',1.05,['get','sz']]],'symbol-sort-key':['get','so'],'icon-padding':['interpolate',['linear'],['zoom'],3.5,22,8,8,13,2],'text-field':['step',['zoom'],'',13.5,['get','n']],'text-font':[BIG],'text-size':12,'text-offset':[0,.35],'text-anchor':'top','text-optional':true,'text-max-width':9},paint:hl};L.id=id;L.minzoom=mz;L.filter=flt;if(over)L.layout['icon-padding']=2;return L};
+ const monL=(id,flt,mz,over)=>{const L={id:'mons',type:'symbol',source:'mons',minzoom:3.5,layout:{'icon-image':['step',['zoom'],['get','img'],12.5,['get','pimg']],'icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],1,['*',.5,['get','sz']],6,['*',.62,['get','sz']],12.49,['*',.8,['get','sz']],12.5,['*',.8,['get','sz']],16,['*',1.05,['get','sz']]],'symbol-sort-key':['get','so'],'icon-padding':['interpolate',['linear'],['zoom'],3.5,22,8,8,13,2],'text-field':['step',['zoom'],'',13.5,['get','n']],'text-font':[BIG],'text-size':12,'text-offset':[0,.35],'text-anchor':'top','text-optional':true,'text-max-width':9},paint:hl};L.id=id;L.minzoom=0;L.filter=flt;if(over)L.layout['icon-padding']=2;return L};
  L.push(monL('mons0',['==',['get','r'],0],7.5),monL('mons1',['==',['get','r'],1],5.5),monL('mons',['>=',['get','r'],2],3.6,true));
  L.push({id:'lbl-sea',type:'symbol',source:'marine',maxzoom:7,filter:['<=',['get','ml'],4],layout:{'text-field':['get','n'],'text-font':[ITA],'text-size':['interpolate',['linear'],['zoom'],1,10,6,14],'text-max-width':7},paint:{'text-color':T.water,'text-halo-color':T.sea,'text-halo-width':1}});
  for(const [lo,b,mz] of [[-1,2,1],[2,4,2.5],[4,6,4.5],[6,8,6],[8,99,8]])L.push({id:'lbl-city'+b,type:'symbol',source:'cities',minzoom:mz,filter:['all',['<=',['get','mz'],b],['>',['get','mz'],lo]],layout:{'text-field':['get','n'],'text-font':[b<=4?BIG:REG],'text-size':['interpolate',['linear'],['zoom'],2,b<=2?13:11,10,b<=4?18:14],'symbol-sort-key':['-',0,['get','pop']],'text-variable-anchor':['top','bottom','left','right'],'text-radial-offset':.4,'text-max-width':8},paint:hl});
@@ -773,7 +782,7 @@ async function initMap(){
  for(const cat in G)for(let r=0;r<4;r++)for(const u of [0,1])map.addImage(`m-${cat}-${r}-${u}`,hexImg(cat,r,u),{pixelRatio:2});
  map.addImage('chest',chestImg(),{pixelRatio:2});map.on('styleimagemissing',onMissing);
  for(const l of layers(TH()))map.addLayer(l);
- renderMons();renderHex();updVisited();mapReady=true;map.on('zoom',worldVis);map.on('move',skyGlow);applySky();const meSz=()=>{const z=map.getZoom();meEl.classList.toggle('me-s',z<4);meEl.classList.toggle('me-m',z>=4&&z<7)};map.on('zoom',meSz);meSz();worldCard();worldVis();setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r,id:p.id}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F});applyShow()}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
+ renderMons();renderHex();updVisited();mapReady=true;map.on('zoom',worldVis);map.on('zoom',monVis);monVis();map.on('move',skyGlow);applySky();const meSz=()=>{const z=map.getZoom();meEl.classList.toggle('me-s',z<4);meEl.classList.toggle('me-m',z>=4&&z<7)};map.on('zoom',meSz);meSz();worldCard();worldVis();setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r,id:p.id}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F});applyShow()}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
  for(const c of pending.splice(0))checkCountry(c);
  getJSON('map/detail.json',false).then(d=>{for(const k of ['roads','urban','admin1'])map.getSource(k).setData(topojson.feature(d,d.objects[k]))}).catch(()=>{});
  tryOnline();onboarding()}
@@ -1136,7 +1145,7 @@ const ICZ='<svg viewBox="0 0 24 24"><path d="M7 2.5l4 2.3v4.6l-4 2.3-4-2.3V4.8zm
  ICC='<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 21V9.5L8 7v14zm8 0V3h8v18zm9 0v-9h3v9zM12 6v2h4V6zm0 4v2h4v-2zm0 4v2h4v-2zM4 12v2h2v-2zm0 4v2h2v-2z"/></svg>';
 function applyShow(){const sealed=Object.keys(S.mons),f=S.lf?['!',['in',['get','id'],['literal',sealed]]]:null;
  const RF={mons:['>=',['get','r'],2],mons1:['==',['get','r'],1],mons0:['==',['get','r'],0]};
- for(const id of [...MONS,'monhexg','monhexf','monhexl','chest'])if(map.getLayer(id)){map.setLayoutProperty(id,'visibility',S.clean?'none':'visible');if(id!=='chest')map.setFilter(id,RF[id]?(f?['all',RF[id],f]:RF[id]):f)}}
+ for(const id of [...MONS,'monhexg','monhexf','monhexl','chest'])if(map.getLayer(id)){if(!MONS.includes(id))map.setLayoutProperty(id,'visibility',S.clean?'none':'visible');if(id!=='chest')map.setFilter(id,RF[id]?(f?['all',RF[id],f]:RF[id]):f)}monVis()}
 function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.keys(S.ci).length,nh=Object.keys(S.hex).length,ov=S.ov||'none',ms=MODE();renderCities();
  const sty=(k,t)=>`<button class="lsty${ms===k?' on':''}" data-ms="${k}"${online?'':' disabled'}><span style="background-image:url(icons/thumb-${k==='sat'?'sat.jpg':'map.png'})"></span><b>${t}</b></button>`;
  const col=(k,t,ic)=>`<button class="lcol${ov===k?' on':''}" data-ov="${k}"><span class="lic">${ic}</span><b>${t}</b></button>`;
