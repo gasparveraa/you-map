@@ -668,7 +668,7 @@ const meEl=document.createElement('div');meEl.className='me';
 const me=HASGL?new maplibregl.Marker({element:meEl}).setLngLat([S.pos[1],S.pos[0]]).addTo(map):{setLngLat(){return this}};
 const EMPTY={type:'FeatureCollection',features:[]};
 const MONS=['mons','mons1','mons0','monsL'];
-/* Zoom desde el que se ve cada grupo de lugares. Al alejarte se quedan 3 segundos antes de irse */
+/* Zoom desde el que se ve cada grupo de lugares. Al alejarte se quedan 2 segundos antes de irse */
 const MONZ={monsL:3.6,mons:3.6,mons1:5.5,mons0:7.5},monOn={},monHold={},monTouch=new Set();
 const monStop=id=>{if(monHold[id]){clearTimeout(monHold[id]);monHold[id]=null;map.setPaintProperty(id,'icon-opacity',1);map.setPaintProperty(id,'text-opacity',1)}};
 function monVis(){if(!mapReady)return;const z=map.getZoom();
@@ -679,7 +679,7 @@ function monVis(){if(!mapReady)return;const z=map.getZoom();
   /* con el dedo en la pantalla no se quitan; la cuenta de 3 segundos empieza al soltar y vuelve a empezar si tocas otra vez */
   if(monTouch.size){monStop(id);continue}
   if(!monHold[id])monHold[id]=setTimeout(()=>{map.setPaintProperty(id,'icon-opacity',0);map.setPaintProperty(id,'text-opacity',0);
-   monHold[id]=setTimeout(()=>{monHold[id]=null;map.setPaintProperty(id,'icon-opacity',1);map.setPaintProperty(id,'text-opacity',1);monOn[id]=undefined;monVis()},450)},3000)}}
+   monHold[id]=setTimeout(()=>{monHold[id]=null;map.setPaintProperty(id,'icon-opacity',1);map.setPaintProperty(id,'text-opacity',1);monOn[id]=undefined;monVis()},450)},2000)}}
 const BIG='NotoSansMedium',REG='NotoSansRegular',ITA='NotoSansItalic';
 
 /* Lugares en el mapa: burbujas redondas con la foto del sitio y el borde del color de su rareza */
