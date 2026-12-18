@@ -235,14 +235,15 @@ body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 .tli .tlf{width:44px;height:33px;object-fit:cover;border-radius:6px}
 .tlp{border-radius:50%;background:var(--rc);box-shadow:0 0 0 2px var(--rc)}
 .tlp img{width:100%;height:100%;object-fit:cover}
-.tla{background:#f2b100;width:38px;height:42px;border-radius:0}
+.tla{background:#ffb700;width:38px;height:42px;border-radius:0}
 .tl b{display:block;font-size:15px;line-height:1.25}
 .tl small{color:var(--mute);font-size:13px;font-weight:600}
 .vs{display:grid;grid-template-columns:1fr 1px 1fr;align-items:center;text-align:center;margin:4px 0 14px}
 .vs>i{height:60px;background:var(--line)}
 .vs div{display:grid;justify-items:center;gap:6px}
 .vs b{font-size:16px}
-.av{width:46px;height:52px;display:grid;place-items:center;color:#fff;font:800 20px var(--hd);flex:none}
+.av{width:48px;height:48px;overflow:hidden;display:grid;place-items:center;color:#fff;font:800 20px var(--hd);flex:none}
+.av img{width:100%;height:100%;object-fit:cover}
 .wmap{background:var(--soft);border-radius:20px;padding:8px}
 .leg{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:10px 0 4px;font-size:13px;font-weight:700;color:var(--mute)}
 .leg span{display:flex;align-items:center;gap:6px}
@@ -267,12 +268,12 @@ body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 .hero{margin-bottom:4px}
 .rar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:18px}
 .rar.conts{grid-template-columns:repeat(5,minmax(0,1fr))}
-.rt{position:relative;border-radius:18px;padding:12px 10px 10px;background:color-mix(in srgb,var(--rc) 13%,var(--card));text-align:left;display:grid;gap:3px;overflow:hidden}
-.rt i.hx{width:18px;height:20px;background:var(--rc);display:block;margin-bottom:4px}
+.rt{position:relative;border-radius:18px;padding:12px 10px 10px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 30%,var(--card)),color-mix(in srgb,var(--rc) 12%,var(--card)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rc) 35%,transparent);text-align:left;display:grid;gap:3px;overflow:hidden}
+.rt i.hx{width:18px;height:20px;background:var(--rc);display:block;margin-bottom:4px;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--rc) 70%,transparent))}
 .rt b{font:800 20px var(--hd);letter-spacing:-.03em;line-height:1.05}
 .rt b small{font:700 12px Figtree,system-ui,sans-serif;color:var(--mute);letter-spacing:0}
 .rt span{font-size:12px;font-weight:800;line-height:1.15}
-.rt .bar{height:5px;margin-top:6px;background:color-mix(in srgb,var(--rc) 22%,var(--card))}
+.rt .bar{height:5px;margin-top:6px;background:color-mix(in srgb,var(--rc) 25%,var(--card))}
 .rt .bar i{background:var(--rc)}
 .conts .rt{padding:10px 8px 9px}.conts .rt b{font-size:17px}.conts .rt span{font-size:11px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:34px 0 12px}
@@ -371,11 +372,12 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .pcov{height:104px;margin:0 -18px;position:relative;background:var(--cov)}
 .pcov::after{content:'';position:absolute;inset:0;opacity:.18;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'%3E%3Cpath d='M14 0l14 8v16l-14 8L0 24V8zM14 32l14 8v16M14 32L0 40v16' fill='none' stroke='white' stroke-width='1.2'/%3E%3C/svg%3E");background-size:28px 48px;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
 .ptop{display:flex;align-items:flex-end;gap:14px;margin-top:-50px;position:relative}
-.pav{position:relative;flex:none;width:100px;height:112px;background:#0b1433;display:grid;place-items:center}
-.pav>.hx{width:90px;height:102px;display:grid;place-items:center;background:var(--pc);font:800 40px var(--hd);color:#fff;overflow:hidden}
-.pav>.hx img{width:100%;height:100%;object-fit:cover}
-.pav>.hx.em{font-size:48px;font-family:system-ui}
-.plv{position:absolute;right:-4px;bottom:6px;min-width:34px;height:30px;padding:0 8px;border-radius:15px;background:#ffc400;color:#0b1433;font:800 15px var(--hd);display:grid;place-items:center;border:3px solid #0b1433}
+.pav{position:relative;flex:none;width:104px;height:104px;display:grid;place-items:center}
+.pav>.avc{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:var(--pc);font:800 40px var(--hd);color:#fff;overflow:hidden;border:4px solid #0b1433;box-sizing:border-box}
+.pav>.avc img{width:100%;height:100%;object-fit:cover}
+.pav>.avc.em{font-size:48px;font-family:system-ui}
+.ped .pav>.avc{border-color:var(--card);box-shadow:0 0 0 3px var(--pc)}
+.plv{position:absolute;right:-6px;bottom:0;min-width:34px;height:30px;padding:0 8px;border-radius:15px;background:#ffc400;color:#0b1433;font:800 15px var(--hd);display:grid;place-items:center;border:3px solid #0b1433}
 .pacts{display:flex;gap:8px;margin-left:auto;padding-bottom:6px}
 .pacts button{height:38px;padding:0 14px;border-radius:19px;background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-size:14px}
 .pacts button.ic{width:38px;padding:0;display:grid;place-items:center}
@@ -394,9 +396,9 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .pstats b{display:block;font:800 19px/1.1 var(--hd);letter-spacing:-.02em}
 .pstats span{display:block;font-size:12px;color:#b9c3dd;font-weight:700;margin-top:3px}
 .prow{display:flex;gap:8px;margin:4px 0 18px}
-.prar{flex:1;display:grid;justify-items:center;gap:3px;padding:12px 4px 10px;border-radius:18px;background:var(--soft);text-align:center}
-.prar i{width:24px;height:27px;flex:none;background:var(--rc)}
-.prar b{font:800 18px var(--hd)}.prar small{display:block;font-size:11px;color:var(--mute);font-weight:700;line-height:1.1}
+.prar{flex:1;display:grid;justify-items:center;gap:3px;padding:12px 4px 10px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 30%,var(--card)),color-mix(in srgb,var(--rc) 12%,var(--card)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rc) 35%,transparent);text-align:center}
+.prar i{width:24px;height:27px;flex:none;background:var(--rc);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--rc) 70%,transparent))}
+.prar b{font:800 18px var(--hd)}.prar small{display:block;font-size:11px;color:color-mix(in srgb,var(--rc) 55%,var(--ink));font-weight:800;line-height:1.1}
 .pshow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
 .pshow button{display:grid;justify-items:center;gap:6px;padding:14px 6px;border-radius:20px;background:var(--soft);text-align:center}
 .pshow .hx{width:52px;height:59px;background:var(--sun);display:grid;place-items:center}
@@ -406,19 +408,21 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 .mhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .mhead button{color:var(--paint);font-weight:800;font-size:14px}
 .mis{background:var(--soft);border-radius:18px;padding:14px;margin-bottom:8px;border:0}
-.rkm{display:flex;gap:6px;overflow-x:auto;margin:14px -2px 12px;padding:2px;scrollbar-width:none}.rkm::-webkit-scrollbar{display:none}
-.rkm button{flex:none;height:38px;padding:0 15px;border-radius:19px;background:var(--soft);color:var(--ink);font-weight:800;font-size:14px}
-.rkm button.on{background:var(--ink);color:var(--card)}
-.rkr{display:grid;grid-template-columns:30px 46px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:18px;margin-bottom:6px;background:var(--soft)}
-.rkr.rme{background:color-mix(in srgb,var(--paint) 14%,var(--card));box-shadow:inset 0 0 0 2px var(--paint)}
-.rkp{font:800 17px var(--hd);text-align:center;color:var(--mute)}
-.rkp.p1,.rkp.p2,.rkp.p3{width:30px;height:34px;display:grid;place-items:center;color:#1a1c22;font-size:15px}
+.rkc{display:grid;gap:12px;width:100%;text-align:left;color:inherit;padding:14px;border-radius:24px;margin-bottom:10px;background:var(--soft)}
+.rkc.rme{background:color-mix(in srgb,var(--paint) 12%,var(--soft));box-shadow:inset 0 0 0 2px var(--paint)}
+.rkh{display:flex;align-items:center;gap:10px;min-width:0}
+.rkp{flex:none;width:26px;font:800 17px var(--hd);text-align:center;color:var(--mute)}
+.rkp.p1,.rkp.p2,.rkp.p3{width:28px;height:32px;display:grid;place-items:center;color:#1a1c22;font-size:14px}
 .rkp.p1{background:#ffc400}.rkp.p2{background:#d5dae3}.rkp.p3{background:#e3a56f}
-.rkr b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rkr small{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:13px;font-weight:700}
-.rkr small img{width:16px;height:12px;border-radius:2px;object-fit:cover}
-.rkr strong{font:800 18px var(--hd);letter-spacing:-.02em;white-space:nowrap}
-.av img{width:100%;height:100%;object-fit:cover}
+.rav{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--paint);color:#fff;font:800 19px var(--hd);box-shadow:0 0 0 2.5px var(--card),0 0 0 4.5px var(--paint)}
+.rav img{width:100%;height:100%;object-fit:cover}
+.rkn{display:grid;min-width:0;flex:1}
+.rkn b{font:800 17px var(--hd);letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkn small{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}
+.rkn small img{width:16px;height:12px;border-radius:2px;object-fit:cover}
+.rklv{flex:none;font:800 14px var(--hd);background:#ffc400;color:#0b1433;border-radius:12px;padding:5px 10px}
+.rkc .wst>*{background:var(--card)}
+.rkc .wf{border-color:var(--soft)}.rkc.rme .wf{border-color:color-mix(in srgb,var(--paint) 12%,var(--soft))}
 .rkempty{padding:22px 18px;border-radius:22px;background:var(--soft);text-align:center;display:grid;gap:8px;justify-items:center}
 .rkempty .hx{width:56px;height:63px;background:var(--paint);display:grid;place-items:center}.rkempty .hx svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rkempty b{font-size:17px}.rkempty p{margin:0;color:var(--mute);font-size:15px}
@@ -510,6 +514,20 @@ ol.steps{text-align:left;padding-left:20px;margin:10px 0 14px;display:grid;gap:8
 .mlife button{display:grid;justify-items:start;gap:4px;text-align:left;padding:14px;border-radius:20px;background:var(--soft);color:var(--ink);min-height:96px}
 .mlife button b{font-size:15px;line-height:1.2}.mlife button small{color:var(--mute);font-weight:600;font-size:13px;line-height:1.3}
 .mlife .mic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--card);font-size:18px}
+.mlv{grid-column:1/-1;display:grid!important;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:6px!important;min-height:0!important;padding:18px 14px 18px 18px!important;background:radial-gradient(120% 140% at 100% 0,#1d3d84 0,#0b1433 62%)!important;color:#fff!important;position:relative;overflow:hidden}
+.mlvt{display:grid;gap:6px;justify-items:start}
+.mlv b{font:800 19px/1.15 var(--hd)!important;letter-spacing:-.02em}.mlv small{color:#b9c3dd!important;font-size:13.5px!important}
+.mlvb{margin-top:6px;background:#ffc400;color:#0b1433;font-weight:800;font-size:13px;border-radius:999px;padding:7px 13px}
+.mlvi{width:112px;height:120px;margin:-8px -6px -10px 0}
+.mlvi .g polygon{fill:none;stroke:rgba(255,255,255,.08);stroke-width:1}
+.mlvi .t polygon{fill:var(--paint)}
+.mlvi .r{fill:none;stroke:#ffc400;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1 5.5}
+.mlvi .s{fill:#fff;stroke:#ffc400;stroke-width:2.5}.mlvi .p{fill:#ffc400}
+.mwi{grid-column:1/-1;display:grid!important;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:12px!important;min-height:0!important}
+.mwic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#ffc400 22%,var(--card))}
+.mwic svg{width:22px;height:22px;fill:#ffb700}
+.mwi>span:nth-child(2){display:grid;gap:3px}
+.mwar{width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .mlife .myr{grid-column:1/-1;min-height:0;padding:18px;background:linear-gradient(135deg,#2e5bff,#0b1433 75%);color:#fff;position:relative;overflow:hidden}
 .mlife .myr b{font:800 22px var(--hd);letter-spacing:-.02em}.mlife .myr small{color:rgba(255,255,255,.85)}.mlife .myr small:first-child{color:#ffc400}
 .mlife .myr::after{content:'';position:absolute;right:-30px;top:-30px;width:150px;height:150px;background:rgba(255,255,255,.12);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
@@ -545,6 +563,8 @@ ol.steps{text-align:left;padding-left:20px;margin:10px 0 14px;display:grid;gap:8
 .wsum{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(340px,82vw);margin:12px 0 18px}
 .wsum div{background:rgba(255,255,255,.14);border-radius:20px;padding:16px 10px;display:grid;gap:2px}
 .wsum b{font:800 34px var(--hd);letter-spacing:-.03em}.wsum span{font-weight:700;opacity:.85}
+.wrmap{width:min(400px,90vw);height:auto;margin:6px 0 0}.wrcap{margin:0!important;font-size:16px!important}.wrcap strong{font:800 20px var(--hd)}
+.wsum.w4c{grid-template-columns:repeat(4,minmax(0,1fr));width:min(400px,90vw);gap:6px;margin:6px 0 10px}.wsum.w4c div{padding:10px 2px;border-radius:16px}.wsum.w4c b{font-size:20px}.wsum.w4c span{font-size:12px}
 .wcard .btn{width:min(320px,80vw)}.wcard .btn.alt{background:rgba(255,255,255,.16);color:#fff}
 </style>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
@@ -562,7 +582,8 @@ const BASE=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 
 /* ---------- Catálogo ---------- */
-const RAR=[{n:'Común',c:'#8b95a7',xp:100},{n:'Raro',c:'#12a4c9',xp:250},{n:'Épico',c:'#8b4dff',xp:500},{n:'Legendario',c:'#f2b100',xp:1000}];
+const RC=['#a3adc2','#1e88ff','#a646ff','#ffb700'];
+const RAR=[{n:'Común',c:RC[0],xp:100},{n:'Raro',c:RC[1],xp:250},{n:'Épico',c:RC[2],xp:500},{n:'Legendario',c:RC[3],xp:1000}];
 const G={t:'M12 2l3.5 20h-7z M7 22h10',r:'M5 22V12a7 7 0 0114 0v10zM11 1h2v5h-2z',h:'M2 8l10-6 10 6zM4 10h3v9H4zM10.5 10h3v9h-3zM17 10h3v9h-3zM2 20h20v2H2z',s:'M12 1a3 3 0 110 6 3 3 0 010-6zM8.5 8h7l-1 9h-5zM6 18h12v4H6z',n:'M1 21L8.5 8l4.5 7 3-4 7 10z',p:'M1 12c5-6 17-6 22 0v3h-2v7h-3v-7H6v7H3v-7H1z',c:'M3 22V7h3v3h3V7h2v3h2V7h2v3h3V7h3v15h-7v-5a2 2 0 00-4 0v5z',m:'M7 22V7l5-6 5 6v15zM10 9h4v2h-4zM10 13h4v2h-4z',x:'M1 21l6-10 3 4 4-7 9 13zM15 3a2 2 0 110 4 2 2 0 010-4z',k:'M2 22V11l5-3v3l5-3v3l5-3v14zM18 22V4h4v18z'};
 const KINDN={w:'Maravilla',u:'Patrimonio de la Humanidad',c:'Capital',l:'Lugar emblemático'};
 const ICO={star:'M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z',lock:'M7 10V7a5 5 0 0110 0v3h2v12H5V10zm2 0h6V7a3 3 0 00-6 0z'};
@@ -619,6 +640,11 @@ const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='d
 const TH=()=>isDark()?{sea:'#0e1622',land:'#1d2129',urban:'#272c36',border:'#5a6275',admin:'#3a404d',river:'#1c3550',road:'#3b4252',road2:'#4a5266',casing:'#151820',label:'#d7dbe3',halo:'#0e1622',water:'#6f8fb8',visit:'#2e5bff',hexLine:'rgba(255,255,255,.3)'}
  :{sea:'#bcd5f2',land:'#f6f4ef',urban:'#ebe6dc',border:'#a8a1b6',admin:'#cfc8d6',river:'#a9c8ef',road:'#ffffff',road2:'#ffe9a8',casing:'#d9d3c7',label:'#3b3f4a',halo:'#ffffff',water:'#4d77b3',visit:'#2e5bff',hexLine:'#ffffff'};
 
+/* Colores por país para el modo Mapa visto desde lejos (vecinos nunca del mismo color) */
+const PCOL=(()=>{const o={};'-994,AD1,AE0,AF4,AG2,AI3,AL3,AM4,AO2,AQ4,AR5,AS5,AT0,AU0,AW1,AX2,AZ0,BA4,BB3,BD2,BE4,BF1,BG3,BH4,BI1,BJ5,BL5,BM0,BN4,BO1,BR2,BS1,BT3,BW2,BY4,BZ4,CA5,CD4,CF0,CG5,CH2,CI0,CK2,CL3,CM2,CN0,CO1,CR5,CU3,CV4,CW5,CY0,CZ3,DE5,DJ5,DK1,DM0,DO2,DZ5,EC0,EE3,EG0,EH4,ER2,ES0,ET0,FI3,FJ1,FK2,FM3,FO4,FR3,GA1,GB3,GD5,GE5,GG0,GH4,GL1,GM4,GN3,GQ4,GR1,GS2,GT2,GU3,GW1,GY5,HK5,HM4,HN0,HR3,HT0,HU2,ID1,IE1,IL2,IM5,IN1,IO0,IQ4,IR3,IS1,IT5,JE2,JM3,JO0,JP4,KE4,KG4,KH2,KI5,KM0,KN1,KP3,KR2,KW2,KY2,KZ5,LA1,LB5,LC3,LI1,LK4,LR4,LS3,LT0,LU0,LV2,LY2,MA0,MC4,MD2,ME2,MF5,MG5,MH0,MK4,ML4,MM3,MN3,MO1,MP1,MR1,MS2,MT3,MU4,MV5,MW1,MX5,MY2,MZ0,NA3,NC0,NE0,NF1,NG1,NI4,NL0,NO4,NP5,NR2,NU3,NZ4,OM3,PA2,PE5,PF5,PG0,PH0,PK2,PL2,PM1,PN2,PR3,PS5,PT2,PW4,PY0,QA3,RO0,RS1,RU1,RW5,SA5,SB5,SC0,SD1,SE1,SG1,SH2,SI4,SK1,SL5,SM4,SN5,SO1,SR4,SS3,ST3,SV3,SX0,SY3,SZ4,TC4,TD4,TF5,TG2,TH0,TJ2,TL5,TM0,TN0,TO0,TR2,TT1,TV2,TW3,TZ3,UA3,UG0,US1,UY3,UZ1,VA1,VC4,VE3,VG5,VI0,VN5,VU1,WF2,WS3,XK5,YE2,ZA1,ZM5,ZW3'.split(',').forEach(x=>o[x.slice(0,-1)]=+x.slice(-1));return o})();
+const PPAL=d=>d?['#36557a','#2b675c','#56663a','#7c6338','#74485a','#3a6577']:['#f6d98f','#b9e0a5','#f6bba6','#a6dccf','#e9cfa0','#f4b8cf'];
+function polColor(d){const P=PPAL(d),e=['match',['get','iso']];for(const [i,k] of Object.entries(PCOL))e.push(i,P[k]);e.push(P[0]);return e}
+const POLOP=['interpolate',['linear'],['zoom'],1,.92,3.5,.85,5,.45,6.5,0];
 /* ---------- Mapa ---------- */
 const HASGL=(()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
 const dataP=Promise.all([getJSON('map/base.json',true),getJSON('places.json',true),getJSON('countries_info.json',true)]);
@@ -669,6 +695,7 @@ function onMissing(e){const id=e.id;if(!id||!id.startsWith('ph~'))return;const p
 function chestImg(){const c=document.createElement('canvas');c.width=44;c.height=50;const x=c.getContext('2d');x.shadowColor='rgba(255,214,10,.9)';x.shadowBlur=10;x.fillStyle='#ffd60a';x.fill(new Path2D('M22 4l17 10v22L22 46 5 36V14z'));x.shadowBlur=0;x.fillStyle='#7a5600';x.fillRect(12,22,20,3);return x.getImageData(0,0,44,50)}
 function layers(T){const hl={'text-color':T.label,'text-halo-color':T.halo,'text-halo-width':1.6},L=[];
  L.push({id:'land',type:'fill',source:'land',paint:{'fill-color':T.land}});
+ L.push({id:'polc',type:'fill',source:'countries',maxzoom:6.5,filter:['!',['in',['get','iso'],['literal',Object.keys(S.ci)]]],paint:{'fill-color':polColor(isDark()),'fill-opacity':POLOP}});
  L.push({id:'visited',type:'fill',source:'countries',filter:['in',['get','iso'],['literal',[]]],maxzoom:9,paint:{'fill-color':T.visit,'fill-opacity':.12}});
  L.push({id:'urban',type:'fill',source:'urban',minzoom:5,paint:{'fill-color':T.urban,'fill-opacity':['interpolate',['linear'],['zoom'],5,0,7,1]}});
  L.push({id:'lakes',type:'fill',source:'lakes',paint:{'fill-color':T.sea}});
@@ -744,14 +771,15 @@ const SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/Ma
 const MODE=()=>S.ms==='sat'||!S.ms?'sat':'map';
 const ofmStyle=()=>OFM+'styles/'+(MODE()==='sat'?'positron':'liberty');
 /* Colores del modo Mapa, parecidos al modo mapa de Google Earth */
-const GM=d=>d?{land:'#1d2330',res:'#212836',park:'#1e3b2e',wood:'#1c3829',water:'#16263d',bld:'#2a3141',bldl:'#323a4c',minor:'#39414f',minorc:'#252c39',sec:'#434c5c',secc:'#283041',maj:'#4d5669',majc:'#2b3344',mw:'#5a6c96',mwc:'#3a4766',path:'#3a4250',rail:'#4a5262',b2:'#8a93a6',b3:'#596276',ice:'#2b3444',sand:'#2f2e2a',hosp:'#3a2a33',school:'#332f28',aero:'#272e3b',t1:'#e8ebf0',t2:'#c4cad4',t3:'#9aa3b2',wt:'#7fa6d6',halo:'#1d2330'}
- :{land:'#f4f4f2',res:'#f1efe9',park:'#c6ead2',wood:'#bfe3c8',water:'#9fd4f4',bld:'#ececef',bldl:'#e0e0e6',minor:'#ffffff',minorc:'#dfe2e6',sec:'#ffffff',secc:'#d3d8de',maj:'#ffffff',majc:'#c9d0da',mw:'#a9bde3',mwc:'#859ccb',path:'#d9dde2',rail:'#c6cad1',b2:'#8d939c',b3:'#bfc3ca',ice:'#fafcff',sand:'#f3ead3',hosp:'#fbe3e6',school:'#f3ebdc',aero:'#e9ebef',t1:'#202124',t2:'#3c4043',t3:'#70757a',wt:'#3a7cc0',halo:'#ffffff'};
+const GM=d=>d?{ocean:'#123c70',land:'#1d2330',res:'#212836',park:'#1e3b2e',wood:'#1c3829',water:'#16263d',bld:'#2a3141',bldl:'#323a4c',minor:'#39414f',minorc:'#252c39',sec:'#434c5c',secc:'#283041',maj:'#4d5669',majc:'#2b3344',mw:'#5a6c96',mwc:'#3a4766',path:'#3a4250',rail:'#4a5262',b2:'#8a93a6',b3:'#596276',ice:'#2b3444',sand:'#2f2e2a',hosp:'#3a2a33',school:'#332f28',aero:'#272e3b',t1:'#e8ebf0',t2:'#c4cad4',t3:'#9aa3b2',wt:'#7fa6d6',halo:'#1d2330'}
+ :{ocean:'#79bdea',land:'#f4f4f2',res:'#f1efe9',park:'#c6ead2',wood:'#bfe3c8',water:'#9fd4f4',bld:'#ececef',bldl:'#e0e0e6',minor:'#ffffff',minorc:'#dfe2e6',sec:'#ffffff',secc:'#d3d8de',maj:'#ffffff',majc:'#c9d0da',mw:'#a9bde3',mwc:'#859ccb',path:'#d9dde2',rail:'#c6cad1',b2:'#8d939c',b3:'#bfc3ca',ice:'#fafcff',sand:'#f3ead3',hosp:'#fbe3e6',school:'#f3ebdc',aero:'#e9ebef',t1:'#202124',t2:'#3c4043',t3:'#70757a',wt:'#3a7cc0',halo:'#ffffff'};
 function gmap(L,id,c){const P=L.paint=L.paint||{},Y=L.layout=L.layout||{};
  if(id==='natural_earth'||id==='building-3d'||/hatching|road_area_pattern/.test(id))return null;
  if(L.type==='background'){P['background-color']=c.land;return L}
  if(L.type==='fill'){delete P['fill-pattern'];delete P['fill-outline-color'];P['fill-opacity']=1;
   const col=id==='water'?c.water:id==='park'?c.park:/wood/.test(id)?c.wood:/grass|pitch|track|cemetery|wetland/.test(id)?c.park:id==='landcover_ice'?c.ice:id==='landcover_sand'?c.sand:/hospital/.test(id)?c.hosp:/school/.test(id)?c.school:/aeroway/.test(id)?c.aero:id==='landuse_residential'?c.res:id==='building'?c.bld:null;
   if(!col)return null;P['fill-color']=col;
+  if(id==='water')P['fill-color']=['interpolate',['linear'],['zoom'],3,c.ocean,7,c.water];
   if(id==='building'){delete L.maxzoom;L.minzoom=14.5;P['fill-outline-color']=c.bldl;P['fill-opacity']=['interpolate',['linear'],['zoom'],14.5,0,15.5,1]}
   if(id==='landuse_residential'){delete L.maxzoom;P['fill-opacity']=.7}
   if(/wetland|cemetery|pitch|track/.test(id))P['fill-opacity']=.75;return L}
@@ -780,7 +808,7 @@ function gmap(L,id,c){const P=L.paint=L.paint||{},Y=L.layout=L.layout||{};
 const NOISE=/poi|housenumber|aeroway|aerialway|shield|airport|railway|transit|ferry|oneway/i;
 const SATKEEP=/^(boundary|highway_(major|motorway)_inner|highway[-_]name|label_|place_|water_name|waterway_line_label)/;
 const LODS=[];
-const OWN=['wc','wcl','csel','wishf','wishl','wishp','hexf','hexl','terr','dots','chest','mons','bg','monhexg','monhexf','monhexl','ov-c','ov-cg','ov-cl','ov-r','ov-rl','ov-rg','ov-rv','ov-rs','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
+const OWN=['polc','wc','wcl','csel','wishf','wishl','wishp','hexf','hexl','terr','dots','chest','mons','bg','monhexg','monhexf','monhexl','ov-c','ov-cg','ov-cl','ov-r','ov-rl','ov-rg','ov-rv','ov-rs','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
 let ofmIds=[],ofmKey='',styleCache={};
 async function getStyle(u){if(!styleCache[u]){const r=await fetch(u);if(!r.ok)throw 0;styleCache[u]=await r.json()}return styleCache[u]}
 async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(ofmStyle())}catch(e){try{await getStyle(OFM+'styles/positron')}catch(_){return}}online=true;applyMapMode();layPanel()}
@@ -800,6 +828,7 @@ async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='s
    if(L.type==='line'){L.paint['line-color']=/boundary/.test(l.id)?'rgba(255,255,255,.75)':/motorway/.test(l.id)?'rgba(255,214,120,.45)':'rgba(255,255,255,.18)';L.paint['line-opacity']=/boundary/.test(l.id)?1:['interpolate',['linear'],['zoom'],10,.5,14,1]}}
   try{map.addLayer(L,'wc');ofmIds.push(L.id)}catch(e){}}
  for(const l of map.getStyle().layers)if(!l.id.startsWith('ofm-')&&!OWN.includes(l.id)&&l.id!=='sat')map.setLayoutProperty(l.id,'visibility','none');
+ if(map.getLayer('polc')){map.setLayoutProperty('polc','visibility',sat?'none':'visible');if(!sat){map.setPaintProperty('polc','fill-color',polColor(isDark()));if(map.getLayer('ofm-water'))map.moveLayer('polc','ofm-water')}}
  const T=TH();map.setPaintProperty('mons','text-color',sat?'#fff':T.label);map.setPaintProperty('mons','text-halo-color',sat?'rgba(0,0,0,.75)':T.halo);
  map.setPaintProperty('hexf','fill-opacity',['interpolate',['linear'],['get','n'],1,sat?.45:.38,6,sat?.58:.5,20,.68]);satZoom()}
 function modeBtn(){if(MODE()!=='sat'&&mapReady)map.setMaxZoom(18.5);const b=$('#mode');if(!b)return;const s=MODE()==='sat';b.className=s?'to-map':'to-sat';b.firstChild.textContent=s?'Mapa':'Satélite'}
@@ -960,7 +989,7 @@ async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFl
  const bars=()=>rows.map(([r,l])=>{const t=l.length||1,a=l.filter(([k])=>mine.has(k)).length,b=l.filter(([k])=>his.has(k)).length,va=mode==='%'?Math.round(a/t*100)+'%':a,vb=mode==='%'?Math.round(b/t*100)+'%':b;
   return `<div class="cmp"><span class="cl" style="color:${S.color}">${va}</span><div class="cbars"><b>${r}</b><div class="cb"><div class="ca"><i style="width:${a/t*100}%;background:${S.color}"></i></div><div class="cz"><i style="width:${b/t*100}%;background:${fc}"></i></div></div></div><span class="cr" style="color:${fc}">${vb}</span></div>`}).join('');
  $('#sheetIn').innerHTML=`<button class="back" id="fback">‹ ${tab==='rank'?'Ranking':'Perfil'}</button>
- <div class="vs"><div><span class="av hx" style="background:${S.color}">${okAv(PF().av)?`<img alt="" src="${PF().av}">`:EMOS.includes(PF().em)?PF().em:initial(S.name)}</span><b style="color:${S.color}">${esc(S.name)}</b></div><i></i><div><span class="av hx" style="background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><b style="color:${fc}">${esc(f.n)}</b></div></div>
+ <div class="vs"><div><span class="av" style="border-radius:50%;background:${S.color}">${okAv(PF().av)?`<img alt="" src="${PF().av}">`:EMOS.includes(PF().em)?PF().em:initial(S.name)}</span><b style="color:${S.color}">${esc(S.name)}</b></div><i></i><div><span class="av" style="border-radius:50%;background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><b style="color:${fc}">${esc(f.n)}</b></div></div>
  <div class="wmap">${geoSVG(fs,{cluster:false,bbox:[-170,-57,190,80],H:200,sw:.35,defs})}</div>
  <div class="leg"><span><i style="background:${S.color}"></i>Tú</span><span><i style="background:${fc}"></i>${esc(f.n)}</span><span><i class="lb" style="--a:${S.color};--b:${fc}"></i>Los dos</span></div>
  <div class="pills" id="cmode" style="justify-content:center"><button class="on" data-cm="%">%</button><button data-cm="#">Países</button></div>
@@ -987,7 +1016,7 @@ async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFl
 function friendsHTML(){const L=Object.entries(S.friends).sort((a,b)=>b[1].at-a[1].at);
  return `<h3>Amigos</h3><p class="mute" style="margin-top:-6px">Mándales tu enlace y compárate: países, monumentos y lo que tenéis en común.</p>
  <div class="acts" style="margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-a="share">Compartir mi mapa</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
- ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${u}"><span class="av hx" style="background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
+ ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${u}"><span class="av" style="border-radius:50%;background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
 function addFriendModal(){let v='';modal(`<h2>Añadir amigo</h2><p>Pega aquí el enlace que te ha mandado tu amigo.</p><textarea id="fcode" style="width:100%;height:90px" placeholder="https://gasparveraa.github.io/you-map/#amigo=…" oninput="window.__fv=this.value"></textarea>`,
  [['Añadir','btn',async()=>{try{const u=await addFriend(window.__fv);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}rCompare(u)}catch(e){toast('Ese enlace no es válido')}}],['Cancelar','btn alt',null]])}
 
@@ -1000,7 +1029,7 @@ function ctyStyle(V){const st=S.cst||'foco',C=S.color,sp=(id,k,v)=>map.setPaintP
  else if(st==='pintado'){sp('ov-c','fill-color',['case',V,C,'#05070d']);sp('ov-c','fill-opacity',ZF(4.5,7,['case',V,.8,.5]));sp('ov-cl','line-color','#fff');sp('ov-cl','line-width',2);sp('ov-cg','line-opacity',ZF(4.5,7,.9))}
  else{sp('ov-c','fill-color',['case',V,C,'#04060c']);sp('ov-c','fill-opacity',ZF(4.5,7,['case',V,0,.62]));sp('ov-cl','line-color',C);sp('ov-cl','line-width',2.5);sp('ov-cg','line-opacity',ZF(4.5,7,.8))}
  sp('ov-cg','line-color',C);sp('ov-cl','line-opacity',['interpolate',['linear'],['zoom'],4.5,1,7,.5])}
-function ovStyle(){if(!mapReady||!map.getLayer('ov-c'))return;const V=['in',['get','iso'],['literal',Object.keys(S.ci)]];if(map.getLayer('wc')){map.setFilter('wc',V);map.setFilter('wcl',V);map.setPaintProperty('wc','fill-color',S.color)}worldCard();
+function ovStyle(){if(!mapReady||!map.getLayer('ov-c'))return;const V=['in',['get','iso'],['literal',Object.keys(S.ci)]];if(map.getLayer('polc'))map.setFilter('polc',['!',V]);if(map.getLayer('wc')){map.setFilter('wc',V);map.setFilter('wcl',V);map.setPaintProperty('wc','fill-color',S.color)}worldCard();
  map.setFilter('ov-cl',V);map.setFilter('ov-cg',V);ctyStyle(V);
  map.setPaintProperty('ov-city','circle-color',['case',['get','v'],S.color,'rgba(120,128,145,.9)']);map.setPaintProperty('ov-cityl','text-halo-color',S.color);
  const vis=(id,on)=>map.setLayoutProperty(id,'visibility',on?'visible':'none');
@@ -1324,6 +1353,21 @@ function drawGlobe(g,cx,cy,R,lon0,lat0,on,col){const t=Math.PI/180,l0=lon0*t,p0=
  const sh=g.createRadialGradient(cx-R*.35,cy-R*.4,R*.2,cx,cy,R*1.02);sh.addColorStop(0,'rgba(255,255,255,.18)');sh.addColorStop(.55,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(0,10,30,.45)');
  g.fillStyle=sh;g.fillRect(cx-R,cy-R,R*2,R*2);g.restore();
  g.beginPath();g.arc(cx,cy,R+1,0,7);g.lineWidth=3;g.strokeStyle='rgba(180,215,255,.55)';g.stroke()}
+/* Mapa plano del mundo (proyección Natural Earth), para el resumen y la imagen para compartir */
+const NE=(lo,la)=>{const t=Math.PI/180,l=lo*t,p=la*t,p2=p*p,p4=p2*p2;return [l*(.8707-.131979*p2+p4*(-.013791+p4*(.003971*p2-.001529*p4))),p*(1.007226+p2*(.015085+p4*(-.044475+.028874*p2-.005916*p4)))]};
+const NEB=(()=>{const a=NE(180,0)[0],t=NE(0,84)[1],b=NE(0,-57)[1];return {a,t,b}})();
+const FLATR=NEB.a*2/(NEB.t-NEB.b);
+let FLATC=null;
+function flatPaths(){if(FLATC)return FLATC;const W_=1000,H_=W_/FLATR,k=W_/(NEB.a*2);
+ FLATC={W:W_,H:H_,c:CPOLY.filter(c=>c.iso!=='AQ').map(c=>{const p=new Path2D();for(const poly of c.p)for(const r of poly){let n=0,lx=1e9,ly=1e9;for(const [lo,la] of r){const [x,y]=NE(lo,Math.max(-57,la)),X=(x+NEB.a)*k,Y=(NEB.t-y)*k;if(n&&Math.abs(X-lx)+Math.abs(Y-ly)<.6)continue;n?p.lineTo(X,Y):p.moveTo(X,Y);lx=X;ly=Y;n++}p.closePath()}return {iso:c.iso,p}})};return FLATC}
+/* on: países pintados; a: cuánto se ve cada uno (0 a 1) */
+function drawFlat(g,x,y,w,on,col,a){const F=flatPaths(),sc=w/F.W;g.save();g.translate(x,y);g.scale(sc,sc);g.lineJoin='round';
+ for(const c of F.c)if(!on.has(c.iso)){g.fillStyle='#24345c';g.fill(c.p,'evenodd');g.lineWidth=.8/sc;g.strokeStyle='rgba(150,175,230,.28)';g.stroke(c.p)}
+ for(const c of F.c){const v=on.has(c.iso)?(a?a(c.iso):1):0;if(v<=0)continue;g.globalAlpha=v;g.shadowColor=col;g.shadowBlur=16;g.fillStyle=col;g.fill(c.p,'evenodd');g.shadowBlur=0;g.lineWidth=1.4/sc;g.strokeStyle='rgba(255,255,255,.9)';g.stroke(c.p)}
+ g.restore()}
+/* En el resumen, los países se van pintando uno a uno, en el orden en que los pisaste */
+function animFlat(cv){const g=cv.getContext('2d'),dpr=cv.width/cv.clientWidth||1,on=new Set(Object.keys(S.ci)),ord=[...on].sort((a,b)=>S.ci[a]-S.ci[b]),T=Math.min(2200,500+ord.length*120),t0=performance.now(),idx=Object.fromEntries(ord.map((k,i)=>[k,i]));
+ const f=t=>{if(!cv.isConnected)return;const k=(t-t0)/T;g.clearRect(0,0,cv.width,cv.height);drawFlat(g,0,0,cv.width,on,S.color,iso=>{const s=ord.length>1?idx[iso]/(ord.length-1)*.75:0;return Math.max(0,Math.min(1,(k-s)/.25))});if(k<1.05)requestAnimationFrame(f)};requestAnimationFrame(f)}
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 async function shareCanvas(y){await needFlags();try{await Promise.all(['800 64px Unbounded','800 40px Figtree','700 40px Figtree'].map(f=>document.fonts.load(f)))}catch(e){}
  const W_=1080,H=1920,cv=document.createElement('canvas');cv.width=W_;cv.height=H;const g=cv.getContext('2d'),st=shareStats(y),col=S.color;
@@ -1331,7 +1375,7 @@ async function shareCanvas(y){await needFlags();try{await Promise.all(['800 64px
  const bg=g.createRadialGradient(W_/2,760,60,W_/2,760,1300);cols.forEach((c,i)=>bg.addColorStop(i/(cols.length-1),c));g.fillStyle=bg;g.fillRect(0,0,W_,H);
  let sd=hsh(S.uid||'x');const rnd=()=>{sd=Math.imul(sd^sd>>>15,2246822507)^Math.imul(sd^sd>>>13,3266489909);return((sd^=sd>>>16)>>>0)/4294967296};
  for(let i=0;i<170;i++){g.globalAlpha=.25+rnd()*.7;g.fillStyle='#fff';g.beginPath();g.arc(rnd()*W_,rnd()*H,.8+rnd()*1.9,0,7);g.fill()}g.globalAlpha=1;
- const [lo,la]=globeCenter(st.cs);drawGlobe(g,W_/2,760,400,lo,la,new Set(st.cs),col);
+ {const mw=W_-60,mh=mw/FLATR,my=720-mh/2;const gl=g.createRadialGradient(W_/2,720,40,W_/2,720,560);gl.addColorStop(0,'rgba(46,91,255,.25)');gl.addColorStop(1,'rgba(46,91,255,0)');g.fillStyle=gl;g.fillRect(0,0,W_,H);drawFlat(g,30,my,mw,new Set(Object.keys(S.ci)),col)}
  g.textAlign='center';g.fillStyle='#fff';g.font='800 46px Unbounded, sans-serif';g.fillText('TRACE MAP',W_/2,150);
  g.font='700 38px Figtree, sans-serif';g.globalAlpha=.8;g.fillText(y?`${S.name} · Mi ${y}`:S.name,W_/2,212);g.globalAlpha=1;
  /* tarjeta */
@@ -1374,7 +1418,7 @@ function openWrap(y){const D=yearData(y),sl=[];
   :`<small>Países</small><b data-n="${Object.keys(S.ci).length}">0</b><em>países en tu pasaporte</em><p>Este año no has estrenado país. ¿Cuál será el próximo?</p>`});
  if(D.pl.length){const p=D.pl[0],R=RAR[p.r];sl.push({c:'w4',h:`<small>Has sellado</small><b data-n="${D.pl.length}">0</b><em>${D.pl.length===1?'lugar':'lugares'}</em><div class="wjoy" style="--rc:${R.c}">${p.im?`<img alt="" ${imgSrc(p,500)} onerror="imgAlt(this,e=>e.remove())">`:''}<span>${R.n}</span><strong>${esc(p.n)}</strong></div><p>Tu joya del año.</p>`})}
  if(D.best&&((D.best.d.km||0)>0||(D.best.d.h||0)>0)){const d=new Date(D.best.k+'T12:00');sl.push({c:'w5',h:`<small>Tu mejor día</small><b class="wd">${d.getDate()} de ${MES[d.getMonth()]}</b><p>${D.best.d.km?fmt(D.best.d.km,1)+' km':''}${D.best.d.km&&D.best.d.h?' y ':''}${D.best.d.h?fmt(D.best.d.h)+' hexágonos nuevos':''}.</p>${S.best>1?`<p>Tu mejor racha: <strong>${S.best} días seguidos</strong> pintando.</p>`:''}`})}
- sl.push({c:'w6',h:`<small>Este ha sido tu ${y}</small><div class="wsum"><div><b>${fmt(D.km,0)}</b><span>km</span></div><div><b>${fmt(D.nh)}</b><span>hexágonos</span></div><div><b>${D.cs.length}</b><span>países nuevos</span></div><div><b>${D.pl.length}</b><span>lugares</span></div></div><button class="btn sun" data-wshare>Compartir mi ${y}</button><button class="btn alt" data-wclose>Cerrar</button>`});
+ sl.push({c:'w6',h:`<small>Así queda tu mapa</small><canvas class="wrmap" width="1000" height="${Math.round(1000/FLATR)}" role="img" aria-label="Tu mapa del mundo con ${Object.keys(S.ci).length} países pintados"></canvas><p class="wrcap"><strong>${Object.keys(S.ci).length}</strong> ${Object.keys(S.ci).length===1?'país pintado':'países pintados'} · tu ${y}</p><div class="wsum w4c"><div><b>${fmt(D.km,0)}</b><span>km</span></div><div><b>${fmt(D.nh)}</b><span>hexágonos</span></div><div><b>${D.cs.length}</b><span>países nuevos</span></div><div><b>${D.pl.length}</b><span>lugares</span></div></div><button class="btn sun" data-wshare>Compartir mi ${y}</button><button class="btn alt" data-wclose>Cerrar</button>`});
  let w=$('#wrap');if(!w){w=document.createElement('div');w.id='wrap';document.body.append(w)}
  WR={y,sl,i:0,T:0};w.hidden=false;
  w.innerHTML=`<div class="wbars">${sl.map(()=>'<i><u></u></i>').join('')}</div><button class="wx" data-wclose aria-label="Cerrar">✕</button><div class="wsl"></div>`;
@@ -1384,7 +1428,7 @@ function openWrap(y){const D=yearData(y),sl=[];
 function wrapGo(i){if(!WR)return;if(i<0)i=0;if(i>=WR.sl.length){return}WR.i=i;const w=$('#wrap'),s=WR.sl[i];clearTimeout(WR.T);
  w.className=s.c;w.querySelector('.wsl').innerHTML=`<div class="wcard">${s.h}</div>`;
  w.querySelectorAll('.wbars i').forEach((b,k)=>{b.className=k<i?'d':k===i?'a':''});
- for(const b of w.querySelectorAll('[data-n]')){const n=+b.dataset.n,dg=+(b.dataset.d||0),t0=performance.now(),D=1100;const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);b.textContent=fmt(n*e,dg);if(k<1&&WR&&WR.i===i)requestAnimationFrame(f)};requestAnimationFrame(f)}
+ const fm=w.querySelector('canvas.wrmap');if(fm)animFlat(fm);for(const b of w.querySelectorAll('[data-n]')){const n=+b.dataset.n,dg=+(b.dataset.d||0),t0=performance.now(),D=1100;const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);b.textContent=fmt(n*e,dg);if(k<1&&WR&&WR.i===i)requestAnimationFrame(f)};requestAnimationFrame(f)}
  if(i<WR.sl.length-1)WR.T=setTimeout(()=>wrapGo(i+1),6000)}
 function closeWrap(){if(WR)clearTimeout(WR.T);WR=null;const w=$('#wrap');if(w){w.hidden=true;w.innerHTML=''}}
 
@@ -1413,7 +1457,7 @@ $('#lvl').onclick=()=>openSheet('me');
 /* ---------- Pasaporte ---------- */
 const STAR='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z';
 const FILT={
- r3:{n:'Legendarios',c:'#f2b100',f:p=>p.r===3,g:STAR},r2:{n:'Épicos',c:'#8b4dff',f:p=>p.r===2,g:STAR},r1:{n:'Raros',c:'#12a4c9',f:p=>p.r===1,g:STAR},r0:{n:'Comunes',c:'#8b95a7',f:p=>p.r===0,g:STAR},
+ r3:{n:'Legendarios',c:RC[3],f:p=>p.r===3,g:STAR},r2:{n:'Épicos',c:RC[2],f:p=>p.r===2,g:STAR},r1:{n:'Raros',c:RC[1],f:p=>p.r===1,g:STAR},r0:{n:'Comunes',c:RC[0],f:p=>p.r===0,g:STAR},
  w:{n:'Maravillas',c:'#f59e0b',f:p=>p.k==='w',g:STAR},u:{n:'Patrimonio de la Humanidad',c:'#0e9f6e',f:p=>p.k==='u',g:G.h},cap:{n:'Capitales',c:'#e8318a',f:p=>p.k==='c',g:G.k},
  nat:{n:'Naturaleza',c:'#22a35a',f:p=>p.k!=='c'&&(p.cat==='n'||p.cat==='x'),g:G.n},rel:{n:'Templos',c:'#8b4dff',f:p=>p.cat==='r',g:G.r},cas:{n:'Castillos y palacios',c:'#c2410c',f:p=>p.cat==='c',g:G.c},
  mon:{n:'Monumentos y plazas',c:'#2e5bff',f:p=>p.cat==='h',g:G.h},art:{n:'Arte y arquitectura',c:'#0ea5a4',f:p=>p.cat==='m',g:G.m},est:{n:'Estatuas y fuentes',c:'#64748b',f:p=>p.cat==='s',g:G.s},
@@ -1536,7 +1580,7 @@ const PF=()=>{if(!S.pf||typeof S.pf!=='object')S.pf={};return S.pf};
 const flagEmo=iso=>/^[A-Z]{2}$/.test(iso||'')?String.fromCodePoint(...[...iso].map(c=>127397+c.charCodeAt(0))):'';
 const uname=()=>PF().u||String(S.name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9_.]/g,'')||'explorador';
 const okAv=v=>typeof v==='string'&&v.length<400000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
-function avHTML(){const p=PF();return okAv(p.av)?`<div class="hx"><img alt="" src="${p.av}"></div>`:p.em&&EMOS.includes(p.em)?`<div class="hx em">${p.em}</div>`:`<div class="hx">${initial(S.name)}</div>`}
+function avHTML(){const p=PF();return okAv(p.av)?`<div class="avc"><img alt="" src="${p.av}"></div>`:p.em&&EMOS.includes(p.em)?`<div class="avc em">${p.em}</div>`:`<div class="avc">${initial(S.name)}</div>`}
 const pctW=n=>{const p=n/(NCT()||197)*100;return p>0&&p<1?'<1':String(Math.round(p))};
 function pfHTML(s,l,a,b,na){const p=PF(),c=CI[p.home],rc=[0,0,0,0];P.forEach(x=>{if(S.mons[x.id])rc[x.r||0]++});
  return `<div class="pcard" style="--pc:${S.color};--cov:${COVS.noche}"><div class="pcov"></div>
@@ -1549,27 +1593,31 @@ function pfHTML(s,l,a,b,na){const p=PF(),c=CI[p.home],rc=[0,0,0,0];P.forEach(x=>
  <div class="prow">${RAR.map((r,i)=>`<div class="prar" style="--rc:${r.c}"><i class="hx"></i><b>${rc[i]}</b><small>${r.n}</small></div>`).reverse().join('')}</div>`}
 
 /* ---------- Ranking con amigos ---------- */
-let rkM='lvl';
-const RKM=[['lvl','Nivel'],['ci','Países'],['pc','% del mundo'],['km','Kilómetros'],['leg','Legendarios']];
 const legOf=ids=>ids.filter(id=>PI[id]&&PI[id].r===3).length;
 const ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'':d===1?'datos de ayer':`datos de hace ${d} días`};
-function rkRows(){const p=PF(),rows=[{me:1,n:S.name,c:S.color,e:p.em,av:okAv(p.av)?p.av:'',hm:p.home,xp:S.xp,ci:Object.keys(S.ci).length,km:S.km,leg:legOf(Object.keys(S.mons))}];
- for(const [u,f] of Object.entries(S.friends))rows.push({u,n:f.n,c:fColor(f),e:f.e,hm:f.hm,xp:f.xp,ci:f.ci.length,km:f.km||0,leg:legOf(f.m),t:f.t});return rows}
-const rkVal=r=>rkM==='lvl'?(r.xp==null?-1:r.xp):rkM==='km'?r.km:rkM==='leg'?r.leg:r.ci;
-const rkTxt=r=>rkM==='lvl'?(r.xp==null?'—':'Nv. '+lvl(r.xp)):rkM==='ci'?`${r.ci}`:rkM==='pc'?pctW(r.ci)+'%':rkM==='km'?fmt(Math.round(r.km))+' km':`${r.leg}`;
+const avIn=r=>r.av?`<img alt="" src="${r.av}">`:EMOS.includes(r.e)?r.e:initial(r.n);
+function rkRows(){const p=PF(),rows=[{me:1,n:S.name,c:S.color,e:p.em,av:okAv(p.av)?p.av:'',hm:p.home,xp:S.xp,cs:Object.keys(S.ci).sort((a,b)=>S.ci[b]-S.ci[a]),km:S.km,nm:Object.keys(S.mons).filter(id=>PI[id]).length}];
+ for(const [u,f] of Object.entries(S.friends))rows.push({u,n:f.n,c:fColor(f),e:f.e,hm:f.hm,xp:f.xp,cs:[...f.ci],km:f.km||0,nm:f.m.filter(id=>PI[id]).length,t:f.t});
+ for(const r of rows)r.cs=r.cs.filter(i=>CI[i]);return rows}
+/* Tarjeta de cada persona en el ranking: igual que la de «Tu mundo» */
+function rkCard(r,i,nf){const c=CI[r.hm],nc=r.cs.length,t=NCT()||197,R=28,C=2*Math.PI*R,frac=Math.max(nc?.02:0,nc/t),pc=nc/t*100,pcs=pc>0&&pc<1?'&lt;1':Math.round(pc);
+ const nco=new Set(r.cs.map(k=>CI[k].reg)).size,fl=nc?r.cs.slice(0,5).map(k=>flagImg(k,'wf')).join('')+(nc>5?`<span class="wf wmore">+${nc-5}</span>`:''):'<em>Aún sin países</em>';
+ const sub=[r.me?esc(S.name):'',c?flagImg(r.hm,'')+esc(c.n):'',!r.me&&r.t&&ago(r.t)?ago(r.t):''].filter(Boolean).join(' · ');
+ return `<button class="rkc${r.me?' rme':''}" style="--paint:${r.c}" ${r.me?'data-a="me"':`data-f="${r.u}"`}>
+ <span class="rkh">${nf?`<span class="rkp hx${i<3?' p'+(i+1):''}">${i+1}</span>`:''}<span class="rav">${avIn(r)}</span>
+  <span class="rkn"><b>${r.me?'Tú':esc(r.n)}</b><small>${sub}</small></span>${r.xp!=null?`<span class="rklv">Nv. ${lvl(r.xp)}</span>`:''}</span>
+ <span class="wtop"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
+  <span class="wid"><b>${nco} <i>de 6 continentes</i></b><span class="wfl">${fl}</span></span></span>
+ <span class="wst"><span><b>${nc}</b><small>de ${t} países</small></span><span><b>${fmt(r.nm)}</b><small>lugares</small></span><span><b>${r.km<10?fmt(r.km,1):fmt(Math.round(r.km))}</b><small>km recorridos</small></span></span></button>`}
 function rRank(){if(!FLAGS)needFlags().then(()=>{if(tab==='rank'&&!$('#fback'))rRank()});
- const rows=rkRows().sort((a,b)=>rkVal(b)-rkVal(a)||(a.me?-1:b.me?1:0)),nf=rows.length-1;
- $('#sheetIn').innerHTML=`<h2 style="margin:0">Ranking</h2><p class="mute" style="margin:6px 0 0">Compite con tus amigos: quién ha visto más mundo.</p>
- <div class="rkm">${RKM.map(([k,t])=>`<button data-rk="${k}" class="${rkM===k?'on':''}">${t}</button>`).join('')}</div>
- ${rows.map((r,i)=>{const c=CI[r.hm];return `<button class="rkr${r.me?' rme':''}" ${r.me?'data-a="me"':`data-f="${r.u}"`}><span class="rkp hx${i<3&&nf?' p'+(i+1):''}">${i+1}</span>
-  <span class="av hx" style="background:${r.c}">${r.av?`<img alt="" src="${r.av}">`:EMOS.includes(r.e)?r.e:initial(r.n)}</span>
-  <span><b>${esc(r.n)}${r.me?' (tú)':''}</b><small>${c?flagImg(r.hm,'')+esc(c.n):''}${!r.me&&r.t&&ago(r.t)?(c?' · ':'')+ago(r.t):''}</small></span><strong>${rkTxt(r)}</strong></button>`}).join('')}
- ${nf?'':`<div class="rkempty" style="margin-top:6px"><div class="hx"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M17 11v6M14 14h6"/></svg></div><b>Aún no tienes rivales</b><p>Manda tu enlace a tus amigos. Cuando te manden el suyo, aparecerán aquí y podréis competir.</p></div>`}
+ const sc=r=>(r.xp==null?-1:r.xp),rows=rkRows().sort((a,b)=>sc(b)-sc(a)||b.cs.length-a.cs.length||(a.me?-1:b.me?1:0)),nf=rows.length-1;
+ $('#sheetIn').innerHTML=`<h2 style="margin:0">Ranking</h2><p class="mute" style="margin:6px 0 14px">Compite con tus amigos: quién ha visto más mundo.</p>
+ ${rows.map((r,i)=>rkCard(r,i,nf)).join('')}
+ ${nf?'':`<div class="rkempty"><div class="hx"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M17 11v6M14 14h6"/></svg></div><b>Aún no tienes rivales</b><p>Manda tu enlace a tus amigos. Cuando te manden el suyo, aparecerán aquí con su tarjeta, como la tuya.</p></div>`}
  <div class="acts" style="margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-a="share">Invitar amigos</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
  ${nf?'<p class="mute" style="font-size:13px;margin:10px 2px 0">Los datos de cada amigo son los de su último enlace. Para actualizarlos, pídele que te lo vuelva a mandar.</p>':''}
  <div class="rkglob"><div class="hx"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></div><div><b>Ranking mundial<em>Pronto</em></b><small>Compite con todo el mundo y con la gente de tu país en ligas semanales.</small></div></div>`;
- $('#sheetIn').onclick=e=>{const k=e.target.closest('[data-rk]');if(k){rkM=k.dataset.rk;rRank();return}
-  const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
+ $('#sheetIn').onclick=e=>{const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(a==='me'){openSheet('me');return}if(a==='share'){shareMe();return}if(a==='addf'){addFriendModal();return}}}
 async function pickPhoto(f){if(!f)return false;try{const url=URL.createObjectURL(f),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});
  const n=256,c=document.createElement('canvas'),m=Math.min(im.naturalWidth,im.naturalHeight);c.width=c.height=n;c.getContext('2d').drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,n,n);URL.revokeObjectURL(url);
@@ -1587,7 +1635,7 @@ function rEdit(){const p=PF();needFlags();
  $('#sheet').scrollTop=0;
  const keep=()=>{S.name=$('#enm').value.trim().slice(0,24)||'Explorador';p.home=$('#ehome').value;if(!p.home)delete p.home;delete p.u;delete p.bio;delete p.cov;delete p.med;save();hud()};
  const av=()=>{$('#eav').innerHTML=avHTML();$('#sheetIn [data-e="noav"]').hidden=!(p.av||p.em);$('#sheetIn .ems').querySelectorAll('button').forEach(x=>x.classList.toggle('on',!p.av&&x.dataset.em===p.em))};
- $('#enm').oninput=()=>{if(!p.av&&!p.em)$('#eav').innerHTML=`<div class="hx">${initial($('#enm').value)}</div>`};
+ $('#enm').oninput=()=>{if(!p.av&&!p.em)$('#eav').innerHTML=`<div class="avc">${initial($('#enm').value)}</div>`};
  $('#efile').onchange=async e=>{if(await pickPhoto(e.target.files[0])){av();toast('Foto de perfil lista')}e.target.value=''};
  $('#sheetIn').onclick=e=>{if(e.target.closest('#eback')||e.target.closest('#esave')){keep();rMe();if(e.target.closest('#esave'))toast('Perfil guardado');return}
   const em=e.target.closest('[data-em]');if(em){p.em=em.dataset.em;delete p.av;save();av();return}
@@ -1596,10 +1644,9 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  if(!FLAGS&&PF().home)needFlags().then(()=>{if(tab==='me'&&!$('#sheetIn .ped')&&!$('#fback'))rMe()});
  $('#sheetIn').innerHTML=`${pfHTML(s,l,a,b,na)}
  ${(()=>{const ys=yearsWithData(),y=ys[0]||new Date().getFullYear(),w=W(),nw=Object.keys(w.c).length+Object.keys(w.p).length;
-  return `<div class="mlife"><button class="myr" data-a="wrap" data-y="${y}"><small>Tu resumen</small><b>Tu ${y} en Trace Map</b><small>Kilómetros, países, lugares y tu mejor día</small>${ys.length>1?`<div class="myrs">${ys.slice(1,5).map(x=>`<span data-a="wrap" data-y="${x}">${x}</span>`).join('')}</div>`:''}</button>
-  <button data-a="sharemap"><span class="mic">📸</span><b>Imagen de tu mapa</b><small>Para subirla a Instagram o WhatsApp</small></button>
-  <button data-a="life"><span class="mic">🕰️</span><b>Toda tu vida</b><small>Importa tu historial de Google Maps</small></button>
-  <button data-a="wish" style="grid-column:1/-1;min-height:0"><span class="mic">⭐</span><b>Lista de deseos</b><small>${nw?`${Object.keys(w.c).length} países y ${Object.keys(w.p).length} lugares a los que quieres ir`:'Marca países y lugares con «Quiero ir»'}</small></button></div>`})()}
+  return `<div class="mlife"><button class="myr" data-a="wrap" data-y="${y}"><small>Tu resumen</small><b>Tu ${y} en Trace Map</b><small>Kilómetros, países, lugares, tu mejor día y tu mapa</small>${ys.length>1?`<div class="myrs">${ys.slice(1,5).map(x=>`<span data-a="wrap" data-y="${x}">${x}</span>`).join('')}</div>`:''}</button>
+  <button class="mlv" data-a="life"><span class="mlvt"><b>Toda tu vida en el mapa</b><small>Importa tu historial de Google Maps y se pintarán todos los sitios donde has estado estos años.</small><span class="mlvb">Importar historial</span></span><svg class="mlvi" viewBox="0 0 112 120" aria-hidden="true"><g class="g"><polygon points="-4.0,-4.4 3.3,-0.2 3.3,8.2 -4.0,12.4 -11.3,8.2 -11.3,-0.2"/><polygon points="11.6,-4.4 18.9,-0.2 18.9,8.2 11.6,12.4 4.3,8.2 4.3,-0.2"/><polygon points="27.2,-4.4 34.5,-0.2 34.5,8.2 27.2,12.4 19.9,8.2 19.9,-0.2"/><polygon points="42.8,-4.4 50.0,-0.2 50.0,8.2 42.8,12.4 35.5,8.2 35.5,-0.2"/><polygon points="58.4,-4.4 65.6,-0.2 65.6,8.2 58.4,12.4 51.1,8.2 51.1,-0.2"/><polygon points="73.9,-4.4 81.2,-0.2 81.2,8.2 73.9,12.4 66.7,8.2 66.7,-0.2"/><polygon points="89.5,-4.4 96.8,-0.2 96.8,8.2 89.5,12.4 82.3,8.2 82.3,-0.2"/><polygon points="105.1,-4.4 112.4,-0.2 112.4,8.2 105.1,12.4 97.8,8.2 97.8,-0.2"/><polygon points="120.7,-4.4 128.0,-0.2 128.0,8.2 120.7,12.4 113.4,8.2 113.4,-0.2"/><polygon points="3.8,9.1 11.1,13.3 11.1,21.7 3.8,25.9 -3.5,21.7 -3.5,13.3"/><polygon points="19.4,9.1 26.7,13.3 26.7,21.7 19.4,25.9 12.1,21.7 12.1,13.3"/><polygon points="35.0,9.1 42.2,13.3 42.2,21.7 35.0,25.9 27.7,21.7 27.7,13.3"/><polygon points="50.6,9.1 57.8,13.3 57.8,21.7 50.6,25.9 43.3,21.7 43.3,13.3"/><polygon points="66.1,9.1 73.4,13.3 73.4,21.7 66.1,25.9 58.9,21.7 58.9,13.3"/><polygon points="81.7,9.1 89.0,13.3 89.0,21.7 81.7,25.9 74.5,21.7 74.5,13.3"/><polygon points="97.3,9.1 104.6,13.3 104.6,21.7 97.3,25.9 90.1,21.7 90.1,13.3"/><polygon points="112.9,9.1 120.2,13.3 120.2,21.7 112.9,25.9 105.6,21.7 105.6,13.3"/><polygon points="128.5,9.1 135.8,13.3 135.8,21.7 128.5,25.9 121.2,21.7 121.2,13.3"/><polygon points="-4.0,22.6 3.3,26.8 3.3,35.2 -4.0,39.4 -11.3,35.2 -11.3,26.8"/><polygon points="11.6,22.6 18.9,26.8 18.9,35.2 11.6,39.4 4.3,35.2 4.3,26.8"/><polygon points="27.2,22.6 34.5,26.8 34.5,35.2 27.2,39.4 19.9,35.2 19.9,26.8"/><polygon points="42.8,22.6 50.0,26.8 50.0,35.2 42.8,39.4 35.5,35.2 35.5,26.8"/><polygon points="58.4,22.6 65.6,26.8 65.6,35.2 58.4,39.4 51.1,35.2 51.1,26.8"/><polygon points="73.9,22.6 81.2,26.8 81.2,35.2 73.9,39.4 66.7,35.2 66.7,26.8"/><polygon points="89.5,22.6 96.8,26.8 96.8,35.2 89.5,39.4 82.3,35.2 82.3,26.8"/><polygon points="105.1,22.6 112.4,26.8 112.4,35.2 105.1,39.4 97.8,35.2 97.8,26.8"/><polygon points="120.7,22.6 128.0,26.8 128.0,35.2 120.7,39.4 113.4,35.2 113.4,26.8"/><polygon points="3.8,36.1 11.1,40.3 11.1,48.7 3.8,52.9 -3.5,48.7 -3.5,40.3"/><polygon points="19.4,36.1 26.7,40.3 26.7,48.7 19.4,52.9 12.1,48.7 12.1,40.3"/><polygon points="35.0,36.1 42.2,40.3 42.2,48.7 35.0,52.9 27.7,48.7 27.7,40.3"/><polygon points="50.6,36.1 57.8,40.3 57.8,48.7 50.6,52.9 43.3,48.7 43.3,40.3"/><polygon points="66.1,36.1 73.4,40.3 73.4,48.7 66.1,52.9 58.9,48.7 58.9,40.3"/><polygon points="81.7,36.1 89.0,40.3 89.0,48.7 81.7,52.9 74.5,48.7 74.5,40.3"/><polygon points="97.3,36.1 104.6,40.3 104.6,48.7 97.3,52.9 90.1,48.7 90.1,40.3"/><polygon points="112.9,36.1 120.2,40.3 120.2,48.7 112.9,52.9 105.6,48.7 105.6,40.3"/><polygon points="128.5,36.1 135.8,40.3 135.8,48.7 128.5,52.9 121.2,48.7 121.2,40.3"/><polygon points="-4.0,49.6 3.3,53.8 3.3,62.2 -4.0,66.4 -11.3,62.2 -11.3,53.8"/><polygon points="11.6,49.6 18.9,53.8 18.9,62.2 11.6,66.4 4.3,62.2 4.3,53.8"/><polygon points="27.2,49.6 34.5,53.8 34.5,62.2 27.2,66.4 19.9,62.2 19.9,53.8"/><polygon points="42.8,49.6 50.0,53.8 50.0,62.2 42.8,66.4 35.5,62.2 35.5,53.8"/><polygon points="58.4,49.6 65.6,53.8 65.6,62.2 58.4,66.4 51.1,62.2 51.1,53.8"/><polygon points="73.9,49.6 81.2,53.8 81.2,62.2 73.9,66.4 66.7,62.2 66.7,53.8"/><polygon points="89.5,49.6 96.8,53.8 96.8,62.2 89.5,66.4 82.3,62.2 82.3,53.8"/><polygon points="105.1,49.6 112.4,53.8 112.4,62.2 105.1,66.4 97.8,62.2 97.8,53.8"/><polygon points="120.7,49.6 128.0,53.8 128.0,62.2 120.7,66.4 113.4,62.2 113.4,53.8"/><polygon points="3.8,63.1 11.1,67.3 11.1,75.7 3.8,79.9 -3.5,75.7 -3.5,67.3"/><polygon points="19.4,63.1 26.7,67.3 26.7,75.7 19.4,79.9 12.1,75.7 12.1,67.3"/><polygon points="35.0,63.1 42.2,67.3 42.2,75.7 35.0,79.9 27.7,75.7 27.7,67.3"/><polygon points="50.6,63.1 57.8,67.3 57.8,75.7 50.6,79.9 43.3,75.7 43.3,67.3"/><polygon points="66.1,63.1 73.4,67.3 73.4,75.7 66.1,79.9 58.9,75.7 58.9,67.3"/><polygon points="81.7,63.1 89.0,67.3 89.0,75.7 81.7,79.9 74.5,75.7 74.5,67.3"/><polygon points="97.3,63.1 104.6,67.3 104.6,75.7 97.3,79.9 90.1,75.7 90.1,67.3"/><polygon points="112.9,63.1 120.2,67.3 120.2,75.7 112.9,79.9 105.6,75.7 105.6,67.3"/><polygon points="128.5,63.1 135.8,67.3 135.8,75.7 128.5,79.9 121.2,75.7 121.2,67.3"/><polygon points="-4.0,76.6 3.3,80.8 3.3,89.2 -4.0,93.4 -11.3,89.2 -11.3,80.8"/><polygon points="11.6,76.6 18.9,80.8 18.9,89.2 11.6,93.4 4.3,89.2 4.3,80.8"/><polygon points="27.2,76.6 34.5,80.8 34.5,89.2 27.2,93.4 19.9,89.2 19.9,80.8"/><polygon points="42.8,76.6 50.0,80.8 50.0,89.2 42.8,93.4 35.5,89.2 35.5,80.8"/><polygon points="58.4,76.6 65.6,80.8 65.6,89.2 58.4,93.4 51.1,89.2 51.1,80.8"/><polygon points="73.9,76.6 81.2,80.8 81.2,89.2 73.9,93.4 66.7,89.2 66.7,80.8"/><polygon points="89.5,76.6 96.8,80.8 96.8,89.2 89.5,93.4 82.3,89.2 82.3,80.8"/><polygon points="105.1,76.6 112.4,80.8 112.4,89.2 105.1,93.4 97.8,89.2 97.8,80.8"/><polygon points="120.7,76.6 128.0,80.8 128.0,89.2 120.7,93.4 113.4,89.2 113.4,80.8"/><polygon points="3.8,90.1 11.1,94.3 11.1,102.7 3.8,106.9 -3.5,102.7 -3.5,94.3"/><polygon points="19.4,90.1 26.7,94.3 26.7,102.7 19.4,106.9 12.1,102.7 12.1,94.3"/><polygon points="35.0,90.1 42.2,94.3 42.2,102.7 35.0,106.9 27.7,102.7 27.7,94.3"/><polygon points="50.6,90.1 57.8,94.3 57.8,102.7 50.6,106.9 43.3,102.7 43.3,94.3"/><polygon points="66.1,90.1 73.4,94.3 73.4,102.7 66.1,106.9 58.9,102.7 58.9,94.3"/><polygon points="81.7,90.1 89.0,94.3 89.0,102.7 81.7,106.9 74.5,102.7 74.5,94.3"/><polygon points="97.3,90.1 104.6,94.3 104.6,102.7 97.3,106.9 90.1,102.7 90.1,94.3"/><polygon points="112.9,90.1 120.2,94.3 120.2,102.7 112.9,106.9 105.6,102.7 105.6,94.3"/><polygon points="128.5,90.1 135.8,94.3 135.8,102.7 128.5,106.9 121.2,102.7 121.2,94.3"/><polygon points="-4.0,103.6 3.3,107.8 3.3,116.2 -4.0,120.4 -11.3,116.2 -11.3,107.8"/><polygon points="11.6,103.6 18.9,107.8 18.9,116.2 11.6,120.4 4.3,116.2 4.3,107.8"/><polygon points="27.2,103.6 34.5,107.8 34.5,116.2 27.2,120.4 19.9,116.2 19.9,107.8"/><polygon points="42.8,103.6 50.0,107.8 50.0,116.2 42.8,120.4 35.5,116.2 35.5,107.8"/><polygon points="58.4,103.6 65.6,107.8 65.6,116.2 58.4,120.4 51.1,116.2 51.1,107.8"/><polygon points="73.9,103.6 81.2,107.8 81.2,116.2 73.9,120.4 66.7,116.2 66.7,107.8"/><polygon points="89.5,103.6 96.8,107.8 96.8,116.2 89.5,120.4 82.3,116.2 82.3,107.8"/><polygon points="105.1,103.6 112.4,107.8 112.4,116.2 105.1,120.4 97.8,116.2 97.8,107.8"/><polygon points="120.7,103.6 128.0,107.8 128.0,116.2 120.7,120.4 113.4,116.2 113.4,107.8"/></g><g class="t"><polygon points="105.1,22.6 112.4,26.8 112.4,35.2 105.1,39.4 97.8,35.2 97.8,26.8" style="opacity:0.95"/><polygon points="81.7,36.1 89.0,40.3 89.0,48.7 81.7,52.9 74.5,48.7 74.5,40.3" style="opacity:0.8"/><polygon points="97.3,36.1 104.6,40.3 104.6,48.7 97.3,52.9 90.1,48.7 90.1,40.3" style="opacity:0.6"/><polygon points="58.4,49.6 65.6,53.8 65.6,62.2 58.4,66.4 51.1,62.2 51.1,53.8" style="opacity:0.85"/><polygon points="73.9,49.6 81.2,53.8 81.2,62.2 73.9,66.4 66.7,62.2 66.7,53.8" style="opacity:0.7"/><polygon points="50.6,63.1 57.8,67.3 57.8,75.7 50.6,79.9 43.3,75.7 43.3,67.3" style="opacity:0.9"/><polygon points="42.8,76.6 50.0,80.8 50.0,89.2 42.8,93.4 35.5,89.2 35.5,80.8" style="opacity:0.65"/><polygon points="19.4,90.1 26.7,94.3 26.7,102.7 19.4,106.9 12.1,102.7 12.1,94.3" style="opacity:0.75"/><polygon points="35.0,90.1 42.2,94.3 42.2,102.7 35.0,106.9 27.7,102.7 27.7,94.3" style="opacity:0.8"/></g><path class="r" d="M14,104 C 30 96, 36 86, 48 80 S 60 62, 74 60 S 92 44, 98 30"/><circle class="s" cx="14" cy="104" r="4.5"/><path class="p" d="M98 8a10 10 0 0110 10c0 7.5-10 18-10 18S88 25.5 88 18a10 10 0 0110-10z"/><circle cx="98" cy="18" r="3.6" fill="#0b1433"/></svg></button>
+  <button class="mwi" data-a="wish"><span class="mwic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg></span><span><b>Lista de deseos</b><small>${nw?`${Object.keys(w.c).length} países y ${Object.keys(w.p).length} lugares a los que quieres ir`:'Marca países y lugares con «Quiero ir»'}</small></span><svg class="mwar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>`})()}
  <h3>Misiones de hoy</h3>
  ${ms.map(x=>{const p=Math.min(x.g,progOf(x)),c=claimed(x),ok=p>=x.g;return `<div class="mis${c?' done':''}"><b>${esc(x.t)}</b><div class="bar"><i style="width:${p/x.g*100}%"></i></div><small>${x.k==='km'?fmt(p,1)+' de '+x.g+' km':Math.floor(p)+' de '+x.g}</small><div class="r">${c?'<small style="color:#16a34a">Hecha</small>':ok?`<button class="btn sun" data-claim="${x.id}">Cobrar</button>`:`<span class="xp">+${x.x} XP</span>`}</div></div>`}).join('')}
  <div class="mhead"><h3>Medallas</h3><span class="mute" style="font-weight:700">${na} de ${ACH.length}</span></div>
