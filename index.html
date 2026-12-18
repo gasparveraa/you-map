@@ -1185,11 +1185,13 @@ map.on('mouseenter','mons',()=>map.getCanvas().style.cursor='pointer');map.on('m
 let gpsId=null,lastFix=null;
 /* Dentro de la app de iPhone (Capacitor) se usa el GPS nativo, que sigue pintando con la app cerrada o el móvil bloqueado */
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
-const BGGEO=NATIVE&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('BackgroundGeolocation'):null;
+const TG=NATIVE&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('TraceGeo'):null,BGGEO=TG;
+/* Cuándo se pintan hexágonos: 'always' (también con la app cerrada, solo en la app del iPhone), 'open' (con la app abierta) u 'off' (GPS apagado: no gasta batería) */
+const GPM=()=>{if(S.gpsOff){S.gm='off';delete S.gpsOff}if(!['always','open','off'].includes(S.gm)||(S.gm==='always'&&!TG))S.gm=TG?'always':'open';return S.gm};
 /* En el móvil solo se pinta con el GPS (no se puede ir tocando el mapa). Tocar el mapa para caminar queda solo en el ordenador, para probar */
 const canWalk=()=>!NATIVE&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 const canGPS=()=>!!BGGEO||('geolocation' in navigator&&!/claude/i.test(location.hostname));
-function gpsStop(){if(gpsId!==null)try{if(BGGEO)BGGEO.removeWatcher({id:gpsId});else navigator.geolocation.clearWatch(gpsId)}catch(e){}gpsId=null;S.gps=0;save();lastFix=null;$('#loc').classList.remove('on');hint('')}
+function gpsStop(){if(gpsId!==null)try{if(TG)TG.stop();else navigator.geolocation.clearWatch(gpsId)}catch(e){}gpsId=null;S.gps=0;save();lastFix=null;$('#loc').classList.remove('on');hint('')}
 function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no deja usar tu ubicación. Toca el mapa y tu personaje caminará hasta allí. Para caminar de verdad, abre Trace Map desde gasparveraa.github.io/you-map.</p>')}
 /* Andando, corriendo, en coche y en tren se pinta y cuentan los km. En avión no. Es avión si:
    - va a más de 380 km/h (el AVE va a unos 300 y los trenes más rápidos de China a 350),
@@ -1219,17 +1221,20 @@ function onFix(p){const {latitude:la,longitude:ln,accuracy:ac,altitude:al,speed:
   const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],d/n/1000)}
 /* El botón de abajo a la derecha solo centra el mapa en ti (y enciende la ubicación si estaba apagada) */
 function gpsDenied(loud){gpsStop();if(!loud&&S.gpsNo)return;S.gpsNo=1;save();
- modal('<h2>Sin tu ubicación</h2><p>Sin ubicación el mapa no se pinta solo. Puedes activarla en Ajustes del iPhone, Privacidad, Localización.</p><p>Mientras tanto, marca a mano dónde has estado: toca un país o una provincia en el mapa y pulsa <b>Ya he estado</b>.</p>',BGGEO?[['Abrir Ajustes','btn',()=>BGGEO.openSettings()],['Entendido','btn alt',null]]:[['Entendido','btn',null]])}
-function gpsStart(loud){if(gpsId!==null)return;if(!canGPS()){if(loud)gpsFail();return}walk=null;delete S.gpsOff;$('#loc').classList.add('on');if(loud)hint('Buscando tu ubicación');
- if(BGGEO){gpsNative(loud);return}
+ modal('<h2>Sin tu ubicación</h2><p>Sin ubicación el mapa no se pinta solo. Puedes activarla en Ajustes del iPhone, Privacidad, Localización.</p><p>Mientras tanto, marca a mano dónde has estado: toca un país o una provincia en el mapa y pulsa <b>Ya he estado</b>.</p>',TG?[['Abrir Ajustes','btn',()=>TG.openSettings()],['Entendido','btn alt',null]]:[['Entendido','btn',null]])}
+function gpsStart(loud){if(gpsId!==null||GPM()==='off')return;if(!canGPS()){if(loud)gpsFail();return}walk=null;$('#loc').classList.add('on');if(loud)hint('Buscando tu ubicación');
+ if(TG){gpsNative(loud);return}
  try{gpsId=navigator.geolocation.watchPosition(x=>{delete S.gpsNo;onFix(x)},er=>{if(er&&er.code===1)gpsDenied(loud);else if(loud){gpsStop();hint('No se encuentra tu ubicación',3000)}},{enableHighAccuracy:true,maximumAge:2000,timeout:25000})}catch(e){if(loud)gpsFail()}}
-$('#loc').onclick=()=>{followMe=true;document.body.classList.remove('globe');map.easeTo({center:[S.pos[1],S.pos[0]],zoom:Math.max(map.getZoom(),15),duration:800});if(gpsId===null)gpsStart(true)};
-function gpsNative(loud){S.gps=1;save();gpsId='…';
-  BGGEO.addWatcher({backgroundMessage:'Trace Map sigue pintando tu camino',backgroundTitle:'Trace Map',requestPermissions:true,stale:false,distanceFilter:15},(loc,err)=>{
-   if(err){if(err.code==='NOT_AUTHORIZED')gpsDenied(loud);return}
-   if(loc){delete S.gpsNo;onFix({coords:{latitude:loc.latitude,longitude:loc.longitude,accuracy:loc.accuracy,altitude:loc.altitude,speed:loc.speed},timestamp:loc.time||Date.now()})}}).then(id=>{if(gpsId===null)BGGEO.removeWatcher({id});else gpsId=id}).catch(()=>gpsFail())}
+$('#loc').onclick=()=>{followMe=true;document.body.classList.remove('globe');map.easeTo({center:[S.pos[1],S.pos[0]],zoom:Math.max(map.getZoom(),15),duration:800});if(GPM()==='off')hint('Pintar hexágonos está apagado en Ajustes',3000);else if(gpsId===null)gpsStart(true)};
+/* App del iPhone: el GPS lo lleva la parte nativa (TraceGeo.swift), que guarda las posiciones aunque la app esté cerrada.
+   La web las recoge al llegar y al volver a abrir la app */
+let tgL=false,tgBusy=false;
+async function tgDrain(){if(!TG||tgBusy)return;tgBusy=true;try{const r=await TG.drain();for(const p of (r&&r.points)||[])onFix({coords:{latitude:p.la,longitude:p.ln,accuracy:p.ac,altitude:p.al==null?null:p.al,speed:p.sp==null?null:p.sp},timestamp:p.t})}catch(e){}tgBusy=false}
+function gpsNative(loud){gpsId='native';S.gps=1;save();
+ if(!tgL){tgL=true;TG.addListener('points',tgDrain);TG.addListener('auth',a=>{if(a&&a.status==='denied'&&gpsId!==null)gpsDenied(false)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tgDrain()})}
+ TG.start({mode:GPM()}).then(r=>{if(r&&r.auth==='denied')gpsDenied(loud);tgDrain()}).catch(()=>gpsFail())}
 /* Al abrir la app se pide la ubicación para ir pintando solo (salvo que la hayas apagado en Ajustes) */
-setTimeout(()=>{if(!S.gpsOff&&canGPS())gpsStart(false)},1500);
+setTimeout(()=>{if(TG)tgDrain();if(GPM()!=='off'&&canGPS())gpsStart(false)},1500);
 const DEMO=[[40.4169,-3.7035],[40.4155,-3.7074],[40.4163,-3.7112],[40.418,-3.7143],[40.4215,-3.7155],[40.424,-3.7177],[40.4232,-3.7121],[40.4195,-3.7015],[40.42,-3.6887]];
 function demo(){const go=()=>{let i=0;const nx=()=>{i++;if(i<DEMO.length)walkTo(DEMO[i],nx)};walkTo(DEMO[0],nx)};
   if(hav(S.pos,DEMO[0])>5000){flyTo(DEMO[0],'Madrid');setTimeout(go,2600)}else{map.jumpTo({center:[S.pos[1],S.pos[0]],zoom:14.5});go()}}
@@ -1679,7 +1684,8 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  <details><summary>Ajustes</summary>
   <div class="set"><b>Color de tus hexágonos</b><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
   <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${MODE()==='sat'?'on':''}">Satélite</button><button data-ms="map" class="${MODE()==='map'?'on':''}">Mapa</button></div><p>Se ve en tu web; dentro de Claude solo está el mapa sencillo.</p></div>
-  <div class="set"><b>Pintar con tu ubicación</b><p>${S.gpsOff?'Apagado: el mapa no se pinta solo. Puedes marcar a mano países y provincias.':'Encendido: el mapa se pinta solo por donde vas.'}</p><div><button class="btn alt" data-a="${S.gpsOff?'gpson':'gpsoff'}">${S.gpsOff?'Encender':'Apagar'}</button></div></div>
+  <div class="set"><b>Pintar hexágonos</b><div class="pills" id="gmode" style="margin:0;flex-wrap:wrap">${TG?`<button data-gm="always" class="${GPM()==='always'?'on':''}">Siempre</button>`:''}<button data-gm="open" class="${GPM()==='open'?'on':''}">Con la app abierta</button><button data-gm="off" class="${GPM()==='off'?'on':''}">No pintar</button></div>
+   <p>${GPM()==='always'?'Pinta aunque cierres la app. Para ahorrar batería, el GPS se apaga solo cuando llevas un rato quieto. En el iPhone, da permiso de ubicación «Siempre».':GPM()==='open'?(TG?'Solo pinta mientras tienes la app abierta. Gasta menos batería.':'Solo pinta mientras tienes la web abierta. Para pintar con la app cerrada hace falta la app del iPhone.'):'El GPS está apagado y no gasta batería. Puedes marcar a mano países y provincias tocándolos en el mapa.'}</p></div>
   <div class="set"><b>Pasar tu progreso a otro móvil</b><p>Copia el código, pégalo aquí mismo en el otro dispositivo y pulsa Cargar.</p><textarea id="bk" aria-label="Código de progreso"></textarea><div class="acts"><button class="btn alt" data-a="copy">Copiar</button><button class="btn alt" data-a="load">Cargar</button></div></div>
   ${canWalk()?`<div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>`:''}
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
@@ -1688,11 +1694,11 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  $('#sheetIn').onclick=e=>{const cl=e.target.closest('[data-claim]');if(cl){claim(cl.dataset.claim);return}
   const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}
+  const gm=e.target.closest('[data-gm]');if(gm){S.gm=gm.dataset.gm;save();gpsStop();if(S.gm!=='off')gpsStart(true);toast(S.gm==='off'?'Ya no se pintan hexágonos':S.gm==='always'?'Se pinta siempre, también con la app cerrada':'Se pinta con la app abierta');rMe();$('#sheetIn details').open=true;return}
   const ms=e.target.closest('[data-ms]');if(ms){S.ms=ms.dataset.ms;save();applyMapMode();$('#msty').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ms));return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(!a)return;
   if(a==='edit'){rEdit();return}
-  if(a==='gpsoff'){gpsStop();S.gpsOff=1;save();toast('Ubicación apagada');rMe();$('#sheetIn details').open=true;return}
-  if(a==='gpson'){delete S.gpsOff;save();gpsStart(true);rMe();$('#sheetIn details').open=true;return}
+
   if(a==='allmed'){medAll=!medAll;rMe();return}
   if(a==='demo'){closeSheet();demo()}
   if(a==='wrap'){openWrap(+(e.target.closest('[data-y]')||{}).dataset.y||new Date().getFullYear());return}
