@@ -667,12 +667,15 @@ const me=HASGL?new maplibregl.Marker({element:meEl}).setLngLat([S.pos[1],S.pos[0
 const EMPTY={type:'FeatureCollection',features:[]};
 const MONS=['mons','mons1','mons0'];
 /* Zoom desde el que se ve cada grupo de lugares. Al alejarte se quedan 3 segundos antes de irse */
-const MONZ={mons:3.6,mons1:5.5,mons0:7.5},monOn={},monHold={};
+const MONZ={mons:3.6,mons1:5.5,mons0:7.5},monOn={},monHold={},monTouch=new Set();
+const monStop=id=>{if(monHold[id]){clearTimeout(monHold[id]);monHold[id]=null;map.setPaintProperty(id,'icon-opacity',1);map.setPaintProperty(id,'text-opacity',1)}};
 function monVis(){if(!mapReady)return;const z=map.getZoom();
  for(const id of MONS){if(!map.getLayer(id))continue;const want=!S.clean&&z>=MONZ[id];
   if(want){if(monHold[id]){clearTimeout(monHold[id]);monHold[id]=null;map.setPaintProperty(id,'icon-opacity',1);map.setPaintProperty(id,'text-opacity',1)}
    if(monOn[id]!==true){map.setLayoutProperty(id,'visibility','visible');monOn[id]=true}continue}
   if(S.clean||monOn[id]!==true){if(monOn[id]!==false){map.setLayoutProperty(id,'visibility','none');monOn[id]=false}continue}
+  /* con el dedo en la pantalla no se quitan; la cuenta de 3 segundos empieza al soltar y vuelve a empezar si tocas otra vez */
+  if(monTouch.size){monStop(id);continue}
   if(!monHold[id])monHold[id]=setTimeout(()=>{map.setPaintProperty(id,'icon-opacity',0);map.setPaintProperty(id,'text-opacity',0);
    monHold[id]=setTimeout(()=>{monHold[id]=null;map.setPaintProperty(id,'icon-opacity',1);map.setPaintProperty(id,'text-opacity',1);monOn[id]=undefined;monVis()},450)},3000)}}
 const BIG='NotoSansMedium',REG='NotoSansRegular',ITA='NotoSansItalic';
@@ -782,7 +785,11 @@ async function initMap(){
  for(const cat in G)for(let r=0;r<4;r++)for(const u of [0,1])map.addImage(`m-${cat}-${r}-${u}`,hexImg(cat,r,u),{pixelRatio:2});
  map.addImage('chest',chestImg(),{pixelRatio:2});map.on('styleimagemissing',onMissing);
  for(const l of layers(TH()))map.addLayer(l);
- renderMons();renderHex();updVisited();mapReady=true;map.on('zoom',worldVis);map.on('zoom',monVis);monVis();map.on('move',skyGlow);applySky();const meSz=()=>{const z=map.getZoom();meEl.classList.toggle('me-s',z<4);meEl.classList.toggle('me-m',z>=4&&z<7)};map.on('zoom',meSz);meSz();worldCard();worldVis();setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r,id:p.id}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F});applyShow()}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
+ renderMons();renderHex();updVisited();mapReady=true;map.on('zoom',worldVis);map.on('zoom',monVis);monVis();
+ {const cc=map.getCanvasContainer(),up=e=>{if(monTouch.delete(e.pointerId)&&!monTouch.size)monVis()};
+  cc.addEventListener('pointerdown',e=>{monTouch.add(e.pointerId);monVis()});
+  addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  addEventListener('touchend',e=>{if(!e.touches.length&&monTouch.size){monTouch.clear();monVis()}},{passive:true})}map.on('move',skyGlow);applySky();const meSz=()=>{const z=map.getZoom();meEl.classList.toggle('me-s',z<4);meEl.classList.toggle('me-m',z>=4&&z<7)};map.on('zoom',meSz);meSz();worldCard();worldVis();setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r,id:p.id}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F});applyShow()}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
  for(const c of pending.splice(0))checkCountry(c);
  getJSON('map/detail.json',false).then(d=>{for(const k of ['roads','urban','admin1'])map.getSource(k).setData(topojson.feature(d,d.objects[k]))}).catch(()=>{});
  tryOnline();onboarding()}
