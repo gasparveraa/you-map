@@ -483,7 +483,8 @@ textarea{width:100%;min-height:80px;background:var(--soft);border:0;border-radiu
 .phw .badge{position:absolute;left:16px;bottom:-1px;width:54px;height:61px;display:grid;place-items:center;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
 .phw .badge svg{width:26px;height:26px;fill:#fff}
 .phw.lock img{filter:grayscale(.85)}
-.cred{position:absolute;right:10px;bottom:8px;font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);text-decoration:none}
+.cred{position:absolute;right:10px;bottom:8px;left:58px;text-align:right;font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cred a{color:#fff;text-decoration:none}
+.crd{text-align:left}.crd h3{font:800 15px var(--hd);margin:18px 0 6px}.crd p{margin:0 0 6px;font-size:14px}.crd a{color:var(--blue,#2e5bff)}.crd details{margin-top:8px;padding-top:2px}.crd summary{font:700 14px var(--bd,inherit);padding:8px 0}.crd pre{white-space:pre-wrap;font-size:11px;line-height:1.4;max-height:40vh;overflow:auto;background:rgba(127,127,127,.08);padding:10px;border-radius:10px;margin:0 0 8px}
 .phw.noimg{display:none}
 .phw.noimg+.mhex{display:grid}
 .phw:not(.noimg)+.mhex{display:none}
@@ -631,6 +632,21 @@ const big=n=>n>=1e9?fmt(n/1e9,1)+' mil millones':n>=1e6?fmt(n/1e6,n>=1e7?0:1)+' 
 function toast(t,x){const d=document.createElement('div');d.className='toast';d.innerHTML=esc(t)+(x?`<em>+${x} XP</em>`:'');$('#toasts').append(d);setTimeout(()=>d.remove(),3000);while($('#toasts').children.length>2)$('#toasts').firstChild.remove()}
 let hintT;function hint(t,ms){$('#hint').textContent=t||'';clearTimeout(hintT);if(t&&ms)hintT=setTimeout(()=>$('#hint').textContent='',ms)}
 const MQ=[];let mOpen=false;
+/* Créditos y licencias: de dónde sale cada cosa que muestra Trace Map */
+const LIC=[['MapLibre GL JS','BSD 3 cláusulas','maplibre-gl-js'],['h3-js (Uber)','Apache 2.0','h3-js'],['topojson-client','ISC','topojson-client'],['fflate','MIT','fflate'],['Capacitor (Ionic)','MIT','capacitor'],['flag-icons','MIT','flag-icons'],['Unbounded','SIL Open Font License 1.1','ofl-unbounded'],['Figtree','SIL Open Font License 1.1','ofl-figtree'],['Noto Sans','SIL Open Font License 1.1','ofl-noto-sans'],['world-countries','Open Database License 1.0','world-countries-odbl']];
+const L_=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+function credits(){modal(`<div class="crd"><h2 style="text-align:center">Créditos y licencias</h2>
+<h3>Mapa satélite</h3><p>Imágenes © Esri, Maxar, Earthstar Geographics y la comunidad de usuarios GIS. Powered by Esri.</p>
+<h3>Mapa de calles</h3><p>${L_('https://openfreemap.org','OpenFreeMap')} · ${L_('https://openmaptiles.org','© OpenMapTiles')} · Datos ${L_('https://www.openstreetmap.org/copyright','© colaboradores de OpenStreetMap')}, disponibles bajo la Open Database License.</p>
+<h3>Países, provincias y capitales</h3><p>${L_('https://www.naturalearthdata.com','Natural Earth')} (dominio público).</p>
+<h3>Datos de países</h3><p>Capitales, idiomas, monedas y fronteras de ${L_('https://github.com/mledoze/countries','world-countries')}, de Mohammed Le Doze, bajo la Open Database License 1.0. El archivo que usa la app está ${L_('countries_info.json','aquí')} bajo la misma licencia.</p>
+<h3>Lugares</h3><p>Nombres y descripciones de ${L_('https://www.wikidata.org','Wikidata')} (CC0). Lista del Patrimonio Mundial: © UNESCO/Centro del Patrimonio Mundial.</p>
+<h3>Fotos</h3><p>De ${L_('https://commons.wikimedia.org','Wikimedia Commons')}. Cada foto muestra su autor y su licencia; toca el nombre del autor para ver la página de la foto. Las fotos se ven recortadas para encajar en la ficha.</p>
+<h3>Banderas</h3><p>${L_('https://github.com/lipis/flag-icons','flag-icons')} (MIT).</p>
+<h3>Software y letras</h3><p>Trace Map usa este software y estas letras. Toca cada uno para leer su licencia completa.</p>
+${LIC.map(([n,l,f])=>`<details data-lic="${f}"><summary>${esc(n)} · ${esc(l)}</summary><pre>Cargando…</pre></details>`).join('')}
+</div>`,[['Cerrar','btn',null]]);
+ $('#mbox').querySelectorAll('details[data-lic]').forEach(d=>d.addEventListener('toggle',async()=>{if(!d.open||d.dataset.ok)return;d.dataset.ok=1;const pre=d.querySelector('pre');try{pre.textContent=await (await fetch('licenses/'+d.dataset.lic+'.txt')).text()}catch(e){pre.textContent='No se ha podido cargar. Necesitas conexión la primera vez.'}}))}
 function modal(html,acts){MQ.push([html,acts]);if(!mOpen)nextModal()}
 /* Al cerrar las fichas se quita el contorno amarillo de la provincia tocada */
 const clearSel=()=>{try{const so=mapReady&&map.getSource('rsel');if(so)so.setData(EMPTY)}catch(e){}};
@@ -1299,7 +1315,13 @@ function demo(){const go=()=>{let i=0;const nx=()=>{i++;if(i<DEMO.length)walkTo(
 const monHex=(p,u)=>`<div class="mhex hx" style="background:${u?RAR[p.r].c:'var(--soft)'}"><svg viewBox="0 0 24 24" style="fill:${u?'#fff':RAR[p.r].c}"><path d="${G[p.cat]}"/></svg></div>`;
 const where=p=>[p.city,cname(p.iso)].filter(Boolean).map(esc).join(', ');
 const photo=(f,w)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width='+w;
-const photoBox=(p,u)=>p.im?`<div class="phw${u?'':' lock'}"><img alt="" ${imgSrc(p,960)} onerror="imgAlt(this,e=>e.parentNode.classList.add('noimg'))"><div class="badge hx" style="background:${RAR[p.r].c}"><svg viewBox="0 0 24 24"><path d="${G[p.cat]}"/></svg></div><a class="cred" href="${esc('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.im))}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a></div>`:'';
+/* Autor y licencia de cada foto de Wikimedia Commons: photos.json = {archivo:[autor, licencia, url de la licencia]} */
+let PHC=null,PHCp=null;
+const loadPHC=()=>PHCp||(PHCp=fetch('photos.json').then(r=>r.json()).then(j=>{PHC=j;fillCred();return j}).catch(()=>{PHCp=null;return null}));
+const credHTML=f=>{const fp=esc('https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(f)),c=PHC&&PHC[f];if(!c)return `<a href="${fp}" target="_blank" rel="noopener">Foto: Wikimedia Commons</a>`;
+ const [au,li,lu]=c;return `<a href="${fp}" target="_blank" rel="noopener">Foto: ${esc(au||'Wikimedia Commons')}</a> · ${lu?`<a href="${esc(lu)}" target="_blank" rel="noopener">${esc(li)}</a>`:esc(li)}`};
+function fillCred(){document.querySelectorAll('.cred[data-phc]').forEach(e=>{e.innerHTML=credHTML(e.dataset.phc)})}
+const photoBox=(p,u)=>p.im?`<div class="phw${u?'':' lock'}"><img alt="" ${imgSrc(p,960)} onerror="imgAlt(this,e=>e.parentNode.classList.add('noimg'))"><div class="badge hx" style="background:${RAR[p.r].c}"><svg viewBox="0 0 24 24"><path d="${G[p.cat]}"/></svg></div><span class="cred" data-phc="${esc(p.im)}">${(loadPHC(),credHTML(p.im))}</span></div>`:'';
 const learn=p=>p.q?`<a class="more-link" href="https://www.wikidata.org/wiki/Special:GoToLinkedPage/eswiki/${esc(p.q)}" target="_blank" rel="noopener">Saber más</a><br>`:'';
 function unlockModal(p){modal(`${photoBox(p,1)}${monHex(p,1)}<h2>${esc(p.n)}</h2><p>${where(p)}<br>Sellado en tu pasaporte.</p><div class="reward">+${RAR[p.r].xp} XP</div>`)}
 function placeModal(p){const u=S.mons[p.id],d=hav(S.pos,[p.y,p.x]);
@@ -1803,7 +1825,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   ${canWalk()?`<div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>`:''}
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
  </details>
- <p class="mute" style="font-size:13px;margin-top:24px">Mapa: Natural Earth y OpenStreetMap. Lugares: UNESCO y Wikidata. Fotos: Wikimedia Commons, cada una con su autor y licencia en su página. Banderas: flag-icons.</p>`;
+ <div class="set" style="margin-top:24px"><button class="btn alt" data-a="credits">Créditos y licencias</button></div>`;
  $('#sheetIn').onclick=e=>{const cl=e.target.closest('[data-claim]');if(cl){claim(cl.dataset.claim);return}
   const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}
@@ -1815,6 +1837,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
 
   if(a==='allmed'){medAll=!medAll;rMe();return}
   if(a==='demo'){closeSheet();demo()}
+  if(a==='credits'){credits();return}
   if(a==='wrap'){openWrap(+(e.target.closest('[data-y]')||{}).dataset.y||new Date().getFullYear());return}
   if(a==='sharemap'){shareImage();return}
   if(a==='life'){lifeHelp();return}
