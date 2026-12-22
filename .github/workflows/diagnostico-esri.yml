@@ -23,3 +23,9 @@ jobs:
           KW: ${{ secrets.ESRI_KEY_WEB }}
           KI: ${{ secrets.ESRI_KEY_IOS }}
         run: bash .github/scripts/diagnostico-esri-2.sh
+      - name: Referrer en servicios que validan la clave
+        if: always()
+        env:
+          KW: ${{ secrets.ESRI_KEY_WEB }}
+          KI: ${{ secrets.ESRI_KEY_IOS }}
+        run: bash .github/scripts/diagnostico-esri-3.sh
