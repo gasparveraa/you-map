@@ -5,6 +5,7 @@
 #   ASC_KEY_ID      el Key ID de la clave de la API de App Store Connect
 #   ASC_ISSUER_ID   el Issuer ID que sale encima de la lista de claves
 #   ASC_KEY_P8      el contenido entero del archivo AuthKey_XXXX.p8
+#   ESRI_KEY_IOS    la clave de ArcGIS Location Platform para el mapa satélite (opcional)
 # Apple firma la app en la nube con esa clave: no hace falta un Mac ni certificados a mano.
 name: Subir a la App Store
 on:
@@ -20,6 +21,10 @@ jobs:
       - name: Instalar
         working-directory: app
         run: npm ci || npm install
+      - name: Clave del mapa satélite (secreto ESRI_KEY_IOS; no se guarda en el repositorio)
+        env:
+          K: ${{ secrets.ESRI_KEY_IOS }}
+        run: node -e "require('fs').writeFileSync('config.js','window.TM_CONFIG='+JSON.stringify({esriKey:process.env.K||''})+';')"
       - name: Copiar la web dentro de la app
         working-directory: app
         run: npm run sync

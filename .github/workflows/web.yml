@@ -1,0 +1,33 @@
+# Publica la web de Trace Map en GitHub Pages con la clave del mapa satélite.
+# La clave sale del secreto ESRI_KEY_WEB y se escribe en config.js solo dentro de la
+# copia que se publica: nunca se guarda en el repositorio.
+# Para usarlo: Settings > Pages > Source = "GitHub Actions". Mientras Pages publique
+# desde la rama main, este flujo no hace falta (y la web funciona sin satélite).
+name: Publicar la web
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar la web
+        env:
+          K: ${{ secrets.ESRI_KEY_WEB }}
+        run: |
+          mkdir _site
+          tar --exclude=./_site --exclude=./.git --exclude=./.github --exclude=./app -cf - . | tar -xf - -C _site
+          node -e "require('fs').writeFileSync('_site/config.js','window.TM_CONFIG='+JSON.stringify({esriKey:process.env.K||''})+';')"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4

@@ -581,6 +581,7 @@ ol.steps{text-align:left;padding-left:20px;margin:10px 0 14px;display:grid;gap:8
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/topojson-client.min.js"></script>
 <script src="lib/h3-js.umd.js"></script>
+<script src="config.js" onerror="window.TM_CONFIG=window.TM_CONFIG||{}"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -679,6 +680,10 @@ const STUB={on(){},addControl(){},jumpTo(){},easeTo(){},flyTo(){},fitBounds(){},
 maplibregl.addProtocol('yg',async p=>{const m=p.url.match(/^yg:\/\/([^/]+)\/(\d+-\d+)/);if(m&&!/^NotoSans(Regular|Medium|Italic)$/.test(m[1])){try{const r=await fetch(OFM+'fonts/'+m[1]+'/'+m[2]+'.pbf');return {data:await r.arrayBuffer()}}catch(e){return {data:new ArrayBuffer(0)}}}try{const r=await fetch(BASE+'fonts/'+m[1]+'/'+m[2]+'.json');if(!r.ok)throw 0;const b=atob(await r.json()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return {data:u.buffer}}catch(e){return {data:new ArrayBuffer(0)}}});
 const map=!HASGL?STUB:new maplibregl.Map({container:'map',style:{version:8,projection:{type:'globe'},sky:{'sky-color':'#2f6fd6','sky-horizon-blend':.5,'horizon-color':'#cfe3ff','horizon-fog-blend':.5,'fog-color':'#2f6fd6','fog-ground-blend':.5,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,7,1,10,0]},glyphs:'yg://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':TH().sea}}]},center:[S.pos[1],Math.max(-60,S.pos[0]-6)],zoom:2,maxZoom:18.5,minZoom:1,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
 map.touchZoomRotate.disableRotation();
+/* Sin conexión: las teselas que no cargan (satélite o calles) no son errores de la app */
+HASGL&&map.on('error',e=>{const id=String(e&&e.sourceId||''),m=String(e&&e.error&&e.error.message||'');if(id==='sat'||id.startsWith('ofm-')||/fetch|network|AJAXError|Load failed/i.test(m))return;console.error(e&&e.error||e)});
+let offNote=false;addEventListener('offline',()=>{if(online&&MODE()==='sat'&&!offNote){offNote=true;toast('Sin conexión: el satélite volverá cuando tengas internet')}});
+addEventListener('online',async()=>{offNote=false;if(!online){tryOnline();return}const had=SATOK;if(ESRI_KEY&&!SATOK){SATOK=true;await checkSat()}const so=mapReady&&map.getSource('sat');if(so&&so.setTiles)so.setTiles([SAT]);if(had!==SATOK){ofmKey='';applyMapMode()}});
 HASGL&&map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Natural Earth · UNESCO · Wikidata'}),'bottom-right');
 let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);
 const meEl=document.createElement('div');meEl.className='me';
@@ -824,8 +829,13 @@ function done(){setTimeout(checkFriendHash,800);setTimeout(()=>document.querySel
 /* Mapa de calles limpio (OpenFreeMap): solo calles, agua, parques, edificios y nombres; sin tiendas ni iconos.
    Dentro de Claude no se puede cargar y se queda el mapa propio. */
 const OFM='https://tiles.openfreemap.org/';
-const SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-const MODE=()=>S.ms==='sat'||!S.ms?'sat':'map';
+/* Mapa satélite de Esri (ArcGIS Location Platform). La clave va en config.js, que no se sube a GitHub.
+   Sin clave (o si Esri la rechaza) la app usa solo el mapa de calles y no muestra el satélite. */
+const ESRI_KEY=String((window.TM_CONFIG||{}).esriKey||'').trim();let SATOK=!!ESRI_KEY;
+const ESRI='https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer',ETOK='token='+encodeURIComponent(ESRI_KEY);
+const SAT=ESRI+'/tile/{z}/{y}/{x}?'+ETOK;
+const SAT_ATTR='Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Imágenes: Esri, Maxar, Earthstar Geographics y la comunidad de usuarios GIS';
+const MODE=()=>SATOK&&(S.ms==='sat'||!S.ms)?'sat':'map';
 const ofmStyle=()=>OFM+'styles/'+(MODE()==='sat'?'positron':'liberty');
 /* Colores del modo Mapa, parecidos al modo mapa de Google Earth */
 const GM=d=>d?{ocean:'#123c70',land:'#1d2330',res:'#212836',park:'#1e3b2e',wood:'#1c3829',water:'#16263d',bld:'#2a3141',bldl:'#323a4c',minor:'#39414f',minorc:'#252c39',sec:'#434c5c',secc:'#283041',maj:'#4d5669',majc:'#2b3344',mw:'#5a6c96',mwc:'#3a4766',path:'#3a4250',rail:'#4a5262',b2:'#8a93a6',b3:'#596276',ice:'#2b3444',sand:'#2f2e2a',hosp:'#3a2a33',school:'#332f28',aero:'#272e3b',t1:'#e8ebf0',t2:'#c4cad4',t3:'#9aa3b2',wt:'#7fa6d6',halo:'#1d2330'}
@@ -868,12 +878,13 @@ const LODS=[];
 const OWN=['cbord','cbordc','polc','polv','wc','wcl','csel','wishf','wishl','wishp','hexf','hexl','terr','dots','chest','mons','mons1','mons0','monsL','lbl-cap','lbl-big','bg','monhexg','monhexf','monhexl','ov-c','ov-cg','ov-cl','ov-r','ov-rl','ov-rg','ov-rv','ov-rs','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
 let ofmIds=[],ofmKey='',styleCache={};
 async function getStyle(u){if(!styleCache[u]){const r=await fetch(u);if(!r.ok)throw 0;styleCache[u]=await r.json()}return styleCache[u]}
-async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(ofmStyle())}catch(e){try{await getStyle(OFM+'styles/positron')}catch(_){return}}online=true;applyMapMode();layPanel()}
+async function checkSat(){if(!SATOK)return;try{const j=await (await fetch(ESRI+'?f=json&'+ETOK)).json();if(j&&j.error){SATOK=false;console.warn('Esri ha rechazado la clave del satélite:',j.error.code)}}catch(e){/* sin conexión: se vuelve a probar al recuperarla */}}
+async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(ofmStyle())}catch(e){try{await getStyle(OFM+'styles/positron')}catch(_){return}}await checkSat();online=true;applyMapMode();layPanel()}
 async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='sat',key=MODE()+isDark();modeBtn();if(key===ofmKey)return;ofmKey=key;const gc=GM(isDark());
  let st;try{st=await getStyle(ofmStyle())}catch(e){try{st=await getStyle(OFM+'styles/positron')}catch(_){return}}
  for(const id of ofmIds)if(map.getLayer(id))map.removeLayer(id);ofmIds=[];
  if(map.getLayer('sat'))map.removeLayer('sat');
- if(sat){if(!map.getSource('sat'))map.addSource('sat',{type:'raster',tiles:[SAT],tileSize:256,maxzoom:19,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'});map.addLayer({id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':200}},'wc');skySat()}
+ if(sat){if(!map.getSource('sat'))map.addSource('sat',{type:'raster',tiles:[SAT],tileSize:256,maxzoom:19,attribution:SAT_ATTR});map.addLayer({id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':200}},'wc');skySat()}
  for(const [k,v] of Object.entries(st.sources||{})){const id='ofm-'+k;if(!map.getSource(id))map.addSource(id,v)}
  for(const l of st.layers){
   if(NOISE.test(l.id))continue;if(sat&&!SATKEEP.test(l.id))continue;
@@ -891,7 +902,7 @@ async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='s
  const T=TH();for(const m of MONS){map.setPaintProperty(m,'text-color',sat?'#fff':T.label);map.setPaintProperty(m,'text-halo-color',sat?'rgba(0,0,0,.75)':T.halo)}
  for(const id of ['lbl-cap','lbl-big'])if(map.getLayer(id)){map.setPaintProperty(id,'text-color',sat?'#ffffff':gc.t1);map.setPaintProperty(id,'text-halo-color',sat?'rgba(0,0,0,.75)':gc.halo);map.moveLayer(id,'mons')}
  map.setPaintProperty('hexf','fill-opacity',['interpolate',['linear'],['get','n'],1,sat?.45:.38,6,sat?.58:.5,20,.68]);satZoom()}
-function modeBtn(){if(MODE()!=='sat'&&mapReady)map.setMaxZoom(18.5);const b=$('#mode');if(!b)return;const s=MODE()==='sat';b.className=s?'to-map':'to-sat';b.firstChild.textContent=s?'Mapa':'Satélite'}
+function modeBtn(){if(MODE()!=='sat'&&mapReady)map.setMaxZoom(18.5);const b=$('#mode');if(!b)return;b.hidden=!SATOK;const s=MODE()==='sat';b.className=s?'to-map':'to-sat';b.firstChild.textContent=s?'Mapa':'Satélite'}
 $('#mode').onclick=()=>{S.ms=MODE()==='sat'?'map':'sat';save();applyMapMode();toast(MODE()==='sat'?'Vista satélite':'Vista mapa')};
 function applyTheme(){if(!mapReady)return;const T=TH();map.setPaintProperty('bg','background-color',T.sea);
  const set=(id,p,v)=>{if(map.getLayer(id))map.setPaintProperty(id,p,v)};
@@ -1185,7 +1196,7 @@ function applyShow(){const sealed=Object.keys(S.mons),f=S.lf?['!',['in',['get','
  const RF={monsL:['==',['get','r'],3],mons:['==',['get','r'],2],mons1:['==',['get','r'],1],mons0:['==',['get','r'],0]};
  for(const id of [...MONS,'monhexg','monhexf','monhexl','chest'])if(map.getLayer(id)){if(!MONS.includes(id))map.setLayoutProperty(id,'visibility',S.clean?'none':'visible');if(id!=='chest')map.setFilter(id,RF[id]?(f?['all',RF[id],f]:RF[id]):f)}monVis()}
 function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.keys(S.ci).length,nh=Object.keys(S.hex).length,ov=S.ov||'none',ms=MODE();renderCities();
- const sty=(k,t)=>`<button class="lsty${ms===k?' on':''}" data-ms="${k}"${online?'':' disabled'}><span style="background-image:url(icons/thumb-${k==='sat'?'sat.jpg':'map.png'})"></span><b>${t}</b></button>`;
+ const sty=(k,t)=>`<button class="lsty${ms===k?' on':''}" data-ms="${k}"${online&&(k!=='sat'||SATOK)?'':' disabled'}><span style="background-image:url(icons/thumb-${k==='sat'?'sat.jpg':'map.png'})"></span><b>${t}</b></button>`;
  const col=(k,t,ic)=>`<button class="lcol${ov===k?' on':''}" data-ov="${k}"><span class="lic">${ic}</span><b>${t}</b></button>`;
  p.innerHTML=`<b class="lt">Tu mapa</b>
  <div class="lsec">Estilo</div><div class="lrow2">${sty('sat','Satélite')}${sty('map','Mapa')}</div>${online?'':'<p class="lno">Sin internet se ve el mapa básico.</p>'}
@@ -1199,7 +1210,7 @@ document.addEventListener('click',()=>{const p=$('#layp');if(p&&!p.hidden)p.hidd
 const SATZ={};let satT=0;
 const tileXY=(la,ln,z)=>{const n=2**z,r=la*Math.PI/180;return [Math.floor((ln+180)/360*n),Math.floor((1-Math.asinh(Math.tan(r))/Math.PI)/2*n)]};
 async function satAvail(la,ln){const [kx,ky]=tileXY(la,ln,11),k=kx+'/'+ky;if(SATZ[k]!==undefined)return SATZ[k];
- const zs=[13,14,15,16,17,18,19];const ok=await Promise.all(zs.map(z=>{const [x,y]=tileXY(la,ln,z);return fetch(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tilemap/${z}/${y}/${x}/1/1?f=json`).then(r=>r.json()).then(j=>!!(j&&j.data&&j.data[0]===1)).catch(()=>null)}));
+ const zs=[13,14,15,16,17,18,19];const ok=await Promise.all(zs.map(z=>{const [x,y]=tileXY(la,ln,z);return fetch(`${ESRI}/tilemap/${z}/${y}/${x}/1/1?f=json&${ETOK}`).then(r=>r.json()).then(j=>!!(j&&j.data&&j.data[0]===1)).catch(()=>null)}));
  if(ok.every(v=>v===null))return 19;let m=12;for(let i=0;i<zs.length;i++){if(ok[i]===false)break;m=zs[i]}SATZ[k]=m;return m}
 function satZoom(){if(!online||MODE()!=='sat'){if(mapReady)map.setMaxZoom(18.5);return}clearTimeout(satT);satT=setTimeout(async()=>{const c=map.getCenter();const m=await satAvail(c.lat,c.lng);if(MODE()!=='sat')return;const mz=Math.min(18.5,m-.55);if(map.getMaxZoom()!==mz)map.setMaxZoom(mz);if(map.getZoom()>mz+.01)map.easeTo({zoom:mz,duration:500})},250)}
 /* ---------- Pintar ---------- */
@@ -1818,7 +1829,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  ${ACH.length>Math.max(6,na+3)?`<button class="btn alt more" data-a="allmed" style="margin-top:14px">${medAll?'Ver menos':'Ver todas las medallas'}</button>`:''}
  <details><summary>Ajustes</summary>
   <div class="set"><b>Color de tus hexágonos</b><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
-  <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${MODE()==='sat'?'on':''}">Satélite</button><button data-ms="map" class="${MODE()==='map'?'on':''}">Mapa</button></div><p>Se ve en tu web; dentro de Claude solo está el mapa sencillo.</p></div>
+  <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${MODE()==='sat'?'on':''}"${SATOK?'':' disabled'}>Satélite</button><button data-ms="map" class="${MODE()==='map'?'on':''}">Mapa</button></div><p>Se ve en tu web; dentro de Claude solo está el mapa sencillo.</p></div>
   <div class="set"><b>Pintar hexágonos</b><div class="pills" id="gmode" style="margin:0"><button data-gm="paint" class="${GPM()==='paint'?'on':''}">Sí</button><button data-gm="places" class="${GPM()==='places'?'on':''}">No</button></div>
    <p>${GPM()==='paint'?'Se pintan los hexágonos por donde vas, también con la app cerrada. Para ahorrar batería, el GPS se apaga solo cuando llevas un rato quieto.':'No se pintan hexágonos, pero los lugares y los países se siguen desbloqueando al pasar por ellos. Gasta muchísimo menos batería: no usa el GPS, solo las antenas del móvil.'}${TG?' Da permiso de ubicación «Siempre» al iPhone.':' En la web solo funciona con la página abierta; con la app del iPhone, también cerrada.'}</p></div>
   <div class="set"><b>Pasar tu progreso a otro móvil</b><p>Copia el código, pégalo aquí mismo en el otro dispositivo y pulsa Cargar.</p><textarea id="bk" aria-label="Código de progreso"></textarea><div class="acts"><button class="btn alt" data-a="copy">Copiar</button><button class="btn alt" data-a="load">Cargar</button></div></div>
@@ -1830,7 +1841,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}
   const gm=e.target.closest('[data-gm]');if(gm){S.gm=gm.dataset.gm;save();gpsStop();if(S.gm!=='off')gpsStart(true);toast(S.gm==='places'?'Ya no se pintan hexágonos; los lugares se siguen desbloqueando':'Se pintan los hexágonos por donde vas');rMe();$('#sheetIn details').open=true;return}
-  const ms=e.target.closest('[data-ms]');if(ms){S.ms=ms.dataset.ms;save();applyMapMode();$('#msty').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ms));return}
+  const ms=e.target.closest('[data-ms]');if(ms&&!ms.disabled){S.ms=ms.dataset.ms;save();applyMapMode();$('#msty').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ms));return}
   const rr=e.target.closest('[data-rr]');if(rr){pv=-1;openSheet('pass');pf={...pf,v:'list',f:rr.dataset.rr,show:'all',lim:24,lq:''};rList();$('#sheet').scrollTop=0;return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(!a)return;
   if(a==='edit'){rEdit();return}
