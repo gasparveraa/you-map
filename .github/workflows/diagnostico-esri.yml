@@ -1,0 +1,19 @@
+# Diagnóstico de las pruebas de Esri (geocodificación y referrers).
+# Solo hace peticiones de lectura a Esri. NO cambia las claves, NO guarda archivos, NO publica ni despliega nada.
+name: Diagnóstico de Esri
+on:
+  push:
+    branches: [fase1-licencias]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas de geocodificación, servicios de control y referrers
+        env:
+          KW: ${{ secrets.ESRI_KEY_WEB }}
+          KI: ${{ secrets.ESRI_KEY_IOS }}
+        run: bash .github/scripts/diagnostico-esri.sh
