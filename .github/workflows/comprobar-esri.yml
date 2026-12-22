@@ -18,14 +18,17 @@ jobs:
           K: ${{ secrets.ESRI_KEY_WEB }}
         run: bash .github/scripts/comprobar-esri.sh web https://tracemapapp.com/
       - name: Clave web (desde gasparveraa.github.io)
+        if: always()
         env:
           K: ${{ secrets.ESRI_KEY_WEB }}
         run: bash .github/scripts/comprobar-esri.sh web https://gasparveraa.github.io/
       - name: Clave iPhone
+        if: always()
         env:
           K: ${{ secrets.ESRI_KEY_IOS }}
         run: bash .github/scripts/comprobar-esri.sh iPhone
       - name: La app del iPhone recibe la clave (sin compilar ni subir)
+        if: always()
         env:
           K: ${{ secrets.ESRI_KEY_IOS }}
         run: |
