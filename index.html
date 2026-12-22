@@ -1062,7 +1062,7 @@ function friendsHTML(){const L=Object.entries(S.friends).sort((a,b)=>b[1].at-a[1
  return `<h3>Amigos</h3><p class="mute" style="margin-top:-6px">Mándales tu enlace y compárate: países, monumentos y lo que tenéis en común.</p>
  <div class="acts" style="margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-a="share">Compartir mi mapa</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
  ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${u}"><span class="av" style="border-radius:50%;background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
-function addFriendModal(){let v='';modal(`<h2>Añadir amigo</h2><p>Pega aquí el enlace que te ha mandado tu amigo.</p><textarea id="fcode" style="width:100%;height:90px" placeholder="https://gasparveraa.github.io/you-map/#amigo=…" oninput="window.__fv=this.value"></textarea>`,
+function addFriendModal(){let v='';modal(`<h2>Añadir amigo</h2><p>Pega aquí el enlace que te ha mandado tu amigo.</p><textarea id="fcode" style="width:100%;height:90px" placeholder="Pega aquí el enlace de tu amigo" oninput="window.__fv=this.value"></textarea>`,
  [['Añadir','btn',async()=>{try{const u=await addFriend(window.__fv);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}rCompare(u)}catch(e){toast('Ese enlace no es válido')}}],['Cancelar','btn alt',null]])}
 
 /* ---------- Capas: países y ciudades visitados ---------- */
@@ -1475,7 +1475,7 @@ async function shareCanvas(y){await needFlags();try{await Promise.all(['800 64px
  const ims=await Promise.all(fl.map(i=>FLAGS&&FLAGS[i]?loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(FLAGS[i])):null));
  let fx=x0+50;for(const im of ims){if(!im)continue;g.save();g.beginPath();g.arc(fx+36,y0+480,36,0,7);g.clip();g.drawImage(im,fx-12,y0+444,96,72);g.restore();g.beginPath();g.arc(fx+36,y0+480,36,0,7);g.lineWidth=5;g.strokeStyle='#fff';g.stroke();fx+=62}
  if(!fl.length){g.textAlign='left';g.fillStyle='#6b7385';g.font='700 34px Figtree, sans-serif';g.fillText('Mi primer país me espera',x0+50,y0+492)}
- g.textAlign='center';g.fillStyle='rgba(255,255,255,.85)';g.font='700 34px Figtree, sans-serif';g.fillText('gasparveraa.github.io/you-map',W_/2,H-60);
+ g.textAlign='center';g.fillStyle='rgba(255,255,255,.85)';g.font='700 34px Figtree, sans-serif';g.fillText('tracemapapp.com',W_/2,H-60);
  return cv}
 async function shareImage(y){busy('Preparando tu imagen…');await yieldUI();let cv;try{cv=await shareCanvas(y)}catch(e){busy();toast('No se ha podido crear la imagen');return}busy();
  const blob=await new Promise(r=>cv.toBlob(r,'image/png')),name=y?`Trace Map ${y}.png`:'Mi mapa Trace Map.png',file=new File([blob],name,{type:'image/png'}),url=URL.createObjectURL(blob);
@@ -1758,7 +1758,7 @@ function rRank(){if(!FLAGS)needFlags().then(()=>{if(tab==='rank'&&!$('#fback'))r
  ${nf?'':`<div class="rkempty"><div class="hx"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M17 11v6M14 14h6"/></svg></div><b>Aún no tienes rivales</b><p>Manda tu enlace a tus amigos. Cuando te manden el suyo, aparecerán aquí con su tarjeta, como la tuya.</p></div>`}
  <div class="acts" style="margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-a="share">Invitar amigos</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
  ${nf?'<p class="mute" style="font-size:13px;margin:10px 2px 0">Los datos de cada amigo son los de su último enlace. Para actualizarlos, pídele que te lo vuelva a mandar.</p>':''}
- <div class="rkglob"><div class="hx"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></div><div><b>Ranking mundial<em>Pronto</em></b><small>Compite con todo el mundo y con la gente de tu país en ligas semanales.</small></div></div>`;
+${NATIVE?'':` <div class="rkglob"><div class="hx"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg></div><div><b>Ranking mundial<em>Pronto</em></b><small>Compite con todo el mundo y con la gente de tu país en ligas semanales.</small></div></div>`}`;
  $('#sheetIn').onclick=e=>{const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(a==='me'){openSheet('me');return}if(a==='share'){shareMe();return}if(a==='addf'){addFriendModal();return}}}
 async function pickPhoto(f){if(!f)return false;try{const url=URL.createObjectURL(f),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});
