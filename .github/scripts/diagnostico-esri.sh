@@ -21,7 +21,7 @@ prueba() {
   grep -iE '^(age|x-cache|cache-control|via|cf-cache-status|x-served-by|x-esri-[a-z-]*):' /tmp/h.txt | tr -d '\r' | sed 's/^/      /' | tapa
   if [[ "$tipo" != image/* ]]; then echo "   cuerpo: $(head -c 220 /tmp/b.bin | tr -d '\r\n' | tapa)"; fi
 }
-R() { echo "$((RANDOM % 16384))/$((RANDOM % 16384))"; }   # tesela z14 al azar (y/x)
+R() { echo "$((6080 + RANDOM % 200))/$((7920 + RANDOM % 220))"; }   # tesela z14 al azar sobre tierra (España), y/x
 T=https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/14
 G=https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates
 Q='f=json&singleLine=Madrid'
@@ -31,6 +31,9 @@ prueba "Geocodificación SIN token"               "$G?$Q"
 prueba "Geocodificación con clave INVENTADA"      "$G?$Q&token=$FALSA"
 prueba "Geocodificación con clave WEB"            "$G?$Q&token=$KW" "Referer: https://tracemapapp.com/"
 prueba "Geocodificación con clave IPHONE"         "$G?$Q&token=$KI"
+prueba "Geocodificación GUARDANDO resultados (forStorage=true) con clave WEB" "$G?$Q&forStorage=true&token=$KW" "Referer: https://tracemapapp.com/"
+prueba "Geocodificación GUARDANDO resultados (forStorage=true) con clave IPHONE" "$G?$Q&forStorage=true&token=$KI"
+prueba "Geocodificación inversa con clave IPHONE" "https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?f=json&location=-3.7038,40.4168&token=$KI"
 prueba "Geocodificación (servidor antiguo geocode.arcgis.com) SIN token" "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?$Q"
 
 echo; echo "=================== CONTROL: servicios que NO marcaste (Basemap styles y Places) ==================="
@@ -48,6 +51,7 @@ prueba "Tesela SIN token (control)"                        "$T/$(R)" "Referer: h
 prueba "Tesela con clave INVENTADA (control)"              "$T/$(R)?token=$FALSA" "Referer: https://example.com/"
 prueba "Clave WEB · Referer https://tracemapapp.com/"      "$T/$(R)?token=$KW" "Referer: https://tracemapapp.com/"
 prueba "Clave WEB · Referer https://example.com/"          "$T/$(R)?token=$KW" "Referer: https://example.com/"
+prueba "Clave WEB · Referer https://gasparveraa.github.io/" "$T/$(R)?token=$KW" "Referer: https://gasparveraa.github.io/"
 prueba "Clave WEB · Referer + Origin https://example.com"  "$T/$(R)?token=$KW" "Referer: https://example.com/" "Origin: https://example.com"
 prueba "Clave WEB · SIN Referer"                           "$T/$(R)?token=$KW"
 prueba "Clave IPHONE · Referer https://example.com/"       "$T/$(R)?token=$KI" "Referer: https://example.com/"
