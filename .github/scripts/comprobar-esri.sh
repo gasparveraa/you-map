@@ -16,7 +16,7 @@ pide() { # $1 = url sin token, $2 = referer opcional -> escribe "código tipo ta
 # 1) el satélite carga con la clave
 R=$(pide "$TILE" "$REF"); read -r COD TIPO TAM <<<"$R"
 if [[ "$TIPO" == image/* && "$TAM" -gt 1000 ]]; then echo "OK  satélite: devuelve imagen ($TAM bytes)"
-else echo "::error::La clave $NOMBRE no carga el satélite (respuesta $COD $TIPO): $(head -c 200 /tmp/r.bin)"; FALLO=1; fi
+else echo "::error::La clave $NOMBRE no carga el satélite (respuesta $COD $TIPO): $(head -c 200 /tmp/r.bin | tr -d '\r\n' | sed "s/${K//\//\\/}/***/g")"; FALLO=1; fi
 # 2) si tiene referrer, desde otra web no debe funcionar
 if [ -n "$REF" ]; then
   R=$(pide "$TILE" "https://example.com/"); read -r COD TIPO TAM <<<"$R"
