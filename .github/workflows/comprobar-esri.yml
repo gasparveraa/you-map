@@ -13,16 +13,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Clave web (desde tracemapapp.com)
+      - name: Las dos claves son distintas (sin mostrarlas)
         env:
-          K: ${{ secrets.ESRI_KEY_WEB }}
-        run: bash .github/scripts/comprobar-esri.sh web https://tracemapapp.com/
-      - name: Clave web (desde gasparveraa.github.io)
+          KW: ${{ secrets.ESRI_KEY_WEB }}
+          KI: ${{ secrets.ESRI_KEY_IOS }}
+        run: bash .github/scripts/comprobar-esri.sh --distintas
+      - name: Clave web (vale desde tracemapapp.com y gasparveraa.github.io; rechazada desde example.com)
         if: always()
         env:
           K: ${{ secrets.ESRI_KEY_WEB }}
-        run: bash .github/scripts/comprobar-esri.sh web https://gasparveraa.github.io/
-      - name: Clave iPhone
+        run: bash .github/scripts/comprobar-esri.sh web https://tracemapapp.com/ https://gasparveraa.github.io/
+      - name: Clave iPhone (vale sin restricción de web)
         if: always()
         env:
           K: ${{ secrets.ESRI_KEY_IOS }}

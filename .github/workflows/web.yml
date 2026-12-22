@@ -29,7 +29,7 @@ jobs:
       - name: Comprobar la clave web (sin mostrarla)
         env:
           K: ${{ secrets.ESRI_KEY_WEB }}
-        run: bash .github/scripts/comprobar-esri.sh web https://tracemapapp.com/
+        run: bash .github/scripts/comprobar-esri.sh web https://tracemapapp.com/ https://gasparveraa.github.io/
       - name: Preparar la web
         env:
           K: ${{ secrets.ESRI_KEY_WEB }}
