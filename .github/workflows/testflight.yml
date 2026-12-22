@@ -25,6 +25,10 @@ jobs:
         env:
           K: ${{ secrets.ESRI_KEY_IOS }}
         run: node -e "require('fs').writeFileSync('config.js','window.TM_CONFIG='+JSON.stringify({esriKey:process.env.K||''})+';')"
+      - name: Comprobar la clave del iPhone (sin mostrarla)
+        env:
+          K: ${{ secrets.ESRI_KEY_IOS }}
+        run: bash .github/scripts/comprobar-esri.sh iPhone
       - name: Copiar la web dentro de la app
         working-directory: app
         run: npm run sync

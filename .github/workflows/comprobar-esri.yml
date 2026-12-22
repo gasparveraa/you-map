@@ -1,0 +1,38 @@
+# Comprueba las dos claves del mapa satélite y que la app las recibe bien.
+# NO publica ni despliega nada: no toca GitHub Pages ni la App Store.
+# Se lanza solo al subir la rama fase1-licencias, o a mano desde Actions.
+name: Comprobar claves de Esri
+on:
+  push:
+    branches: [fase1-licencias]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clave web (desde tracemapapp.com)
+        env:
+          K: ${{ secrets.ESRI_KEY_WEB }}
+        run: bash .github/scripts/comprobar-esri.sh web https://tracemapapp.com/
+      - name: Clave web (desde gasparveraa.github.io)
+        env:
+          K: ${{ secrets.ESRI_KEY_WEB }}
+        run: bash .github/scripts/comprobar-esri.sh web https://gasparveraa.github.io/
+      - name: Clave iPhone
+        env:
+          K: ${{ secrets.ESRI_KEY_IOS }}
+        run: bash .github/scripts/comprobar-esri.sh iPhone
+      - name: La app del iPhone recibe la clave (sin compilar ni subir)
+        env:
+          K: ${{ secrets.ESRI_KEY_IOS }}
+        run: |
+          node -e "require('fs').writeFileSync('config.js','window.TM_CONFIG='+JSON.stringify({esriKey:process.env.K||''})+';')"
+          node app/copy-www.js
+          test -s app/www/config.js && echo "OK  config.js está dentro de la app"
+          test ! -e app/www/config.example.js && echo "OK  el ejemplo no va dentro de la app"
+          if git grep -lF -- "$K"; then echo "::error::La clave está en un archivo del repositorio"; exit 1; fi
+          echo "OK  la clave no está en ningún archivo del repositorio"
+          rm -f config.js; rm -rf app/www
