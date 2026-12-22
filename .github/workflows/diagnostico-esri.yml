@@ -17,3 +17,9 @@ jobs:
           KW: ${{ secrets.ESRI_KEY_WEB }}
           KI: ${{ secrets.ESRI_KEY_IOS }}
         run: bash .github/scripts/diagnostico-esri.sh
+      - name: Cómo valida Esri la clave en las teselas
+        if: always()
+        env:
+          KW: ${{ secrets.ESRI_KEY_WEB }}
+          KI: ${{ secrets.ESRI_KEY_IOS }}
+        run: bash .github/scripts/diagnostico-esri-2.sh
