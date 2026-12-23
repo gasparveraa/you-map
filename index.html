@@ -606,6 +606,8 @@ ol.steps{text-align:left;padding-left:20px;margin:10px 0 14px;display:grid;gap:8
 <script src="lib/topojson-client.min.js"></script>
 <script src="lib/h3-js.umd.js"></script>
 <script src="config.js" onerror="window.TM_CONFIG=window.TM_CONFIG||{}"></script>
+<!-- Solo en la compilación de pruebas para iPhone (config.js con «pruebas: true»): franja «PRUEBAS» y panel de pruebas -->
+<script>if((window.TM_CONFIG||{}).pruebas)document.write('<script src="lib/pruebas.js"><\/script>')</script>
 <script src="lib/almacen.js?v=2"></script>
 <!-- Código de la app. No se ejecuta aquí: lo arranca el script de abajo cuando ya ha leído los datos -->
 <script type="text/plain" id="tm-app">
