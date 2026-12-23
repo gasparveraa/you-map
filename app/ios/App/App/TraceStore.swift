@@ -40,6 +40,8 @@ final class TraceStoreFiles {
     private let maxRead = 4 * 1024 * 1024
     /* Cómo se forzó la última escritura: "F_FULLFSYNC" o "fsync" (para comprobarlo en las pruebas) */
     private(set) var ultimoForzado = ""
+    /// Milisegundos de la última llamada para forzar al disco (para medir F_FULLFSYNC en el iPhone de pruebas)
+    private(set) var ultimoForzadoMs = 0.0
     let dir: URL
 
     init(dir: URL? = nil) {
@@ -72,6 +74,8 @@ final class TraceStoreFiles {
     /* Fuerza los datos de un descriptor al almacenamiento permanente */
     @discardableResult
     func forzar(_ fd: Int32) throws -> String {
+        let t0 = DispatchTime.now().uptimeNanoseconds
+        defer { ultimoForzadoMs = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1_000_000 }
         if fcntl(fd, F_FULLFSYNC) != -1 { ultimoForzado = "F_FULLFSYNC"; return ultimoForzado }
         if fsync(fd) == 0 { ultimoForzado = "fsync"; return ultimoForzado }
         throw StoreError("no se ha podido forzar la escritura al disco (\(sistema()))")
@@ -189,7 +193,8 @@ public class TraceStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "append", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "morir", returnType: CAPPluginReturnPromise)
     ]
 
     private func run(_ call: CAPPluginCall, _ work: @escaping () throws -> [String: Any]) {
@@ -211,12 +216,12 @@ public class TraceStorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func put(_ call: CAPPluginCall) {
         let name = call.getString("name") ?? "", data = call.getString("data") ?? "", mode = call.getString("mode") ?? "all"
-        run(call) { ["size": try TraceStoreFiles.shared.put(name, data, mode), "forzado": TraceStoreFiles.shared.ultimoForzado] }
+        run(call) { ["size": try TraceStoreFiles.shared.put(name, data, mode), "forzado": TraceStoreFiles.shared.ultimoForzado, "ms": TraceStoreFiles.shared.ultimoForzadoMs] }
     }
 
     @objc func append(_ call: CAPPluginCall) {
         let name = call.getString("name") ?? "", data = call.getString("data") ?? ""
-        run(call) { ["size": try TraceStoreFiles.shared.append(name, data), "forzado": TraceStoreFiles.shared.ultimoForzado] }
+        run(call) { ["size": try TraceStoreFiles.shared.append(name, data), "forzado": TraceStoreFiles.shared.ultimoForzado, "ms": TraceStoreFiles.shared.ultimoForzadoMs] }
     }
 
     @objc func get(_ call: CAPPluginCall) {
@@ -231,6 +236,13 @@ public class TraceStorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func remove(_ call: CAPPluginCall) {
         let name = call.getString("name") ?? ""
         run(call) { try TraceStoreFiles.shared.remove(name); return [:] }
+    }
+
+    /// SOLO en la compilación de pruebas (identificador que termina en «.pruebas»): mata la app al instante, como cuando
+    /// iOS la cierra de golpe, para probar cortes en un punto exacto del guardado. En la app normal no hace nada.
+    @objc func morir(_ call: CAPPluginCall) {
+        guard (Bundle.main.bundleIdentifier ?? "").hasSuffix(".pruebas") else { call.reject("solo en la compilación de pruebas"); return }
+        TraceStoreFiles.shared.queue.async { kill(getpid(), SIGKILL) }
     }
 }
 #endif

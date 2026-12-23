@@ -1,0 +1,121 @@
+# Compilación DE PRUEBAS de Trace Map para un iPhone (no es la app normal y no va a la App Store ni a TestFlight).
+#
+# - Identificador propio: com.tracemapapp.app.pruebas y nombre «TM Pruebas». Se instala AL LADO de la app normal,
+#   con sus propios datos: no puede leer ni tocar los datos de la app normal.
+# - Sin la clave del mapa satélite (no usa ESRI_KEY_IOS): solo el mapa normal.
+# - Lleva la franja amarilla «PRUEBAS» y el panel 🧪 (lib/pruebas.js).
+# - version = «esta-rama»: el código de la rama desde la que se lanza. «publicada»: el código de main, con el mismo
+#   identificador de pruebas, para probar la migración (instalar la publicada, usarla y después instalar esta encima).
+# - firmar = false (por defecto): solo compila, sin firmar y sin secretos.
+#   firmar = true: firma «Ad Hoc» con la clave de App Store Connect que ya existe (no la cambia) y deja el .ipa como
+#   artefacto PRIVADO de este workflow durante 7 días. Necesita el iPhone registrado en la cuenta de desarrollador.
+#   No sube nada a App Store Connect ni a TestFlight.
+name: Compilación de pruebas para iPhone
+on:
+  # al subir cambios a la rama de pruebas: solo la comprobación sin firmar (sin secretos)
+  push:
+    branches: [fase1-pruebas-iphone]
+    paths: ['lib/**', 'index.html', 'app/**', '.github/workflows/pruebas-iphone.yml']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Código a compilar'
+        type: choice
+        options: [esta-rama, publicada]
+        default: esta-rama
+      firmar:
+        description: 'Firmar Ad Hoc (necesita el iPhone registrado)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  compilar:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      BUNDLE: com.tracemapapp.app.pruebas
+    steps:
+      - uses: actions/checkout@v4
+      - name: Código de la versión publicada (main) en una carpeta aparte
+        if: inputs.version == 'publicada'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: codigo
+      - name: Elegir carpeta y nombre
+        run: |
+          if [ "${{ inputs.version }}" = "publicada" ]; then SRC="$GITHUB_WORKSPACE/codigo"; NOMBRE="TM Pruebas antigua"; else SRC="$GITHUB_WORKSPACE"; NOMBRE="TM Pruebas"; fi
+          COMMIT=$(git -C "$SRC" rev-parse HEAD)
+          echo "SRC=$SRC" >> "$GITHUB_ENV"; echo "NOMBRE=$NOMBRE" >> "$GITHUB_ENV"; echo "COMMIT=$COMMIT" >> "$GITHUB_ENV"
+          echo "Se compila $NOMBRE desde el commit $COMMIT (${{ inputs.version }})"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Usar Xcode 26
+        run: bash .github/scripts/usar-xcode26.sh
+      - name: Configuración de pruebas (sin claves)
+        run: node -e "require('fs').writeFileSync(process.env.SRC+'/config.js','window.TM_CONFIG='+JSON.stringify({esriKey:'',pruebas:true,commit:process.env.COMMIT})+';')"
+      - name: Instalar y copiar la web dentro de la app
+        working-directory: ${{ env.SRC }}/app
+        run: (npm ci || npm install) && npm run sync
+      - name: Nombre visible «TM Pruebas»
+        run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $NOMBRE" "$SRC/app/ios/App/App/Info.plist"
+      - name: Compilar sin firmar (comprobación)
+        if: ${{ !inputs.firmar }}
+        working-directory: ${{ env.SRC }}/app/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -30
+          echo "OK: compila $NOMBRE ($BUNDLE) desde $COMMIT. Sin firmar: no se puede instalar."
+      - name: Preparar la clave de Apple (sin mostrarla)
+        if: ${{ inputs.firmar }}
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+      - name: Empaquetar y firmar Ad Hoc (sin subir nada)
+        if: ${{ inputs.firmar }}
+        working-directory: ${{ env.SRC }}/app/ios/App
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Pruebas.xcarchive" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} archive 2>&1 | tail -40
+          cat > "$RUNNER_TEMP/Export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>release-testing</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>compileBitcode</key><false/>
+            <key>thinning</key><string>&lt;none&gt;</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Pruebas.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/Export.plist" \
+            -exportPath "$RUNNER_TEMP/ipa" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" 2>&1 | tail -30
+          ls -la "$RUNNER_TEMP/ipa"
+          printf '%s\n' "$NOMBRE" "$BUNDLE" "$COMMIT" "build ${{ github.run_number }}" > "$RUNNER_TEMP/ipa/LEEME-PRUEBAS.txt"
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+      - name: Guardar el .ipa como artefacto privado (7 días)
+        if: ${{ inputs.firmar }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: TM-Pruebas-${{ inputs.version }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/ipa
+          retention-days: 7
