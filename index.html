@@ -606,10 +606,10 @@ ol.steps{text-align:left;padding-left:20px;margin:10px 0 14px;display:grid;gap:8
 <script src="lib/h3-js.umd.js"></script>
 <script src="config.js" onerror="window.TM_CONFIG=window.TM_CONFIG||{}"></script>
 <script src="lib/almacen.js?v=1"></script>
-<script>
-/* La app espera a leer los datos (almacén nuevo o youmap-v1) antes de arrancar */
-(async()=>{
-const BOOT=window.TMStore?await window.TMStore.abrir():null;
+<!-- Código de la app. No se ejecuta aquí: lo arranca el script de abajo cuando ya ha leído los datos -->
+<script type="text/plain" id="tm-app">
+{
+const BOOT=window.__TM_BOOT;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=0)=>Number(n).toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
@@ -2035,7 +2035,13 @@ function onboarding(){if(ST.lock){saveUI();lockModal();return}
 drawHud();
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/i.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 (HASGL?(f=>map.on('load',f)):(f=>f()))(()=>{initMap().catch(err=>{$('#loadT').textContent='No se ha podido cargar. Recarga la página.';console.error(err)})});
-})();
+}
+</script>
+<script>
+/* La app espera a leer los datos (almacén nuevo o youmap-v1) antes de arrancar. Después se ejecuta el código de la app
+   (el bloque «tm-app» de arriba) como un script normal, exactamente igual que antes de la etapa 2. */
+(window.TMStore?window.TMStore.abrir().catch(()=>null):Promise.resolve(null)).then(b=>{window.__TM_BOOT=b;
+ const s=document.createElement('script');s.textContent=document.getElementById('tm-app').textContent;document.body.appendChild(s)});
 </script>
 </body>
 </html>
