@@ -44,7 +44,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Trace Map usa la cámara solo si eliges hacerte una foto para tu perfil. La foto se guarda únicamente en tu iPhone.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Trace Map necesita permiso para guardar en tus Fotos las imágenes de tu mapa o de tu resumen del año cuando eliges «Guardar imagen». No lee ni sube tus fotos.</string>
+	<string>Para guardar en tus Fotos las imágenes de tu mapa o de tu resumen del año. Solo guarda las imágenes que tú eliges; no accede al resto de tus fotos.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
