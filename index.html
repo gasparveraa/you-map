@@ -514,6 +514,10 @@ textarea{width:100%;min-height:80px;background:var(--soft);border:0;border-radiu
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 #toasts{position:fixed;top:calc(78px + var(--st));left:50%;transform:translateX(-50%);z-index:1900;display:grid;gap:8px;justify-items:center;width:min(92vw,420px);pointer-events:none}
 #sheet.open~#toasts{top:calc(16px + var(--st))}
+#savebar{position:fixed;top:calc(10px + var(--st));left:50%;transform:translateX(-50%);z-index:1950;width:min(calc(100% - 20px),440px);display:flex;align-items:center;gap:8px;background:var(--sun);color:var(--sunink);border-radius:22px;padding:10px 10px 10px 16px;box-shadow:var(--sh);font-size:14px;line-height:1.25}
+#savebar p{margin:0;flex:1;display:grid;gap:2px}#savebar b{font-weight:800}#savebar span{font-weight:600}
+#savebar button{background:var(--sunink);color:var(--sun);font-weight:700;border-radius:999px;padding:9px 13px;font-size:14px;white-space:nowrap}
+body:has(#savebar) #toasts{top:calc(100px + var(--st))}
 .toast{background:var(--ink);color:var(--card);border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px;box-shadow:var(--sh);animation:up .3s;display:flex;gap:10px;align-items:center}
 .toast em{font:600 13px var(--hd);font-style:normal;background:var(--sun);color:var(--sunink);border-radius:999px;padding:3px 9px;margin-right:-8px}
 </style>
@@ -623,20 +627,45 @@ let P=[],PI={},CI={},MIDX={},CPOLY=[],FLAGS=null;
 const KEY='youmap-v1';
 const blank=()=>({v:4,name:'Explorador',color:'#2e5bff',hex:{},mons:{},ci:{},xp:0,km:0,days:{},streak:0,best:0,last:'',ach:{},claimed:{},chests:{},flights:0,pos:[40.4169,-3.7035],seen:0,friends:{},uid:''});
 const fix=o=>{const s=Object.assign(blank(),o&&typeof o==='object'?o:{});if(s.color==='#ff5a3c')s.color='#2e5bff';return s};
-let S;try{S=fix(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=blank()}
+/* Arranque seguro. Si lo guardado no se puede leer o está dañado NO se empieza como usuario nuevo: se trabaja solo en
+   memoria y se bloquea todo guardado (ST.lock), para no escribir nada encima, y se avisa para recuperar.
+   ST.lock: 'read' (el navegador no deja leer), 'bad' (dañado o vacío), 'found' (al abrir no se leyó nada, pero luego sí había).
+   ST.fresh: al abrir no había nada; antes del primer guardado se comprueba que siga sin haber nada. */
+const ST={lock:'',raw:null,fresh:false,ok:true,err:'',warned:false,retry:0,shown:false,kept:'',exported:false};
+let S;
+try{const raw=localStorage.getItem(KEY);
+ if(raw===null){ST.fresh=true;S=blank()}
+ else{let o=null;try{o=JSON.parse(raw)}catch(e){}
+  if(o&&typeof o==='object'&&!Array.isArray(o)&&(o.hex===undefined||(o.hex&&typeof o.hex==='object'&&!Array.isArray(o.hex))))S=fix(o);
+  else{ST.lock='bad';ST.raw=raw;S=blank()}}}
+catch(e){ST.lock='read';ST.err=e&&e.name||'';S=blank()}
 if(!S.uid)S.uid=Math.random().toString(36).slice(2,10);if(!S.friends||typeof S.friends!=='object')S.friends={};
 const RES=9,CELLKM2=0.1053;
 /* Pasa los hexágonos guardados al tamaño actual (RES). Al pasar de 130 m a 350 m se guarda una copia de los pequeños */
 function migrate(){const ks=Object.keys(S.hex);if(S.hr===RES&&ks.every(c=>{try{return h3.getResolution(c)===RES}catch(e){return true}}))return;
  if(ks.some(c=>{try{return h3.getResolution(c)>RES}catch(e){return false}}))try{if(!localStorage.getItem(KEY+'-hex10'))localStorage.setItem(KEY+'-hex10',JSON.stringify(S.hex))}catch(e){}
  const o={};for(const c of ks){try{const r=h3.getResolution(c),v=S.hex[c];if(r>RES){const p=h3.cellToParent(c,RES);o[p]=Math.max(o[p]||0,v)}else if(r<RES){for(const ch of h3.cellToChildren(c,RES))o[ch]=Math.max(o[ch]||0,v)}else o[c]=Math.max(o[c]||0,v)}catch(e){}}
- S.hex=o;S.hr=RES;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+ S.hex=o;S.hr=RES;saveLocal()}
 migrate();
 if(S.ov!=='region')S.ov='country';S.lf=0;S.clean=0;
-const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* Guardado seguro: sigue siendo inmediato (síncrono), pero ya no ignora los errores. Devuelve true solo si lo guardado
+   se ha escrito y se ha vuelto a leer. Si falla: aviso (una vez), barra fija con «Reintentar» y «Copia», y reintento
+   automático cada 30 s. {quiet:true}: quien llama explica él mismo el fallo (por ejemplo, la importación). */
+function saveLocal(o){o=o||{};
+ if(ST.lock){if(!o.quiet)setTimeout(saveUI,0);return false}
+ try{
+  if(ST.fresh){const now=localStorage.getItem(KEY);if(now!==null){ST.lock='found';ST.err='';setTimeout(()=>{saveUI();lockModal()},0);return false}}
+  const txt=JSON.stringify(S);localStorage.setItem(KEY,txt);
+  const back=localStorage.getItem(KEY);if(back===null||back.length!==txt.length)throw {name:'verify'};
+ }catch(e){ST.ok=false;ST.err=e&&e.name||'error';if(o.quiet)ST.warned=true;
+  if(!ST.retry)ST.retry=setInterval(()=>{if(!ST.ok&&!ST.lock)saveLocal({quiet:true})},30000);
+  setTimeout(saveUI,0);return false}
+ const was=!ST.ok;ST.fresh=false;ST.ok=true;ST.err='';ST.warned=false;if(ST.retry){clearInterval(ST.retry);ST.retry=0}
+ if(was)setTimeout(()=>{saveUI();toast('Progreso guardado')},0);
+ return true}
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveLocal,800)};
 /* al salir de la app o bloquear el móvil se guarda al momento, para no perder el último trozo de camino */
-const flush=()=>{clearTimeout(saveT);saveLocal()};document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});addEventListener('pagehide',flush);
+const flush=()=>{clearTimeout(saveT);return saveLocal()};document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});addEventListener('pagehide',flush);
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>dkey(new Date());
 const yday=()=>{const y=new Date();y.setDate(y.getDate()-1);return dkey(y)};
@@ -1465,10 +1494,13 @@ async function lifeApply(pts,acts){
  if(!again)for(const dk in KM)if(!kmDays.has(dk)&&KM[dk]>0){dd(dk).km+=KM[dk];S.km+=KM[dk];r.km+=KM[dk]}
  S.imp[fp]=now;S.xp+=xp;r.xp=xp;
  dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];
- try{saveLocal()}catch(e){}
+ r.saved=saveLocal({quiet:true});
  if(mapReady){renderHex();renderMons();updVisited();renderRegions()}checkAch();hud();FC=null;
  return r}
-function lifeDone(r){const yr=t=>new Date(t).getFullYear();
+/* Si el guardado final falla, no se anuncia la importación como hecha: se dice qué ha pasado y que no está guardada */
+function lifeUnsaved(r){modal(`<h2>Tu historial no se ha guardado</h2><p>Lo hemos leído y lo ves en el mapa${r.nh?` (${fmt(r.nh)} hexágonos nuevos)`:''}, pero <b>no se ha podido guardar</b>. ${esc(saveWhy())} Si cierras la app, se perderá.</p>`,
+ [['Reintentar','btn',()=>{if(retrySave()){r.saved=true;lifeDone(r)}else lifeUnsaved(r)}],['Guardar una copia','btn alt',exportState],['Cerrar','btn alt',null]])}
+function lifeDone(r){if(!r.saved){lifeUnsaved(r);return}const yr=t=>new Date(t).getFullYear();
  const fl=r.nc.slice(0,8).map(i=>flagImg(i,'lfl')).join('');
  modal(`<h2>${r.nh?'¡Tu vida, pintada!':'Ya lo tenías todo'}</h2>
  ${r.from<Infinity?`<p>Desde ${MES[new Date(r.from).getMonth()]} de ${yr(r.from)} hasta ${MES[new Date(r.to).getMonth()]} de ${yr(r.to)}.</p>`:''}
@@ -1854,7 +1886,7 @@ function rEdit(){const p=PF();needFlags();
  const av=()=>{$('#eav').innerHTML=avHTML();$('#sheetIn [data-e="noav"]').hidden=!(p.av||p.em);$('#sheetIn .ems').querySelectorAll('button').forEach(x=>x.classList.toggle('on',!p.av&&x.dataset.em===p.em))};
  $('#enm').oninput=()=>{if(!p.av&&!p.em)$('#eav').innerHTML=`<div class="avc">${initial($('#enm').value)}</div>`};
  $('#efile').onchange=async e=>{if(await pickPhoto(e.target.files[0])){av();toast('Foto de perfil lista')}e.target.value=''};
- $('#sheetIn').onclick=e=>{if(e.target.closest('#eback')||e.target.closest('#esave')){keep();rMe();if(e.target.closest('#esave'))toast('Perfil guardado');return}
+ $('#sheetIn').onclick=e=>{if(e.target.closest('#eback')||e.target.closest('#esave')){keep();rMe();if(e.target.closest('#esave'))toast(flush()?'Perfil guardado':'Perfil cambiado, pero sin guardar');return}
   const em=e.target.closest('[data-em]');if(em){p.em=em.dataset.em;delete p.av;save();av();return}
   if(e.target.closest('[data-e="noav"]')){delete p.av;delete p.em;save();av();return}}}
 function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),na=Object.keys(S.ach).length;
@@ -1898,16 +1930,68 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   if(a==='share'){shareMe();return}
   if(a==='addf'){addFriendModal();return}
   if(a==='copy'){const t=JSON.stringify(S);$('#bk').value=t;$('#bk').select();try{navigator.clipboard.writeText(t).then(()=>toast('Código copiado'),()=>toast('Selecciona el texto y cópialo'))}catch(err){toast('Selecciona el texto y cópialo')}}
-  if(a==='load'){try{const o=JSON.parse($('#bk').value);if(!o||!o.hex)throw 0;modal('<h2>¿Cargar este progreso?</h2><p>Sustituirá al que tienes ahora en este dispositivo.</p>',[['Cargar','btn',()=>{S=fix(o);afterLoad();toast('Progreso cargado')}],['Cancelar','btn alt',null]])}catch(err){toast('Ese código no es válido')}}
-  if(a==='reset')modal('<h2>¿Borrar todo?</h2><p>Perderás hexágonos, sellos, medallas y nivel. No se puede deshacer.</p>',[['Borrar todo','btn',()=>{S=fix({name:S.name,color:S.color,seen:1});afterLoad();toast('Progreso borrado')}],['Cancelar','btn alt',null]])}}
-function afterLoad(){migrate();dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);me.setLngLat([S.pos[1],S.pos[0]]);map.jumpTo({center:[S.pos[1],S.pos[0]],zoom:14.5});saveLocal();if(mapReady){renderMons();renderHex();updVisited()}hud();if(tab!=='map')openSheet(tab)}
+  if((a==='load'||a==='reset')&&ST.lock){lockModal(true);return}
+  if(a==='load'){try{const o=JSON.parse($('#bk').value);if(!o||!o.hex)throw 0;modal('<h2>¿Cargar este progreso?</h2><p>Sustituirá al que tienes ahora en este dispositivo.</p>',[['Cargar','btn',()=>{S=fix(o);toast(afterLoad()?'Progreso cargado':'Cargado en la app, pero sin guardar')}],['Cancelar','btn alt',null]])}catch(err){toast('Ese código no es válido')}}
+  if(a==='reset')modal('<h2>¿Borrar todo?</h2><p>Perderás hexágonos, sellos, medallas y nivel. No se puede deshacer.</p>',[['Borrar todo','btn',()=>{S=fix({name:S.name,color:S.color,seen:1});toast(afterLoad()?'Progreso borrado':'Borrado en la app, pero sin guardar')}],['Cancelar','btn alt',null]])}}
+function afterLoad(){migrate();dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);me.setLngLat([S.pos[1],S.pos[0]]);map.jumpTo({center:[S.pos[1],S.pos[0]],zoom:14.5});const ok=saveLocal();if(mapReady){renderMons();renderHex();updVisited()}hud();if(tab!=='map')openSheet(tab);return ok}
+
+/* ---------- Guardado seguro: avisos, copia y recuperación ---------- */
+const SAVE_WHY={QuotaExceededError:'No queda espacio para guardar en este dispositivo.',SecurityError:'Este navegador no deja guardar datos.',verify:'Al comprobar lo guardado, no coincidía.'};
+function saveWhy(){if(ST.lock)return 'No se guarda nada mientras no decidas qué hacer con tus datos, que no se han podido leer.';return SAVE_WHY[ST.err]||'Ha fallado al guardar.'}
+/* Barra fija mientras haya un problema; el primer fallo de cada racha también abre un aviso */
+function saveUI(){let b=$('#savebar');
+ if(ST.ok&&!ST.lock){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='savebar';b.setAttribute('role','alert');document.body.append(b);
+  b.onclick=e=>{const a=e.target.closest('[data-sv]');if(!a)return;const k=a.dataset.sv;if(k==='retry')retrySave();else if(k==='copy')exportState();else if(k==='opts')lockModal(true)}}
+ b.innerHTML=ST.lock?`<p><b>Tus datos no se han podido leer</b><span>No se guarda nada, para no estropearlos.</span></p><button data-sv="opts">Opciones</button>`
+  :`<p><b>No se ha podido guardar</b><span>Lo último que has hecho está solo en la app abierta.</span></p><button data-sv="retry">Reintentar</button><button data-sv="copy">Copia</button>`;
+ if(!ST.lock&&!ST.warned){ST.warned=true;
+  modal(`<h2>No se ha podido guardar tu progreso</h2><p>${esc(saveWhy())} Lo que has hecho desde el último guardado está solo en la app abierta: <b>si la cierras, se perderá</b>. La app lo volverá a intentar sola cada poco.</p><p>También puedes guardar una copia: es el mismo código que «Copiar» en Ajustes, y se recupera pegándolo en «Cargar».</p>`,
+   [['Reintentar','btn',retrySave],['Guardar una copia','btn alt',exportState],['Entendido','btn alt',null]])}}
+function retrySave(){if(saveLocal({quiet:true}))return true;toast('Sigue sin poder guardarse');return false}
+const stamp=()=>dkey(new Date());
+/* Exportar a un archivo: compartir (iPhone), descargar (navegador) o, si nada de eso se puede, copiar como texto */
+async function exportFile(txt,name,type){const blob=new Blob([txt],{type:type||'application/json'});
+ try{const f=new File([blob],name,{type:type||'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Trace Map'});return true}}catch(e){if(e&&e.name==='AbortError')return false}
+ if(!NATIVE){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}
+ try{await navigator.clipboard.writeText(txt);toast('Copiado como texto: pégalo en Notas para guardarlo');return true}catch(e){}
+ toast('No se ha podido exportar en este dispositivo');return false}
+function exportState(){let t;try{t=JSON.stringify(S)}catch(e){toast('No se ha podido preparar la copia');return}exportFile(t,`Trace Map copia ${stamp()}.json`)}
+async function exportRaw(){if(ST.raw==null){toast('No hay datos originales que guardar');return false}
+ const ok=await exportFile(ST.raw,`Trace Map datos originales ${stamp()}.txt`,'text/plain');if(ok)ST.exported=true;return ok}
+/* Rescate: los hexágonos que se puedan leer del texto dañado o, si no hay, de la copia antigua youmap-v1-hex10 */
+function salvage(){const hex={};let src='';
+ const add=(c,v)=>{try{if(!h3.isValidCell(c))return;const r=h3.getResolution(c),cs=r>RES?[h3.cellToParent(c,RES)]:r<RES?h3.cellToChildren(c,RES):[c];for(const x of cs)hex[x]=Math.max(hex[x]||0,v>0?Math.min(v|0,1e6):1)}catch(e){}};
+ if(ST.raw){const re=/"(8[0-9a-f]{14})"\s*:\s*(\d+)/g;let m;while((m=re.exec(ST.raw)))add(m[1],+m[2]);if(Object.keys(hex).length)src='raw'}
+ if(!src){try{const h=JSON.parse(localStorage.getItem(KEY+'-hex10')||'null');if(h&&typeof h==='object')for(const c in h)add(c,+h[c]);if(Object.keys(hex).length)src='hex10'}catch(e){}}
+ const str=k=>{const m=ST.raw&&new RegExp('"'+k+'"\\s*:\\s*"((?:[^"\\\\]|\\\\.){1,40})"').exec(ST.raw);if(!m)return '';try{return String(JSON.parse('"'+m[1]+'"'))}catch(e){return ''}};
+ return {hex,n:Object.keys(hex).length,src,name:str('name').slice(0,24),color:/^#[0-9a-f]{6}$/i.test(str('color'))?str('color'):'',uid:/^[a-z0-9]{1,16}$/.test(str('uid'))?str('uid'):''}}
+/* Antes de escribir nada encima, los datos originales se copian aparte (youmap-v1-rescate-…) y se comprueba la copia.
+   Si no cabe, solo se sigue si el usuario ha guardado antes el archivo con los datos originales. */
+function keepOriginal(){if(ST.kept||ST.exported)return true;if(ST.raw==null)return false;const k=KEY+'-rescate-'+Date.now();
+ try{localStorage.setItem(k,ST.raw);if(localStorage.getItem(k)===ST.raw){ST.kept=k;return true}}catch(e){}
+ try{if(localStorage.getItem(k)!==null)localStorage.removeItem(k)}catch(e){}return false}
+function needExport(then){modal('<h2>Primero, guarda tus datos originales</h2><p>No hay espacio para guardar una copia aparte en este dispositivo. Guarda antes el archivo con tus datos originales; después podrás seguir.</p>',
+ [['Guardar los datos originales','btn',async()=>{if(await exportRaw())then()}],['Cancelar','btn alt',null]])}
+function unlockWith(st,msg){if(!keepOriginal()){needExport(()=>unlockWith(st,msg));return}
+ ST.lock='';ST.raw=null;ST.shown=true;S=st;const ok=afterLoad();saveUI();if(ok)toast(msg)}
+function lockModal(force){if(!ST.lock||(ST.shown&&!force))return;ST.shown=true;
+ const sv=ST.lock==='bad'?salvage():null,acts=[];
+ const t={read:'Este dispositivo no deja leer los datos guardados de la app.',bad:'Los datos guardados están dañados o vacíos y no se han podido abrir.',found:'Al abrir la app no se pudieron leer tus datos, pero siguen guardados. Vuelve a abrirla para recuperarlos.'}[ST.lock];
+ if(ST.lock!=='bad')acts.push(['Volver a abrir la app','btn',()=>location.reload()]);
+ else{if(sv.n)acts.push([`Recuperar ${fmt(sv.n)} hexágonos`,'btn',()=>modal(`<h2>¿Recuperar ${fmt(sv.n)} hexágonos?</h2><p>Antes se guardará aparte una copia de tus datos originales. Los sellos, medallas y nivel no se pueden recuperar.</p>`,
+   [['Recuperar','btn',()=>unlockWith(fix({name:sv.name||'Explorador',color:sv.color||'#2e5bff',uid:sv.uid||S.uid,hex:sv.hex,hr:RES,seen:1,friends:{}}),'Hexágonos recuperados')],['Cancelar','btn alt',()=>lockModal(true)]])]);
+  acts.push(['Guardar los datos originales','btn alt',exportRaw],['Volver a intentarlo','btn alt',()=>location.reload()],
+   ['Empezar de cero','btn alt',()=>modal('<h2>¿Empezar de cero?</h2><p>Antes se guardará aparte una copia de tus datos originales. Empezarás sin hexágonos, sellos ni medallas.</p>',[['Empezar de cero','btn',()=>unlockWith(fix({seen:1,uid:S.uid}),'Empiezas de cero')],['Cancelar','btn alt',()=>lockModal(true)]])])}
+ acts.push(['Seguir sin guardar','btn alt',null]);
+ modal(`<h2>No hemos podido leer tus datos</h2><p>${t} Para no estropearlos, <b>la app no guardará nada</b> hasta que elijas qué hacer. Tus datos originales siguen en este dispositivo.</p>${sv&&sv.n?`<p>Se pueden rescatar <b>${fmt(sv.n)} hexágonos</b>${sv.src==='hex10'?' de una copia antigua':''}. Los sellos, medallas y nivel no.</p>`:''}`,acts)}
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(mOpen)nextModal();else if(tab!=='map')closeSheet()}});
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
 
 /* ---------- Arranque ---------- */
-function onboarding(){if(S.seen)return;S.seen=1;saveLocal();const gps=canGPS();
+function onboarding(){if(ST.lock){saveUI();lockModal();return}if(S.seen)return;S.seen=1;saveLocal();const gps=canGPS();
  modal(`<div class="mhex hx" style="background:var(--paint)"><svg viewBox="0 0 24 24"><path d="M12 4a6 6 0 016 6c0 4.5-6 10-6 10S6 14.5 6 10a6 6 0 016-6zm0 3.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg></div><h2>Pinta el mundo caminando</h2><p>Cada hexágono que pisas se pinta de tu color. Acércate a monumentos y capitales para sellarlos en tu pasaporte.</p>`,
   gps?[['Empezar a caminar','btn',()=>$('#loc').click()],['Ahora no','btn alt',null]]:[['Ver un paseo de prueba','btn',demo],['Explorar yo','btn alt',()=>toast('Toca el mapa para caminar')]])}
 drawHud();

@@ -39,7 +39,17 @@ El cierre brusco se hace matando la página (`Page.crash`), sin que la app recib
 
 Cuando se arregle el guardado (etapa 1 y siguientes), las mismas pruebas tendrán que pasar a **CORRECTO**.
 
-Los resultados de la última ejecución están en `RESULTADOS.md`.
+Los resultados están en `RESULTADOS.md` (etapa 0, antes de corregir nada) y `RESULTADOS-ETAPA0-tras-etapa1.md` (las mismas pruebas, sin cambiar, después de la etapa 1).
+
+## Pruebas de la etapa 1
+
+`etapa1.py` comprueba que las correcciones de la etapa 1 (guardado seguro) funcionan y que lo que ya iba bien sigue igual. Usa la misma infraestructura que `banco.py`, que no se ha modificado:
+
+```bash
+python3 .github/pruebas-guardado/etapa1.py --informe RESULTADOS-ETAPA1.md
+```
+
+Termina con error si alguna comprobación falla. Los resultados están en `RESULTADOS-ETAPA1.md`.
 
 ## Lo que este banco no puede probar
 
