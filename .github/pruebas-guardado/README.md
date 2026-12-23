@@ -1,0 +1,53 @@
+# Banco de pruebas del guardado (etapa 0)
+
+Estas pruebas reproducen los fallos que tiene hoy el guardado de Trace Map, **antes** de cambiar nada del código de la app.
+No modifican `index.html`, `sw.js`, el plugin `TraceGeo` ni la forma de guardar.
+
+La carpeta está dentro de `.github/`, así que no se copia ni a la web (`web.yml` excluye `.github`) ni a la app del iPhone (`app/copy-www.js` excluye `.github`).
+
+## Cómo se ejecutan
+
+```bash
+pip install playwright
+python -m playwright install chromium
+python3 .github/pruebas-guardado/banco.py                          # todas
+python3 .github/pruebas-guardado/banco.py P1 P5                    # solo algunas
+python3 .github/pruebas-guardado/banco.py --informe RESULTADOS.md  # además escribe el informe
+python3 .github/pruebas-guardado/banco.py --exigir-correcto        # etapa 1: termina con error si queda algún fallo
+```
+
+Cada prueba abre la app en un Chromium nuevo, vacío y sin internet, servida en local desde la carpeta del repositorio. No toca datos reales: el progreso de partida es inventado (127 hexágonos en Madrid) y el historial de Google también (20 días en Barcelona).
+
+## Qué simula cada prueba
+
+| Prueba | Situación | Cómo se simula sin tocar la app |
+| --- | --- | --- |
+| P1 | `localStorage` se queda sin espacio durante un guardado | Se hace que guardar `youmap-v1` lance `QuotaExceededError`, el mismo error que da el navegador |
+| P2 | `youmap-v1` dañado o vacío | Se deja `youmap-v1` con un JSON cortado, o vacío con la copia antigua `youmap-v1-hex10` presente |
+| P3 | Importación interrumpida a mitad | Un fallo interno simulado en el punto 600 de la importación (sustituyendo `h3.latLngToCell` solo en esa página) |
+| P4 | Error mientras llegan puntos del GPS | Se imita el plugin `TraceGeo` con la misma regla que `TraceGeo.swift`: `drain()` entrega los puntos y los borra a la vez. Se provoca un error en un punto y, aparte, un cierre brusco 0,25 s después de recibirlos |
+| P5 | Importación sin guardar anunciada como completada | Importación normal con `localStorage` sin espacio |
+| P6 | Datos anteriores sobrescritos por un estado vacío | La primera lectura de `youmap-v1` al arrancar devuelve «nada», como si no se hubiera podido leer en ese momento |
+
+El cierre brusco se hace matando la página (`Page.crash`), sin que la app reciba `pagehide` ni `visibilitychange`.
+
+## Cómo leer el resultado
+
+- **CORRECTO**: la app hace lo que debería.
+- **FALLO REPRODUCIDO**: la app hace otra cosa. En la etapa 0 es lo esperado: demuestra el fallo.
+- **ERROR DE PRUEBA**: la prueba no ha podido ejecutarse. No dice nada de la app.
+
+Cuando se arregle el guardado (etapa 1 y siguientes), las mismas pruebas tendrán que pasar a **CORRECTO**.
+
+Los resultados de la última ejecución están en `RESULTADOS.md`.
+
+## Lo que este banco no puede probar
+
+Lo que depende del iPhone real queda pendiente y no se da por probado:
+
+- El límite real de espacio de `localStorage` dentro de la app (WebKit de iOS).
+- El plugin `TraceGeo.swift` de verdad (aquí se imita su regla en el navegador).
+- Que iOS cierre la app a la fuerza durante un guardado o justo después de recibir puntos.
+- Que iOS vacíe `localStorage` por falta de espacio.
+- Importar un historial real grande sin que la app se cierre.
+- Actualizar desde TestFlight, reiniciar el iPhone y restaurar una copia de iCloud en otro iPhone.
