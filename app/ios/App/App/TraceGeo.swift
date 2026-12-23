@@ -404,9 +404,10 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-/* Pantalla de Capacitor que registra el GPS de Trace Map */
+/* Pantalla de Capacitor que registra el GPS y el almacén (TraceStore.swift) de Trace Map */
 class TraceBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(TraceGeoPlugin())
+        bridge?.registerPluginInstance(TraceStorePlugin())
     }
 }

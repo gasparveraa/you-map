@@ -61,3 +61,13 @@ Lo que depende del iPhone real queda pendiente y no se da por probado:
 - Que iOS vacíe `localStorage` por falta de espacio.
 - Importar un historial real grande sin que la app se cierre.
 - Actualizar desde TestFlight, reiniciar el iPhone y restaurar una copia de iCloud en otro iPhone.
+
+## Pruebas de la etapa 2
+
+`etapa2.py` prueba el almacén nuevo (copias A/B, diario, migración desde `youmap-v1`) con IndexedDB y con una imitación del plugin de archivos del iPhone. Después vuelve a pasar, sin cambiarlas, las pruebas de las etapas 0 y 1 en «modo antiguo» (sin IndexedDB), que es el camino que sigue usando la app antes de migrar o donde no hay almacén nuevo.
+
+```bash
+python3 .github/pruebas-guardado/etapa2.py --informe RESULTADOS-ETAPA2.md
+```
+
+Si se ejecutan `banco.py` o `etapa1.py` solos, con IndexedDB disponible, la app migra al almacén nuevo al abrir. Algunas de sus comprobaciones miden `youmap-v1`, que después de migrar ya no cambia, así que dan otro resultado: no es que hayan dejado de funcionar. Las mismas situaciones se prueban contra el almacén nuevo en `etapa2.py`. La explicación del almacén y la migración campo por campo están en `../almacen/ALMACENAMIENTO.md`.
