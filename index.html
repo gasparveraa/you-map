@@ -2043,8 +2043,9 @@ async function guardarAparte(txt,nombre){const k=await window.TMStore.guardarRes
  const lim=window.TMStore.motivo==='limite';
  return await new Promise(res=>modal(`<h2>Primero, guarda una copia</h2><p>${lim?'Ya hay muchas copias de rescate en este dispositivo (puedes revisarlas en Ajustes, «Copias de rescate»).':'No se ha podido guardar una copia aparte en este dispositivo.'} Guarda antes el archivo; después se hará lo que has elegido.</p>`,
   [['Guardar el archivo','btn',async()=>res(await exportFile(txt,nombre,'text/plain')?'archivo':'')],['Cancelar','btn alt',()=>res('')]]))}
-function antiguoModal(a){if(!a||ST.lock)return;const r=a.recuentos;
- const txt=r?`Tiene ${fmt(r.hexagonos)} hexágonos, ${fmt(Math.round(r.xp||0))} XP y ${fmt(r.lugares)} lugares.`:'Su contenido no se puede leer como progreso.';
+function antiguoModal(a){if(!a||ST.lock)return;let x=null;try{if(a.S)x=window.TMStore.mezclarAntiguo(S,a.S,a.base).res}catch(e){}
+ const nada=x&&!x.hexNuevos&&!x.visitas&&!x.xp&&!x.km&&!x.lugares&&!x.paises&&!x.medallas;
+ const txt=!x?'Su contenido no se puede leer como progreso.':nada?'No trae progreso nuevo respecto al tuyo (puede que solo cambiara algún ajuste).':`Trae ${fmt(x.hexNuevos)} hexágonos nuevos, ${fmt(Math.round(x.xp))} XP, ${fmt(x.km,1)} km, ${fmt(x.lugares)} lugares y ${fmt(x.paises)} países que no tienes aquí.`;
  const acts=[];if(a.S)acts.push(['Añadirlo a mi progreso','btn',()=>antiguoAnadir(a)]);
  acts.push(['Guardarlo aparte','btn alt',()=>antiguoAparte(a)],['Decidir más tarde','btn alt',()=>toast('Te lo volveremos a preguntar al abrir la app')]);
  modal(`<h2>Progreso de una versión anterior</h2><p>Una versión anterior de Trace Map ha guardado progreso en este dispositivo después de que pasaras a esta versión. ${txt}</p><p>${a.base?'Si lo añades, solo se suma lo que hiciste con la versión anterior: nada se cuenta dos veces.':'Si lo añades, los hexágonos y lugares se unen y, para no contar nada dos veces, la XP y los kilómetros se quedan con el valor más alto de los dos.'} Antes se guardará aparte una copia.</p>`,acts)}
