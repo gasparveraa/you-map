@@ -660,6 +660,19 @@ async def n_segunda_auditoria(B):
       TMStore._gancho = n => { if (n === 'tras-copia') throw new Error('Simulación: la app muere'); };
       TMStore._forzar = true; await TMStore.guardar(S2); TMStore._gancho = null;
       out.p1b = info(await window.__reabrir());
+      // P5: se añade lo de la versión anterior pero el guardado falla: no se vuelve a ofrecer ni se suma dos veces
+      o = await window.__empezar(semilla); S = o.S; const xp0 = S.xp, sem = JSON.parse(semilla);
+      const v1 = Object.assign({}, sem, { xp: sem.xp + 200 }); localStorage.setItem('youmap-v1', JSON.stringify(v1));
+      let a = await TMStore.revisarAntiguo(); let mz = TMStore.mezclarAntiguo(S, a.S, a.base); S = mz.S; TMStore.marcarAntiguo(a.hash, a.raw);
+      const apA = window.__fs.append, putA = window.__fs.put;
+      window.__fs.append = async () => { throw new Error('Simulación: sin espacio'); }; window.__fs.put = async () => { throw new Error('Simulación: sin espacio'); };
+      out.p5_guarda = await TMStore.guardar(S);
+      out.p5_otra = !!(await TMStore.revisarAntiguo());
+      const v2 = Object.assign({}, sem, { xp: sem.xp + 300 }); localStorage.setItem('youmap-v1', JSON.stringify(v2));
+      a = await TMStore.revisarAntiguo(); mz = TMStore.mezclarAntiguo(S, a.S, a.base); S = mz.S; TMStore.marcarAntiguo(a.hash, a.raw);
+      window.__fs.append = apA; window.__fs.put = putA;
+      out.p5_guarda2 = await TMStore.guardar(S); out.p5_xp = S.xp; out.p5_esperado = xp0 + 300;
+      out.p5_reabrir = info(await window.__reabrir()); out.p5_otra2 = !!(await TMStore.revisarAntiguo());
       // control: uso normal con varias copias y reaperturas, sin avisos
       o = await window.__empezar(semilla); S = o.S;
       for (let i = 0; i < 900; i++) { S.xp = 1000 + i; await TMStore.guardar(S); if (i % 300 === 299) { o = await window.__reabrir(); S = o.S; } }
@@ -678,6 +691,9 @@ async def n_segunda_auditoria(B):
         C('N6: desaparece el diario de la copia vigente: avisa', 'integridad «dudosa»', str(r['n6']), r['n6']['integridad'] == 'dudosa' and r['n6']['recuperado']),
         C('P1: usuario nuevo, la app muere justo tras su primera y su segunda copia: sin avisos falsos', 'integridad «ok» las dos veces, sin bloqueo',
           f"{r['p1a']}; {r['p1b']}", r['p1a']['integridad'] == 'ok' and not r['p1a']['recuperado'] and not r['p1a']['lock'] and r['p1b']['integridad'] == 'ok' and not r['p1b']['recuperado']),
+        C('P5: añadido de la versión anterior con el guardado fallando: ni se ofrece otra vez ni se suma dos veces', f"no se vuelve a ofrecer; XP {r['p5_esperado']} al guardar y al reabrir",
+          f"guardado {r['p5_guarda']}; ofrecido otra vez {r['p5_otra']}; XP {r['p5_xp']}; reabrir {r['p5_reabrir']}; ofrecido tras reabrir {r['p5_otra2']}",
+          not r['p5_guarda'] and not r['p5_otra'] and r['p5_xp'] == r['p5_esperado'] and r['p5_guarda2'] and r['p5_reabrir']['xp'] == r['p5_esperado'] and not r['p5_otra2']),
         C('Control: 900 guardados con 3 reaperturas y copias completas, sin avisos', 'XP 1899, integridad «ok»', str(r['control']), r['control']['xp'] == 1899 and r['control']['integridad'] == 'ok' and not r['control']['recuperado']),
     ], {k: r[k] for k in r}
 

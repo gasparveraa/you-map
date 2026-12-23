@@ -2069,7 +2069,7 @@ function antiguoAnadir(a0){return antiguoUnaVez(antiguoAnadirYa)}
 function antiguoAparte(a0){return antiguoUnaVez(antiguoAparteYa)}
 async function antiguoAnadirYa(){ST.antiguoEnCola='';const a=await window.TMStore.revisarAntiguo();if(!a){toast('Ese progreso ya está incluido');return}if(!a.S)return;   /* sin progreso legible: al terminar se vuelve a ofrecer, solo con «Guardarlo aparte» */
  const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha añadido nada');return}
- const m=window.TMStore.mezclarAntiguo(S,a.S,a.base);S=fix(m.S);window.TMStore.marcarAntiguo(a.hash);
+ const m=window.TMStore.mezclarAntiguo(S,a.S,a.base);S=fix(m.S);window.TMStore.marcarAntiguo(a.hash,a.raw);
  const ok=await afterLoad();const x=m.res;
  if(!ok){toast('Añadido en la app, pero sin guardar todavía');return}
  await window.TMStore.guardarBase(a.raw);
