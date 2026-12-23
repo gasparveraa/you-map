@@ -16,6 +16,8 @@
 #   403 "token is valid but does not have permission"  -> clave VÁLIDA (y sin permiso de Places)
 #   498 / 499 "Token invalid / required"                -> clave RECHAZADA (falsa, caducada o web no permitida)
 # La consulta pide 1 lugar en un radio de 10 m y, al no tener permiso, Esri no la ejecuta.
+# Esta comprobación solo se hace aquí (GitHub Actions); la app no consulta Places.
+# No se hace ninguna búsqueda de direcciones (geocodificación) para no gastar cuota.
 #
 # Toda la salida se revisa antes de imprimirla: si contuviera la clave (o sus 20 primeros
 # caracteres) no se muestra nada y el paso falla.
@@ -23,7 +25,6 @@ set -uo pipefail
 
 PLACES='https://places-api.arcgis.com/arcgis/rest/services/places-service/v1/places/near-point?x=-3.7038&y=40.4168&radius=10&pageSize=1&f=json'
 TILE='https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/3/3/4'
-GEO='https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&singleLine=Madrid'
 PROHIBIDA='https://example.com/'
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 
@@ -99,8 +100,9 @@ valida_desde() { # $1 = Referer ("" = ninguno)
     *) echo "::error::Respuesta inesperada de Esri $(desde "$1") (HTTP $HTTP, código ${CODIGO:-ninguno})."; FALLO=1;;
   esac
   if [ "$EST" = valida ] || [ "$EST" = valida-con-places ]; then
-    if cors_ok "$o"; then echo "OK  la app puede leer esa respuesta desde $o (CORS: $CORS)"
-    else echo "::error::Esri no permite leer la respuesta desde $o (CORS: ${CORS:-ninguno}); la app no podría comprobar la clave."; FALLO=1; fi
+    # Solo informativo: la app NO consulta Places (solo lo hace esta comprobación), así que esto no afecta a la app.
+    if cors_ok "$o"; then echo "    informativo: Esri envía permiso CORS para $o ($CORS)"
+    else echo "    informativo: Esri no envía permiso CORS para $o (${CORS:-ninguno}); no afecta a la app, que no hace esta consulta"; fi
   fi
 }
 
@@ -127,14 +129,6 @@ fi
 TT=$(curl -s --max-time 30 -o "$TMP/t.bin" -w '%{content_type}' ${PERMITIDAS[0]:+-H "Referer: ${PERMITIDAS[0]}"} "$TILE?token=$K") || TT=error
 if [[ "$TT" == image/* ]] && [ "$(wc -c < "$TMP/t.bin")" -gt 1000 ]; then echo "OK  el servicio de satélite responde con imagen (esto solo prueba que el servicio funciona, no la clave)"
 else echo "::error::El servicio de satélite no devuelve imagen (respuesta: $TT)."; FALLO=1; fi
-
-# 4) Geocodificación: solo informativo
-: > "$TMP/g.json"
-curl -s --max-time 30 -o "$TMP/g.json" ${PERMITIDAS[0]:+-H "Referer: ${PERMITIDAS[0]}"} "$GEO&token=$K" || true
-if grep -q '"candidates"' "$TMP/g.json"; then
-  echo "::notice::Informativo: Esri acepta la clave $NOMBRE para buscar direcciones sin guardarlas (geocodificación). No se trata como error; puedes revisar en Esri si la credencial tiene 'Geocode (not stored)'."
-elif grep -q '"error"' "$TMP/g.json"; then echo "OK  informativo: la geocodificación rechaza la clave $NOMBRE"
-else echo "::notice::Informativo: no se pudo consultar la geocodificación."; fi
 
 echo "$FALLO" > "$TMP/st"
 } > "$TMP/out" 2>&1
