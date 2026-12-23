@@ -681,9 +681,12 @@ maplibregl.addProtocol('yg',async p=>{const m=p.url.match(/^yg:\/\/([^/]+)\/(\d+
 const map=!HASGL?STUB:new maplibregl.Map({container:'map',style:{version:8,projection:{type:'globe'},sky:{'sky-color':'#2f6fd6','sky-horizon-blend':.5,'horizon-color':'#cfe3ff','horizon-fog-blend':.5,'fog-color':'#2f6fd6','fog-ground-blend':.5,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,7,1,10,0]},glyphs:'yg://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':TH().sea}}]},center:[S.pos[1],Math.max(-60,S.pos[0]-6)],zoom:2,maxZoom:18.5,minZoom:1,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
 map.touchZoomRotate.disableRotation();
 /* Sin conexión: las teselas que no cargan (satélite o calles) no son errores de la app */
-HASGL&&map.on('error',e=>{const id=String(e&&e.sourceId||''),m=String(e&&e.error&&e.error.message||'');if(id==='sat'||id.startsWith('ofm-')||/fetch|network|AJAXError|Load failed/i.test(m))return;console.error(e&&e.error||e)});
+HASGL&&map.on('data',e=>{if(e&&e.sourceId==='sat'&&e.tile)satGood=Date.now()});
+HASGL&&map.on('error',e=>{const id=String(e&&e.sourceId||''),m=String(e&&e.error&&e.error.message||'');if(id==='sat'){satErr(e.error);return}if(id.startsWith('ofm-')||/fetch|network|AJAXError|Load failed/i.test(m))return;console.error(e&&e.error||e)});
 let offNote=false;addEventListener('offline',()=>{if(online&&MODE()==='sat'&&!offNote){offNote=true;toast('Sin conexión: el satélite volverá cuando tengas internet')}});
-addEventListener('online',async()=>{offNote=false;if(!online){tryOnline();return}const had=SATOK;if(ESRI_KEY&&!SATOK){SATOK=true;await checkSat()}const so=mapReady&&map.getSource('sat');if(so&&so.setTiles)so.setTiles([SAT]);if(had!==SATOK){ofmKey='';applyMapMode()}});
+addEventListener('online',()=>{offNote=false;if(!online){tryOnline();return}checkSat();satBad=[];satReload()});
+// Recargar el satélite al volver internet: se quita y se vuelve a poner la capa (con setTiles MapLibre intentaba pintar teselas sin cargar y daba error)
+function satReload(){if(!mapReady||!map.getSource('sat'))return;if(map.getLayer('sat'))map.removeLayer('sat');map.removeSource('sat');ofmKey='';applyMapMode()}
 HASGL&&map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Natural Earth · UNESCO · Wikidata'}),'bottom-right');
 let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);
 const meEl=document.createElement('div');meEl.className='me';
@@ -831,11 +834,11 @@ function done(){setTimeout(checkFriendHash,800);setTimeout(()=>document.querySel
 const OFM='https://tiles.openfreemap.org/';
 /* Mapa satélite de Esri (ArcGIS Location Platform). La clave va en config.js, que no se sube a GitHub.
    Sin clave (o si Esri la rechaza) la app usa solo el mapa de calles y no muestra el satélite. */
-const ESRI_KEY=String((window.TM_CONFIG||{}).esriKey||'').trim();let SATOK=!!ESRI_KEY;
+const ESRI_KEY=String((window.TM_CONFIG||{}).esriKey||'').trim();let SATOK=!!ESRI_KEY,SATDOWN=false;
 const ESRI='https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer',ETOK='token='+encodeURIComponent(ESRI_KEY);
 const SAT=ESRI+'/tile/{z}/{y}/{x}?'+ETOK;
 const SAT_ATTR='Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Imágenes: Esri, Maxar, Earthstar Geographics y la comunidad de usuarios GIS';
-const MODE=()=>SATOK&&(S.ms==='sat'||!S.ms)?'sat':'map';
+const MODE=()=>SATOK&&!SATDOWN&&(S.ms==='sat'||!S.ms)?'sat':'map';
 const ofmStyle=()=>OFM+'styles/'+(MODE()==='sat'?'positron':'liberty');
 /* Colores del modo Mapa, parecidos al modo mapa de Google Earth */
 const GM=d=>d?{ocean:'#123c70',land:'#1d2330',res:'#212836',park:'#1e3b2e',wood:'#1c3829',water:'#16263d',bld:'#2a3141',bldl:'#323a4c',minor:'#39414f',minorc:'#252c39',sec:'#434c5c',secc:'#283041',maj:'#4d5669',majc:'#2b3344',mw:'#5a6c96',mwc:'#3a4766',path:'#3a4250',rail:'#4a5262',b2:'#8a93a6',b3:'#596276',ice:'#2b3444',sand:'#2f2e2a',hosp:'#3a2a33',school:'#332f28',aero:'#272e3b',t1:'#e8ebf0',t2:'#c4cad4',t3:'#9aa3b2',wt:'#7fa6d6',halo:'#1d2330'}
@@ -878,11 +881,13 @@ const LODS=[];
 const OWN=['cbord','cbordc','polc','polv','wc','wcl','csel','wishf','wishl','wishp','hexf','hexl','terr','dots','chest','mons','mons1','mons0','monsL','lbl-cap','lbl-big','bg','monhexg','monhexf','monhexl','ov-c','ov-cg','ov-cl','ov-r','ov-rl','ov-rg','ov-rv','ov-rs','ov-city','ov-cityl',...LODS.flatMap(([r])=>['lod'+r,'lodl'+r])];
 let ofmIds=[],ofmKey='',styleCache={};
 async function getStyle(u){if(!styleCache[u]){const r=await fetch(u);if(!r.ok)throw 0;styleCache[u]=await r.json()}return styleCache[u]}
-// La clave se comprueba con Places: el servidor de teselas da imágenes incluso con claves inventadas, así que una imagen no demuestra nada.
-// Places responde 403 "token is valid but does not have permission" si la clave es buena (y no ejecuta la búsqueda) y 498/499 si es falsa, caducada o de otra web.
-const ESRI_CHK='https://places-api.arcgis.com/arcgis/rest/services/places-service/v1/places/near-point?x=-3.7038&y=40.4168&radius=10&pageSize=1&f=json&';let satRetry=0;
-async function satKeyState(){try{const r=await fetch(ESRI_CHK+ETOK,{cache:'no-store',referrerPolicy:'strict-origin-when-cross-origin'});const j=await r.json().catch(()=>null),e=j&&j.error,c=e&&+e.code;if(c===498||c===499)return 'bad';if(c===403&&/token\W{0,3}is valid/i.test([e.message,...(e.details||[])].join(' ')))return 'ok';if(r.ok&&j&&!e)return 'ok';return '?'}catch(_){return '?'}}
-async function checkSat(){if(!ESRI_KEY)return;clearTimeout(satRetry);const st=await satKeyState();if(st==='ok'){SATOK=true;return}SATOK=false;if(st==='bad'){console.warn('Esri ha rechazado la clave del satélite');return}/* no se ha podido confirmar: sin satélite por ahora y se vuelve a probar en 1 minuto */satRetry=setTimeout(async()=>{if(SATOK||!online)return;await checkSat();if(SATOK){ofmKey='';applyMapMode();layPanel()}},60000)}
+// La app NO pregunta a Esri si la clave es buena (eso lo hace GitHub Actions antes de publicar): solo mira si hay configuración.
+function checkSat(){SATOK=!!ESRI_KEY}
+// Si el satélite falla de verdad (8 teselas con error en 20 s y ninguna cargada), se pasa al mapa normal en esta sesión sin tocar
+// la preferencia guardada; el botón Satélite sigue ahí para volver a intentarlo. No cuentan: sin conexión, ni 404 (zona sin imagen).
+let satBad=[],satGood=0;
+function satErr(err){if(!online||!navigator.onLine||MODE()!=='sat'||SATDOWN)return;if(err&&err.status===404)return;const now=Date.now();satBad=satBad.filter(t=>now-t<20000);satBad.push(now);if(satBad.length>=8&&now-satGood>20000){SATDOWN=true;satBad=[];console.warn('El satélite no carga: se muestra el mapa');ofmKey='';applyMapMode();layPanel();toast('El satélite no carga ahora mismo: te enseño el mapa')}}
+function wantSat(){if(SATDOWN&&MODE()!=='sat'&&S.ms==='sat'){SATDOWN=false;satBad=[];satGood=Date.now()}}
 async function tryOnline(){if(/claude/i.test(location.hostname))return;try{await getStyle(ofmStyle())}catch(e){try{await getStyle(OFM+'styles/positron')}catch(_){return}}await checkSat();online=true;applyMapMode();layPanel()}
 async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='sat',key=MODE()+isDark();modeBtn();if(key===ofmKey)return;ofmKey=key;const gc=GM(isDark());
  let st;try{st=await getStyle(ofmStyle())}catch(e){try{st=await getStyle(OFM+'styles/positron')}catch(_){return}}
@@ -907,7 +912,7 @@ async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='s
  for(const id of ['lbl-cap','lbl-big'])if(map.getLayer(id)){map.setPaintProperty(id,'text-color',sat?'#ffffff':gc.t1);map.setPaintProperty(id,'text-halo-color',sat?'rgba(0,0,0,.75)':gc.halo);map.moveLayer(id,'mons')}
  map.setPaintProperty('hexf','fill-opacity',['interpolate',['linear'],['get','n'],1,sat?.45:.38,6,sat?.58:.5,20,.68]);satZoom()}
 function modeBtn(){if(MODE()!=='sat'&&mapReady)map.setMaxZoom(18.5);const b=$('#mode');if(!b)return;b.hidden=!SATOK;const s=MODE()==='sat';b.className=s?'to-map':'to-sat';b.firstChild.textContent=s?'Mapa':'Satélite'}
-$('#mode').onclick=()=>{S.ms=MODE()==='sat'?'map':'sat';save();applyMapMode();toast(MODE()==='sat'?'Vista satélite':'Vista mapa')};
+$('#mode').onclick=()=>{S.ms=MODE()==='sat'?'map':'sat';wantSat();save();applyMapMode();toast(MODE()==='sat'?'Vista satélite':'Vista mapa')};
 function applyTheme(){if(!mapReady)return;const T=TH();map.setPaintProperty('bg','background-color',T.sea);
  const set=(id,p,v)=>{if(map.getLayer(id))map.setPaintProperty(id,p,v)};
  if(online){ofmKey='';applyMapMode();return}
@@ -1208,7 +1213,7 @@ function layPanel(){const p=$('#layp');if(!p||p.hidden)return;const nc=Object.ke
  <div class="lsec">Colorear</div><div class="lrow2">${col('country','Países',ICP)}${col('region','Provincias',ICR)}</div>
  <p class="lno">${ov==='region'?'Ves las provincias de todos los países. En tu color, las que has pisado.':'Ves coloreados los países que has pisado. Al acercarte, sus provincias.'}</p>`;}
 $('#lay').onclick=e=>{e.stopPropagation();const p=$('#layp');p.hidden=!p.hidden;layPanel()};
-$('#layp').onclick=e=>{e.stopPropagation();const sk=e.target.closest('[data-sky]');if(sk){S.skyk=sk.dataset.sky;save();applySky();layPanel();return}const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
+$('#layp').onclick=e=>{e.stopPropagation();const sk=e.target.closest('[data-sky]');if(sk){S.skyk=sk.dataset.sky;save();applySky();layPanel();return}const m=e.target.closest('[data-ms]'),g=e.target.closest('[data-tg]');if(m&&!m.disabled){S.ms=m.dataset.ms;wantSat();save();applyMapMode();layPanel();return}if(g){const k=g.dataset.tg;S[k]=S[k]?0:1;save();applyShow();layPanel();if(k==='clean')toast(S.clean?'Mapa limpio':'Lugares y cofres visibles');return}const b=e.target.closest('[data-ov]');if(b){const ch=S.ov!==b.dataset.ov;setOv(b.dataset.ov);setTimeout(()=>{$('#layp').hidden=true},350);if(ch&&map.getZoom()>9)map.easeTo({zoom:S.ov==='country'?3:5.5,duration:900})}};
 document.addEventListener('click',()=>{const p=$('#layp');if(p&&!p.hidden)p.hidden=true});
 /* Satélite: no dejar ampliar más allá de donde Esri tiene fotos (en algunos sitios llega al zoom 17, en otros al 19) */
 const SATZ={};let satT=0;
@@ -1845,7 +1850,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}
   const gm=e.target.closest('[data-gm]');if(gm){S.gm=gm.dataset.gm;save();gpsStop();if(S.gm!=='off')gpsStart(true);toast(S.gm==='places'?'Ya no se pintan hexágonos; los lugares se siguen desbloqueando':'Se pintan los hexágonos por donde vas');rMe();$('#sheetIn details').open=true;return}
-  const ms=e.target.closest('[data-ms]');if(ms&&!ms.disabled){S.ms=ms.dataset.ms;save();applyMapMode();$('#msty').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ms));return}
+  const ms=e.target.closest('[data-ms]');if(ms&&!ms.disabled){S.ms=ms.dataset.ms;wantSat();save();applyMapMode();$('#msty').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ms));return}
   const rr=e.target.closest('[data-rr]');if(rr){pv=-1;openSheet('pass');pf={...pf,v:'list',f:rr.dataset.rr,show:'all',lim:24,lq:''};rList();$('#sheet').scrollTop=0;return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(!a)return;
   if(a==='edit'){rEdit();return}
