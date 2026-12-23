@@ -2054,22 +2054,27 @@ async function guardarAparte(txt,nombre){const k=await window.TMStore.guardarRes
  return await new Promise(res=>modal(`<h2>Primero, guarda una copia</h2><p>${lim?'Ya hay muchas copias de rescate en este dispositivo (puedes revisarlas en Ajustes, «Copias de rescate»).':'No se ha podido guardar una copia aparte en este dispositivo.'} Guarda antes el archivo; después se hará lo que has elegido.</p>`,
   [['Guardar el archivo','btn',async()=>res(await exportFile(txt,nombre,'text/plain')?'archivo':'')],['Cancelar','btn alt',()=>res('')]]))}
 /* una sola ventana a la vez: al pulsar se mira youmap-v1 tal como esté en ese momento, así que no hace falta otra por cada cambio */
-function antiguoModal(a){if(!a||ST.lock||ST.antiguoEnCola)return;ST.antiguoEnCola=a.hash;let x=null;try{if(a.S)x=window.TMStore.mezclarAntiguo(S,a.S,a.base).res}catch(e){}
+function antiguoModal(a){if(!a||ST.lock||ST.antiguoEnCola||ST.antiguoOcupado)return;ST.antiguoEnCola=a.hash;let x=null;try{if(a.S)x=window.TMStore.mezclarAntiguo(S,a.S,a.base).res}catch(e){}
  const nada=x&&!x.hexNuevos&&!x.visitas&&!x.xp&&!x.km&&!x.lugares&&!x.paises&&!x.medallas;
  const txt=!x?'Su contenido no se puede leer como progreso.':nada?'No trae progreso nuevo respecto al tuyo (puede que solo cambiara algún ajuste).':`Trae ${fmt(x.hexNuevos)} hexágonos nuevos, ${fmt(Math.round(x.xp))} XP, ${fmt(x.km,1)} km, ${fmt(x.lugares)} lugares y ${fmt(x.paises)} países que no tienes aquí.`;
  const acts=[];if(a.S)acts.push(['Añadirlo a mi progreso','btn',()=>antiguoAnadir(a)]);
  acts.push(['Guardarlo aparte','btn alt',()=>antiguoAparte(a)],['Decidir más tarde','btn alt',()=>{ST.antiguoEnCola='';toast('Te lo volveremos a preguntar al abrir la app')}]);
  modal(`<h2>Progreso de una versión anterior</h2><p>Una versión anterior de Trace Map ha guardado progreso en este dispositivo después de que pasaras a esta versión. ${txt}</p><p>${a.base?'Si lo añades, solo se suma lo que hiciste con la versión anterior: nada se cuenta dos veces.':'Si lo añades, los hexágonos y lugares se unen y, para no contar nada dos veces, la XP y los kilómetros se quedan con el valor más alto de los dos.'} Antes se guardará aparte una copia.</p>`,acts)}
 /* Al pulsar se vuelve a mirar youmap-v1 con lo ya incorporado en ese momento: si otra ventana ya lo añadió, no se suma otra vez */
-async function antiguoAhora(){ST.antiguoEnCola='';const a=await window.TMStore.revisarAntiguo();if(!a)toast('Ese progreso ya está incluido');return a}
-async function antiguoAnadir(a0){const a=await antiguoAhora();if(!a)return;if(!a.S){antiguoModal(a);return}
+/* Mientras se añade o se guarda aparte no se acepta otra ventana; al terminar se vuelve a mirar por si la otra versión
+   ha seguido guardando entretanto */
+async function antiguoUnaVez(fn){if(ST.antiguoOcupado)return;ST.antiguoOcupado=true;try{await fn()}finally{ST.antiguoOcupado=false}
+ try{const b=await window.TMStore.revisarAntiguo();if(b)antiguoModal(b)}catch(e){}}
+function antiguoAnadir(a0){return antiguoUnaVez(antiguoAnadirYa)}
+function antiguoAparte(a0){return antiguoUnaVez(antiguoAparteYa)}
+async function antiguoAnadirYa(){ST.antiguoEnCola='';const a=await window.TMStore.revisarAntiguo();if(!a){toast('Ese progreso ya está incluido');return}if(!a.S)return;   /* sin progreso legible: al terminar se vuelve a ofrecer, solo con «Guardarlo aparte» */
  const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha añadido nada');return}
  const m=window.TMStore.mezclarAntiguo(S,a.S,a.base);S=fix(m.S);window.TMStore.marcarAntiguo(a.hash);
  const ok=await afterLoad();const x=m.res;
  if(!ok){toast('Añadido en la app, pero sin guardar todavía');return}
  await window.TMStore.guardarBase(a.raw);
  modal(`<h2>Progreso añadido</h2><p>Se han añadido ${fmt(x.hexNuevos)} hexágonos nuevos, ${fmt(Math.round(x.xp))} XP, ${fmt(x.km,1)} km, ${fmt(x.lugares)} lugares, ${fmt(x.paises)} países y ${fmt(x.medallas)} medallas. La copia de la versión anterior se ha guardado aparte.</p>`,[['Entendido','btn',null]])}
-async function antiguoAparte(a0){const a=await antiguoAhora();if(!a)return;const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha guardado nada');return}
+async function antiguoAparteYa(){ST.antiguoEnCola='';const a=await window.TMStore.revisarAntiguo();if(!a){toast('Ese progreso ya está incluido');return}const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha guardado nada');return}
  window.TMStore.marcarAntiguo(a.hash);const ok=await saveLocal();toast(ok?'Copia de la versión anterior guardada aparte':'Guardada aparte, pero sin confirmar todavía')}
 /* web: si otra pestaña con una versión anterior escribe en youmap-v1 mientras esta está abierta, se avisa al momento */
 addEventListener('storage',e=>{if(NUEVO&&e.key===KEY&&!ST.lock&&window.TMStore)window.TMStore.revisarAntiguo().then(a=>{if(a)antiguoModal(a)})});

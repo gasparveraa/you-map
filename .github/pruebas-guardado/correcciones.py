@@ -650,6 +650,16 @@ async def n_segunda_auditoria(B):
       S.xp = 100; await TMStore.guardar(S); S.xp = 350; await TMStore.guardar(S);
       delete F()['diario-' + TMStore._cur + '.tm'];
       out.n6 = info(await window.__reabrir());
+      // P1: usuario nuevo, la app muere justo después de escribir su primera copia (y en la segunda)
+      for (const k of Object.keys(window.__fs.F)) delete window.__fs.F[k]; localStorage.clear();
+      o = await window.__reabrir(); const NU = { name: 'Nueva', xp: 5, hex: {}, v: 4 };
+      TMStore._gancho = n => { if (n === 'tras-copia') throw new Error('Simulación: la app muere'); };
+      await TMStore.guardar(NU); TMStore._gancho = null;
+      out.p1a = info(await window.__reabrir()); S = TMStore._S || NU;
+      const S2 = Object.assign({}, out.p1a.name ? (await TMStore.leerGuardado(), JSON.parse(await TMStore.leerGuardado())) : NU); S2.xp = 9;
+      TMStore._gancho = n => { if (n === 'tras-copia') throw new Error('Simulación: la app muere'); };
+      TMStore._forzar = true; await TMStore.guardar(S2); TMStore._gancho = null;
+      out.p1b = info(await window.__reabrir());
       // control: uso normal con varias copias y reaperturas, sin avisos
       o = await window.__empezar(semilla); S = o.S;
       for (let i = 0; i < 900; i++) { S.xp = 1000 + i; await TMStore.guardar(S); if (i % 300 === 299) { o = await window.__reabrir(); S = o.S; } }
@@ -666,6 +676,8 @@ async def n_segunda_auditoria(B):
           f"{r['n4_tras_corte']}; {r['n4']}; {r['n4_otra_vez']}", r['n4_tras_corte']['name'] == 'Cuatro' and not r['n4_tras_corte']['recuperado'] and r['n4']['xp'] == 460 and not r['n4']['recuperado'] and not r['n4_otra_vez']['recuperado']),
         C('N5: desaparecen la copia más nueva y su diario: no dice «no falta nada»', 'integridad «dudosa»', str(r['n5']), r['n5']['integridad'] == 'dudosa' and r['n5']['recuperado']),
         C('N6: desaparece el diario de la copia vigente: avisa', 'integridad «dudosa»', str(r['n6']), r['n6']['integridad'] == 'dudosa' and r['n6']['recuperado']),
+        C('P1: usuario nuevo, la app muere justo tras su primera y su segunda copia: sin avisos falsos', 'integridad «ok» las dos veces, sin bloqueo',
+          f"{r['p1a']}; {r['p1b']}", r['p1a']['integridad'] == 'ok' and not r['p1a']['recuperado'] and not r['p1a']['lock'] and r['p1b']['integridad'] == 'ok' and not r['p1b']['recuperado']),
         C('Control: 900 guardados con 3 reaperturas y copias completas, sin avisos', 'XP 1899, integridad «ok»', str(r['control']), r['control']['xp'] == 1899 and r['control']['integridad'] == 'ok' and not r['control']['recuperado']),
     ], {k: r[k] for k in r}
 
