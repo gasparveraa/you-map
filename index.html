@@ -1374,7 +1374,7 @@ function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no 
    Sin internet el GPS sigue funcionando y todo se guarda en el móvil */
 const AIR_KMH=380,AIR_ALT=6000,AIR_VZ=5,CALM_KMH=150,CALM_MS=180000,GAP_S=300;
 let altH=[],calm=0;
-function onFix(p){const {latitude:la,longitude:ln,accuracy:ac,altitude:al,speed:sp}=p.coords,pt=[la,ln],t=p.timestamp||Date.now();
+function onFix(p){if(ST.imp){(ST.fixCola=ST.fixCola||[]).push(p);if(ST.fixCola.length>2000)ST.fixCola.shift();return}const {latitude:la,longitude:ln,accuracy:ac,altitude:al,speed:sp}=p.coords,pt=[la,ln],t=p.timestamp||Date.now();
   if(GPM()==='places'){if(ac<=1500)npFix(la,ln);return}
   if(ac>80){hint('Buscando mejor señal GPS');return}
   const alt=typeof al==='number'&&isFinite(al)?al:null,rep=typeof sp==='number'&&isFinite(sp)&&sp>=0?sp*3.6:null;
@@ -1480,6 +1480,8 @@ function pickLife(){const i=document.createElement('input');i.type='file';i.acce
  i.onchange=()=>{if(i.files&&i.files.length)importLife([...i.files])};i.click()}
 /* La importación es todo o nada: mientras dura no se guarda nada (ni el GPS se recoge) y, si falla a mitad, el progreso
    vuelve exactamente a como estaba antes de empezar. Así nunca se guarda media importación ni se cuentan visitas dos veces. */
+/* las posiciones del GPS (web) que llegan durante la importación se aplican al terminar, haya ido bien o mal */
+function soltarFix(){const q=ST.fixCola||[];ST.fixCola=null;for(const p of q)try{onFix(p)}catch(e){}}
 function deshacerImport(snap){const o=JSON.parse(snap);for(const k of Object.keys(S))delete S[k];Object.assign(S,o);HEXD.clear();
  dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];try{if(mapReady){renderHex();renderMons();updVisited();renderRegions()}hud()}catch(e){}}
 async function importLife(files){let snap=null;
@@ -1490,8 +1492,8 @@ async function importLife(files){let snap=null;
   if(pts.length<3){busy();modal('<h2>No hemos encontrado viajes</h2><p>Ese archivo no tiene ubicaciones de Google Maps. Asegúrate de elegir el que se llama <b>location-history.json</b>, <b>Timeline.json</b>, <b>Records.json</b> o el .zip de Takeout.</p>',[['Ver cómo se hace','btn',lifeHelp],['Cerrar','btn alt',null]]);return}
   busy('Pintando tu mapa…');await yieldUI();
   clearTimeout(saveT);await saveLocal({quiet:true});snap=JSON.stringify(S);ST.imp=true;
-  const r=await lifeApply(pts,acts);await needFlags();busy();lifeDone(r)}
- catch(e){if(ST.imp&&snap!==null){ST.imp=false;deshacerImport(snap)}ST.imp=false;busy();console.error(e);modal('<h2>No se ha podido leer</h2><p>Puede que el archivo sea demasiado grande para el móvil o que no sea de Google Maps. Prueba con la exportación de la Cronología (location-history.json).</p>',[['Cerrar','btn',null]])}}
+  const r=await lifeApply(pts,acts);soltarFix();try{await needFlags()}catch(e){console.error(e)}busy();lifeDone(r)}
+ catch(e){if(ST.imp&&snap!==null){ST.imp=false;deshacerImport(snap)}ST.imp=false;soltarFix();busy();console.error(e);modal('<h2>No se ha podido leer</h2><p>Puede que el archivo sea demasiado grande para el móvil o que no sea de Google Maps. Prueba con la exportación de la Cronología (location-history.json).</p>',[['Cerrar','btn',null]])}}
 async function lifeApply(pts,acts){
  const n=pts.length/3,ix=new Uint32Array(n);for(let i=0;i<n;i++)ix[i]=i;
  const T=i=>{const t=pts[i*3+2];return t>0?t:Infinity};
@@ -1524,7 +1526,8 @@ async function lifeApply(pts,acts){
  S.imp[fp]=now;S.xp+=xp;r.xp=xp;
  dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];
  ST.imp=false;r.saved=await saveLocal({quiet:true});
- if(mapReady){renderHex();renderMons();updVisited();renderRegions()}checkAch();hud();FC=null;
+ /* ya está guardado: un fallo al dibujar no puede convertirse en «No se ha podido leer» (y en una reimportación) */
+ try{if(mapReady){renderHex();renderMons();updVisited();renderRegions()}checkAch();hud()}catch(e){console.error(e)}FC=null;
  return r}
 /* Si el guardado final falla, no se anuncia la importación como hecha: se dice qué ha pasado y que no está guardada */
 function lifeUnsaved(r){modal(`<h2>Tu historial no se ha guardado</h2><p>Lo hemos leído y lo ves en el mapa${r.nh?` (${fmt(r.nh)} hexágonos nuevos)`:''}, pero <b>no se ha podido guardar</b>. ${esc(saveWhy())} Si cierras la app, se perderá.</p>`,
@@ -2033,7 +2036,7 @@ function lockModal(force){if(!ST.lock||(ST.shown&&!force))return;ST.shown=true;
 function lockAlmacen(){const acts=[],ant=NUEVO&&window.TMStore?window.TMStore.leerAntiguo():{},sv=NUEVO&&ST.raw?salvage():{n:0};
  const na=ant.S&&ant.S.hex?Object.keys(ant.S.hex).length:0;
  if(NUEVO&&ant.S)acts.push([`Usar la copia de antes del cambio (${fmt(na)} hexágonos)`,'btn',()=>modal(`<h2>¿Usar la copia de antes del cambio?</h2><p>Es tu progreso tal como estaba cuando la app empezó a usar el almacén nuevo. Lo que hayas hecho después no está en esa copia. Antes se guardará aparte lo dañado.</p>`,
-  [['Usar esa copia','btn',()=>unlockWith(fix(ant.S),'Copia recuperada')],['Cancelar','btn alt',()=>lockModal(true)]])]);
+  [['Usar esa copia','btn',()=>{try{const raw=localStorage.getItem(KEY);if(raw!==null)window.TMStore.marcarAntiguo(window.TMStore.suma(raw))}catch(e){}unlockWith(fix(ant.S),'Copia recuperada')}],['Cancelar','btn alt',()=>lockModal(true)]])]);
  if(sv.n)acts.push([`Recuperar ${fmt(sv.n)} hexágonos`,'btn alt',()=>modal(`<h2>¿Recuperar ${fmt(sv.n)} hexágonos?</h2><p>Antes se guardará aparte lo dañado. Los sellos, medallas y nivel no se pueden recuperar así.</p>`,
   [['Recuperar','btn',()=>unlockWith(fix({name:sv.name||'Explorador',color:sv.color||'#2e5bff',uid:sv.uid||S.uid,hex:sv.hex,hr:RES,seen:1,friends:{}}),'Hexágonos recuperados')],['Cancelar','btn alt',()=>lockModal(true)]])]);
  if(ST.raw!=null)acts.push(['Guardar los datos dañados','btn alt',exportRaw]);
@@ -2050,19 +2053,23 @@ async function guardarAparte(txt,nombre){const k=await window.TMStore.guardarRes
  const lim=window.TMStore.motivo==='limite';
  return await new Promise(res=>modal(`<h2>Primero, guarda una copia</h2><p>${lim?'Ya hay muchas copias de rescate en este dispositivo (puedes revisarlas en Ajustes, «Copias de rescate»).':'No se ha podido guardar una copia aparte en este dispositivo.'} Guarda antes el archivo; después se hará lo que has elegido.</p>`,
   [['Guardar el archivo','btn',async()=>res(await exportFile(txt,nombre,'text/plain')?'archivo':'')],['Cancelar','btn alt',()=>res('')]]))}
-function antiguoModal(a){if(!a||ST.lock)return;let x=null;try{if(a.S)x=window.TMStore.mezclarAntiguo(S,a.S,a.base).res}catch(e){}
+/* una sola ventana a la vez: al pulsar se mira youmap-v1 tal como esté en ese momento, así que no hace falta otra por cada cambio */
+function antiguoModal(a){if(!a||ST.lock||ST.antiguoEnCola)return;ST.antiguoEnCola=a.hash;let x=null;try{if(a.S)x=window.TMStore.mezclarAntiguo(S,a.S,a.base).res}catch(e){}
  const nada=x&&!x.hexNuevos&&!x.visitas&&!x.xp&&!x.km&&!x.lugares&&!x.paises&&!x.medallas;
  const txt=!x?'Su contenido no se puede leer como progreso.':nada?'No trae progreso nuevo respecto al tuyo (puede que solo cambiara algún ajuste).':`Trae ${fmt(x.hexNuevos)} hexágonos nuevos, ${fmt(Math.round(x.xp))} XP, ${fmt(x.km,1)} km, ${fmt(x.lugares)} lugares y ${fmt(x.paises)} países que no tienes aquí.`;
  const acts=[];if(a.S)acts.push(['Añadirlo a mi progreso','btn',()=>antiguoAnadir(a)]);
- acts.push(['Guardarlo aparte','btn alt',()=>antiguoAparte(a)],['Decidir más tarde','btn alt',()=>toast('Te lo volveremos a preguntar al abrir la app')]);
+ acts.push(['Guardarlo aparte','btn alt',()=>antiguoAparte(a)],['Decidir más tarde','btn alt',()=>{ST.antiguoEnCola='';toast('Te lo volveremos a preguntar al abrir la app')}]);
  modal(`<h2>Progreso de una versión anterior</h2><p>Una versión anterior de Trace Map ha guardado progreso en este dispositivo después de que pasaras a esta versión. ${txt}</p><p>${a.base?'Si lo añades, solo se suma lo que hiciste con la versión anterior: nada se cuenta dos veces.':'Si lo añades, los hexágonos y lugares se unen y, para no contar nada dos veces, la XP y los kilómetros se quedan con el valor más alto de los dos.'} Antes se guardará aparte una copia.</p>`,acts)}
-async function antiguoAnadir(a){const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha añadido nada');return}
+/* Al pulsar se vuelve a mirar youmap-v1 con lo ya incorporado en ese momento: si otra ventana ya lo añadió, no se suma otra vez */
+async function antiguoAhora(){ST.antiguoEnCola='';const a=await window.TMStore.revisarAntiguo();if(!a)toast('Ese progreso ya está incluido');return a}
+async function antiguoAnadir(a0){const a=await antiguoAhora();if(!a)return;if(!a.S){antiguoModal(a);return}
+ const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha añadido nada');return}
  const m=window.TMStore.mezclarAntiguo(S,a.S,a.base);S=fix(m.S);window.TMStore.marcarAntiguo(a.hash);
  const ok=await afterLoad();const x=m.res;
  if(!ok){toast('Añadido en la app, pero sin guardar todavía');return}
- window.TMStore.guardarBase(a.raw);
+ await window.TMStore.guardarBase(a.raw);
  modal(`<h2>Progreso añadido</h2><p>Se han añadido ${fmt(x.hexNuevos)} hexágonos nuevos, ${fmt(Math.round(x.xp))} XP, ${fmt(x.km,1)} km, ${fmt(x.lugares)} lugares, ${fmt(x.paises)} países y ${fmt(x.medallas)} medallas. La copia de la versión anterior se ha guardado aparte.</p>`,[['Entendido','btn',null]])}
-async function antiguoAparte(a){const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha guardado nada');return}
+async function antiguoAparte(a0){const a=await antiguoAhora();if(!a)return;const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha guardado nada');return}
  window.TMStore.marcarAntiguo(a.hash);const ok=await saveLocal();toast(ok?'Copia de la versión anterior guardada aparte':'Guardada aparte, pero sin confirmar todavía')}
 /* web: si otra pestaña con una versión anterior escribe en youmap-v1 mientras esta está abierta, se avisa al momento */
 addEventListener('storage',e=>{if(NUEVO&&e.key===KEY&&!ST.lock&&window.TMStore)window.TMStore.revisarAntiguo().then(a=>{if(a)antiguoModal(a)})});

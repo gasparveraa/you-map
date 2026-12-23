@@ -583,6 +583,118 @@ async def h8_tarea_fondo(B):
         C('Pendiente de iPhone real', 'Probar en un iPhone: guardar y suspender la app al momento', 'no se puede comprobar aquí', True),
     ], {}
 
+
+# ==============================================================================================================
+# Segunda auditoría (N1–N6): casos encontrados por la auditoría independiente, en el motor con la imitación por bytes
+# ==============================================================================================================
+JS_REABRIR = r"""
+window.__reabrir = async function () {
+  await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = '/lib/almacen.js?r=' + Math.random(); s.onload = ok; s.onerror = ko; document.head.append(s); });
+  return await TMStore.abrir();
+};
+window.__empezar = async function (semilla) {
+  for (const k of Object.keys(window.__fs.F)) delete window.__fs.F[k];
+  localStorage.clear(); localStorage.setItem('youmap-v1', semilla);
+  return await window.__reabrir();
+};
+"""
+
+async def _motor_pagina(B):
+    ctx = await B.b.new_context(); await ctx.route('**/*', B._solo_local)
+    await ctx.add_init_script(JS_FS_BYTES); await ctx.add_init_script(JS_REABRIR)
+    pg = await ctx.new_page(); await pg.goto(B.base + 'licenses/fflate.txt')
+    return ctx, pg
+
+async def n_segunda_auditoria(B):
+    ctx, pg = await _motor_pagina(B)
+    r = await pg.evaluate(r"""async (semilla) => {
+      const enc = new TextEncoder(), F = () => window.__fs.F, out = {};
+      const info = o => ({ lock: o.lock || '', integridad: o.integridad || '', recuperado: !!o.recuperado, name: o.S && o.S.name, xp: o.S && o.S.xp });
+      // N1: las dos copias dañadas, el usuario recupera, sigue guardando y vuelve a abrir
+      let o = await window.__empezar(semilla), S = o.S;
+      for (let i = 1; i <= 5; i++) { S.name = 'Ana ' + i; S.xp = 100 * i; await TMStore.guardar(S); }
+      TMStore._forzar = true; S.xp = 600; await TMStore.guardar(S);
+      S.name = 'Ana 7'; S.xp = 700; await TMStore.guardar(S);
+      F()['copia-A.tm'] = enc.encode('basura'); F()['copia-B.tm'] = enc.encode('basura 2');
+      o = await window.__reabrir(); out.n1_bloqueo = o.lock;
+      const N = { name: 'Nuevo', xp: 30, hex: {}, v: 4 };
+      out.n1_guarda = await TMStore.guardar(N);
+      N.name = 'Nuevo 3'; N.xp = 33; out.n1_guarda2 = await TMStore.guardar(N);
+      out.n1 = info(await window.__reabrir());
+      // N2: el diario sí se escribe pero la llamada falla; el reintento lleva el mismo número
+      o = await window.__empezar(semilla); S = o.S;
+      S.name = 'Antes'; S.xp = 100; await TMStore.guardar(S);
+      const ap = window.__fs.append; let una = true;
+      window.__fs.append = async function (a) { const r = await ap.call(this, a); if (una) { una = false; throw new Error('Simulación: escrito pero con error'); } return r; };
+      S.name = 'Uno'; out.n2_primero = await TMStore.guardar(S);
+      S.xp = 150; out.n2_reintento = await TMStore.guardar(S);
+      window.__fs.append = ap;
+      out.n2 = info(await window.__reabrir());
+      // N4: línea cortada al final (la app muere a mitad) y después se sigue guardando
+      o = await window.__empezar(semilla); S = o.S;
+      S.name = 'Cuatro'; S.xp = 400; await TMStore.guardar(S);
+      window.__fs.append = async function (a) { const b = enc.encode(a.data).slice(0, 20), v = new Uint8Array((F()[a.name] || new Uint8Array(0)).length + b.length); v.set(F()[a.name] || new Uint8Array(0)); v.set(b, v.length - b.length); F()[a.name] = v; throw new Error('Simulación: la app muere'); };
+      S.name = 'Cortado'; await TMStore.guardar(S); window.__fs.append = ap;
+      o = await window.__reabrir(); out.n4_tras_corte = info(o); S = o.S;
+      S.name = 'Después'; S.xp = 450; await TMStore.guardar(S); S.xp = 460; await TMStore.guardar(S);
+      out.n4 = info(await window.__reabrir());
+      out.n4_otra_vez = info(await window.__reabrir());
+      // N5: desaparecen la copia más nueva y su diario
+      o = await window.__empezar(semilla); S = o.S;
+      S.xp = 200; await TMStore.guardar(S); TMStore._forzar = true; S.xp = 300; await TMStore.guardar(S);
+      S.xp = 500; await TMStore.guardar(S);
+      const cur5 = TMStore._cur; delete F()['copia-' + cur5 + '.tm']; delete F()['diario-' + cur5 + '.tm'];
+      out.n5 = info(await window.__reabrir());
+      // N6: desaparece el diario de la copia vigente
+      o = await window.__empezar(semilla); S = o.S;
+      S.xp = 100; await TMStore.guardar(S); S.xp = 350; await TMStore.guardar(S);
+      delete F()['diario-' + TMStore._cur + '.tm'];
+      out.n6 = info(await window.__reabrir());
+      // control: uso normal con varias copias y reaperturas, sin avisos
+      o = await window.__empezar(semilla); S = o.S;
+      for (let i = 0; i < 900; i++) { S.xp = 1000 + i; await TMStore.guardar(S); if (i % 300 === 299) { o = await window.__reabrir(); S = o.S; } }
+      out.control = info(await window.__reabrir());
+      return out;
+    }""", B.semilla)
+    await ctx.close()
+    return [
+        C('N1: tras recuperar un almacén con las dos copias dañadas, lo nuevo no se pisa con entradas viejas', '«Nuevo 3», XP 33, sin bloqueo',
+          f"{r['n1_bloqueo']} → guardado {r['n1_guarda']}/{r['n1_guarda2']}; al reabrir {r['n1']}", r['n1_bloqueo'] == 'almacen' and r['n1_guarda'] and r['n1_guarda2'] and r['n1']['name'] == 'Nuevo 3' and r['n1']['xp'] == 33 and not r['n1']['lock']),
+        C('N2: escrito pero con error y reintento con el mismo número: no se pierde nada', '«Uno», XP 150, sin avisos',
+          f"primero {r['n2_primero']}, reintento {r['n2_reintento']}; al reabrir {r['n2']}", r['n2']['name'] == 'Uno' and r['n2']['xp'] == 150 and not r['n2']['recuperado']),
+        C('N4: línea cortada al final y después más guardados: sin avisos falsos', 'Tras el corte: «Cuatro» 400, sin aviso; después «Después» 460, sin aviso, dos veces',
+          f"{r['n4_tras_corte']}; {r['n4']}; {r['n4_otra_vez']}", r['n4_tras_corte']['name'] == 'Cuatro' and not r['n4_tras_corte']['recuperado'] and r['n4']['xp'] == 460 and not r['n4']['recuperado'] and not r['n4_otra_vez']['recuperado']),
+        C('N5: desaparecen la copia más nueva y su diario: no dice «no falta nada»', 'integridad «dudosa»', str(r['n5']), r['n5']['integridad'] == 'dudosa' and r['n5']['recuperado']),
+        C('N6: desaparece el diario de la copia vigente: avisa', 'integridad «dudosa»', str(r['n6']), r['n6']['integridad'] == 'dudosa' and r['n6']['recuperado']),
+        C('Control: 900 guardados con 3 reaperturas y copias completas, sin avisos', 'XP 1899, integridad «ok»', str(r['control']), r['control']['xp'] == 1899 and r['control']['integridad'] == 'ok' and not r['control']['recuperado']),
+    ], {k: r[k] for k in r}
+
+async def n3_dos_avisos(B):
+    """N3: con una pestaña de la versión publicada abierta, guarda dos veces: dos avisos. Añadir en los dos no cuenta dos veces."""
+    ctx, pg = await B.contexto(tg=True, datos={CLAVE: B.semilla})
+    seed = json.loads(B.semilla)
+    await B.abrir(pg); await B.paseo(pg); await B.guardar_ya(pg); S1 = await B.S(pg)
+    po = await ctx.new_page(); await po.goto(B.base + 'old/index.html'); await po.wait_for_timeout(6000); await B.cerrar_ventanas(po)
+    await B.paseo(po, ln=-3.60); await B.salir_de_la_app(po); await pg.wait_for_timeout(800)
+    await B.paseo(po, ln=-3.58); await B.salir_de_la_app(po); await pg.wait_for_timeout(1200)
+    O = json.loads(await B.raw(po)); await po.close()
+    n_avisos = len([a for a in await B.avisos_ventana(pg) if 'versión anterior' in a])
+    pulsados = 0; vistos = []
+    for _ in range(6):
+        v = await B.ventana(pg)
+        vistos.append(v[:70])
+        if 'Progreso de una versión anterior' in v: await B.boton(pg, 'Añadirlo a mi progreso'); pulsados += 1; await pg.wait_for_timeout(1500)
+        elif v: await pg.click('#mbox [data-m]:last-child'); await pg.wait_for_timeout(400)
+        else: break
+    await_avisos = await pg.evaluate("window.__avisos")
+    await B.cerrar_ventanas(pg); S2 = await B.S(pg); await B.guardar_ya(pg); G = await B.texto_almacen(pg)
+    await ctx.close()
+    esperado = round(S1['xp'] + max(0, O['xp'] - seed['xp']), 4)
+    return [
+        C('Dos cambios de la otra versión: se suma una sola vez', f"XP {esperado}", f"avisos {n_avisos}, «Añadir» pulsado {pulsados} veces; XP {round(S2['xp'], 4)}; guardado {G and round(G['xp'], 4)}",
+          abs(S2['xp'] - esperado) < 1e-6 and G and abs(G['xp'] - esperado) < 1e-6),
+    ], {'ventanas': vistos, 'avisos': await_avisos}
+
 PRUEBAS = {
     'X1': ('X1/H5: el diario se compacta', x1_diario_compacta),
     'X2': ('X2/H1: diario ilegible al abrir', x2_diario_ilegible),
@@ -600,6 +712,8 @@ PRUEBAS = {
     'H12': ('H12: copias de rescate', h12_rescates),
     'H14': ('H14: IndexedDB existe pero no abre', h14_idb_no_abre),
     'H8': ('H7/H8: código iOS (segundo plano y F_FULLFSYNC)', h8_tarea_fondo),
+    'N': ('Segunda auditoría: N1, N2, N4, N5 y N6 en el motor', n_segunda_auditoria),
+    'N3': ('Segunda auditoría: N3, dos avisos de la versión anterior', n3_dos_avisos),
 }
 
 # ==============================================================================================================
