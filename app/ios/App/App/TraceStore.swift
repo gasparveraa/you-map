@@ -1,59 +1,67 @@
 import Foundation
+#if canImport(Capacitor)
 import Capacitor
+#endif
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /*
- Almacén de Trace Map (etapa 2 del plan de protección de datos).
+ Almacén de Trace Map (etapa 2 + correcciones de la auditoría).
 
- Guarda archivos de texto propios de la app en Application Support/TraceMap. No borra nada: solo escribe,
- añade al final y lee. Toda la lógica de copias A/B, diario y comprobaciones está en lib/almacen.js; este
- archivo solo ofrece operaciones de archivo seguras:
+ Guarda archivos de texto propios de la app en Application Support/TraceMap. Toda la lógica de copias A/B,
+ diario y comprobaciones está en lib/almacen.js; este archivo solo ofrece operaciones de archivo seguras:
 
    put(name, data, mode)  mode = "all" | "begin" | "more" | "commit"
-                          Escribe en <name>.tmp. Con "all" o "commit" fuerza la escritura al disco (fsync)
-                          y sustituye <name> de golpe con rename(2), que es atómico: o queda el archivo
-                          anterior entero o el nuevo entero, nunca uno a medias.
-   append(name, data)     Añade al final de <name> y fuerza la escritura al disco (para el diario).
-   get(name, offset)      Lee hasta 4 MB desde offset, cortando en un límite de carácter UTF-8.
+                          Escribe en <name>.tmp. Con "all" o "commit" fuerza la escritura al almacenamiento
+                          permanente (F_FULLFSYNC; si el sistema no lo admite, fsync) y sustituye <name> de golpe
+                          con rename(2): o queda el archivo anterior entero o el nuevo entero. Después fuerza
+                          también la carpeta, para que el cambio de nombre quede registrado.
+   append(name, data)     Añade al final de <name> y lo fuerza al almacenamiento permanente (para el diario).
+   get(name, offset)      Lee hasta 4 MB desde offset, cortando en un límite de carácter UTF-8. La lectura es
+                          tolerante: un byte que no es UTF-8 válido se convierte en U+FFFD en vez de hacer fallar
+                          toda la lectura (así una línea del diario cortada solo estropea esa línea).
                           Devuelve {exists, data, next (-1 si ha terminado), size}.
    info()                 Carpeta y lista de archivos con su tamaño.
+   remove(name)           Solo copias de rescate («rescate-*.tm») y solo cuando lo pide el usuario.
 
- Application Support entra en la copia de seguridad del iPhone (iCloud o el ordenador), así que los datos
- pasan a un iPhone nuevo al restaurar una copia. Los archivos usan la protección por defecto de iOS
- (accesibles tras el primer desbloqueo), para que se pueda guardar con el móvil bloqueado.
+ Por qué F_FULLFSYNC: según la página de manual de fsync(2) de Apple, fsync pasa los datos al dispositivo, pero
+ el dispositivo puede no haberlos escrito aún de forma permanente; F_FULLFSYNC pide que los vacíe. Cada operación
+ que escribe se protege además con una tarea en segundo plano de iOS, para que no se quede a medias si la app
+ pasa a segundo plano.
+
+ Application Support entra en la copia de seguridad del iPhone (iCloud o el ordenador). Los archivos usan la
+ protección por defecto de iOS (accesibles tras el primer desbloqueo): antes del primer desbloqueo tras reiniciar
+ no se pueden leer, y la app lo trata como «no se puede leer ahora», no como datos dañados.
 */
 final class TraceStoreFiles {
     static let shared = TraceStoreFiles()
     let queue = DispatchQueue(label: "com.tracemapapp.store")
     private let maxRead = 4 * 1024 * 1024
+    /* Cómo se forzó la última escritura: "F_FULLFSYNC" o "fsync" (para comprobarlo en las pruebas) */
+    private(set) var ultimoForzado = ""
+    let dir: URL
 
-    lazy var dir: URL = {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let d = base.appendingPathComponent("TraceMap", isDirectory: true)
-        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
-        return d
-    }()
+    init(dir: URL? = nil) {
+        if let d = dir { self.dir = d } else {
+            let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            self.dir = base.appendingPathComponent("TraceMap", isDirectory: true)
+        }
+        try? FileManager.default.createDirectory(at: self.dir, withIntermediateDirectories: true)
+    }
 
     struct StoreError: Error, CustomStringConvertible {
         let description: String
         init(_ d: String) { description = d }
     }
 
+    private func sistema() -> String { String(cString: strerror(errno)) }
+
     func url(_ name: String) throws -> URL {
         let ok = name.count >= 1 && name.count <= 64 && !name.hasPrefix(".")
-            && name.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) || $0 == "." || $0 == "-" || $0 == "_" }
+            && name.unicodeScalars.allSatisfy { ($0.isASCII && CharacterSet.alphanumerics.contains($0)) || $0 == "." || $0 == "-" || $0 == "_" }
         guard ok, !name.hasSuffix(".tmp") else { throw StoreError("nombre no válido") }
         return dir.appendingPathComponent(name)
-    }
-
-    private func appendBytes(_ data: Data, to u: URL, sync: Bool) throws {
-        if !FileManager.default.fileExists(atPath: u.path) {
-            guard FileManager.default.createFile(atPath: u.path, contents: nil) else { throw StoreError("no se puede crear el archivo") }
-        }
-        let h = try FileHandle(forWritingTo: u)
-        defer { try? h.close() }
-        try h.seekToEnd()
-        try h.write(contentsOf: data)
-        if sync { try h.synchronize() }
     }
 
     private func fileSize(_ u: URL) -> Int {
@@ -61,9 +69,30 @@ final class TraceStoreFiles {
         return n?.intValue ?? -1
     }
 
-    private func syncDir() {
+    /* Fuerza los datos de un descriptor al almacenamiento permanente */
+    @discardableResult
+    func forzar(_ fd: Int32) throws -> String {
+        if fcntl(fd, F_FULLFSYNC) != -1 { ultimoForzado = "F_FULLFSYNC"; return ultimoForzado }
+        if fsync(fd) == 0 { ultimoForzado = "fsync"; return ultimoForzado }
+        throw StoreError("no se ha podido forzar la escritura al disco (\(sistema()))")
+    }
+
+    private func forzarCarpeta() throws {
         let fd = open(dir.path, O_RDONLY)
-        if fd >= 0 { fsync(fd); close(fd) }
+        guard fd >= 0 else { throw StoreError("no se puede abrir la carpeta (\(sistema()))") }
+        defer { close(fd) }
+        try forzar(fd)
+    }
+
+    private func appendBytes(_ data: Data, to u: URL, sync: Bool) throws {
+        if !FileManager.default.fileExists(atPath: u.path) {
+            guard FileManager.default.createFile(atPath: u.path, contents: nil) else { throw StoreError("no se puede crear el archivo (\(sistema()))") }
+        }
+        let h = try FileHandle(forWritingTo: u)
+        defer { try? h.close() }
+        try h.seekToEnd()
+        try h.write(contentsOf: data)
+        if sync { try forzar(h.fileDescriptor) }
     }
 
     func put(_ name: String, _ text: String, _ mode: String) throws -> Int {
@@ -72,7 +101,7 @@ final class TraceStoreFiles {
         let data = Data(text.utf8)
         switch mode {
         case "all", "begin":
-            guard FileManager.default.createFile(atPath: tmp.path, contents: nil) else { throw StoreError("no se puede crear el temporal") }
+            guard FileManager.default.createFile(atPath: tmp.path, contents: nil) else { throw StoreError("no se puede crear el temporal (\(sistema()))") }
             try appendBytes(data, to: tmp, sync: mode == "all")
         case "more", "commit":
             guard FileManager.default.fileExists(atPath: tmp.path) else { throw StoreError("falta el temporal") }
@@ -81,8 +110,8 @@ final class TraceStoreFiles {
             throw StoreError("modo no válido")
         }
         if mode == "all" || mode == "commit" {
-            guard rename(tmp.path, final.path) == 0 else { throw StoreError("no se ha podido sustituir el archivo (\(errno))") }
-            syncDir()
+            guard rename(tmp.path, final.path) == 0 else { throw StoreError("no se ha podido sustituir el archivo (\(sistema()))") }
+            try forzarCarpeta()
             return fileSize(final)
         }
         return -1
@@ -105,19 +134,28 @@ final class TraceStoreFiles {
         var chunk = try h.read(upToCount: maxRead) ?? Data()
         var end = offset + chunk.count
         if end < size {
-            // no cortar un carácter UTF-8 por la mitad: se retrocede hasta el inicio del último carácter
+            // no cortar un carácter UTF-8 por la mitad: se retrocede (como mucho 3 bytes) hasta el inicio del último carácter
             var cut = chunk.count
-            while cut > 0 && (chunk[chunk.startIndex + cut - 1] & 0xC0) == 0x80 { cut -= 1 }
+            while cut > 0 && (chunk[chunk.startIndex + cut - 1] & 0xC0) == 0x80 && chunk.count - cut < 3 { cut -= 1 }
             if cut > 0 {
                 let lead = chunk[chunk.startIndex + cut - 1]
                 let need = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1
                 if chunk.count - (cut - 1) < need { cut -= 1 } else { cut = chunk.count }
-            }
+            } else { cut = chunk.count }
             chunk = chunk.prefix(cut)
             end = offset + chunk.count
         }
-        guard let s = String(data: chunk, encoding: .utf8) else { throw StoreError("el archivo no es texto UTF-8 válido") }
+        // lectura tolerante: los bytes no válidos se convierten en U+FFFD, sin fallar
+        let s = String(decoding: chunk, as: UTF8.self)
         return ["exists": true, "data": s, "next": end >= size ? -1 : end, "size": size]
+    }
+
+    func remove(_ name: String) throws {
+        let u = try url(name)
+        guard name.hasPrefix("rescate-"), name.hasSuffix(".tm") else { throw StoreError("solo se pueden borrar copias de rescate") }
+        guard FileManager.default.fileExists(atPath: u.path) else { return }
+        try FileManager.default.removeItem(at: u)
+        try forzarCarpeta()
     }
 
     func info() -> [String: Any] {
@@ -127,6 +165,22 @@ final class TraceStoreFiles {
     }
 }
 
+#if canImport(UIKit) && canImport(Capacitor)
+/* Tarea en segundo plano de iOS: si la app pasa a segundo plano mientras escribe, iOS le deja terminar */
+@MainActor final class TraceStoreTareaFondo {
+    private var id: UIBackgroundTaskIdentifier = .invalid
+    func empezar() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "TraceStore") { [weak self] in
+            Task { @MainActor in self?.terminar() }
+        }
+    }
+    func terminar() {
+        if id != .invalid { UIApplication.shared.endBackgroundTask(id); id = .invalid }
+    }
+}
+#endif
+
+#if canImport(Capacitor)
 public class TraceStorePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "TraceStorePlugin"
     public let jsName = "TraceStore"
@@ -134,23 +188,35 @@ public class TraceStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "put", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "append", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise)
     ]
 
     private func run(_ call: CAPPluginCall, _ work: @escaping () throws -> [String: Any]) {
+        #if canImport(UIKit)
+        Task { @MainActor in
+            let tarea = TraceStoreTareaFondo()
+            tarea.empezar()
+            TraceStoreFiles.shared.queue.async {
+                do { call.resolve(try work()) } catch { call.reject("\(error)") }
+                Task { @MainActor in tarea.terminar() }
+            }
+        }
+        #else
         TraceStoreFiles.shared.queue.async {
             do { call.resolve(try work()) } catch { call.reject("\(error)") }
         }
+        #endif
     }
 
     @objc func put(_ call: CAPPluginCall) {
         let name = call.getString("name") ?? "", data = call.getString("data") ?? "", mode = call.getString("mode") ?? "all"
-        run(call) { ["size": try TraceStoreFiles.shared.put(name, data, mode)] }
+        run(call) { ["size": try TraceStoreFiles.shared.put(name, data, mode), "forzado": TraceStoreFiles.shared.ultimoForzado] }
     }
 
     @objc func append(_ call: CAPPluginCall) {
         let name = call.getString("name") ?? "", data = call.getString("data") ?? ""
-        run(call) { ["size": try TraceStoreFiles.shared.append(name, data)] }
+        run(call) { ["size": try TraceStoreFiles.shared.append(name, data), "forzado": TraceStoreFiles.shared.ultimoForzado] }
     }
 
     @objc func get(_ call: CAPPluginCall) {
@@ -161,4 +227,10 @@ public class TraceStorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func info(_ call: CAPPluginCall) {
         run(call) { TraceStoreFiles.shared.info() }
     }
+
+    @objc func remove(_ call: CAPPluginCall) {
+        let name = call.getString("name") ?? ""
+        run(call) { try TraceStoreFiles.shared.remove(name); return [:] }
+    }
 }
+#endif

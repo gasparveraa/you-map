@@ -1,0 +1,33 @@
+name: Almacén (código Swift probado en macOS)
+
+# Compila TraceStore.swift (sin Capacitor) junto con un programa de pruebas y lo ejecuta en un Mac de GitHub,
+# sobre el sistema de archivos real de Apple. No es un iPhone y no usa secretos ni sube nada.
+on:
+  push:
+    branches: [fase1-almacenamiento-seguro-correcciones]
+    paths:
+      - 'app/ios/App/App/TraceStore.swift'
+      - '.github/almacen/pruebas-swift/**'
+      - '.github/workflows/almacen-swift.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  probar:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Usar Xcode 26
+        run: bash .github/scripts/usar-xcode26.sh
+      - name: Compilar TraceStore.swift con el programa de pruebas
+        run: |
+          swiftc -O -o "$RUNNER_TEMP/prueba-almacen" app/ios/App/App/TraceStore.swift .github/almacen/pruebas-swift/main.swift
+      - name: Ejecutar las pruebas
+        run: '"$RUNNER_TEMP/prueba-almacen"'

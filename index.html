@@ -514,6 +514,7 @@ textarea{width:100%;min-height:80px;background:var(--soft);border:0;border-radiu
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 #toasts{position:fixed;top:calc(78px + var(--st));left:50%;transform:translateX(-50%);z-index:1900;display:grid;gap:8px;justify-items:center;width:min(92vw,420px);pointer-events:none}
 #sheet.open~#toasts{top:calc(16px + var(--st))}
+.resc{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px;text-align:left}.resc li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.resc li span{flex:1;min-width:150px;font-weight:600}.resc .btn{padding:8px 12px;font-size:14px;width:auto}
 #savebar{position:fixed;top:calc(10px + var(--st));left:50%;transform:translateX(-50%);z-index:1950;width:min(calc(100% - 20px),440px);display:flex;align-items:center;gap:8px;background:var(--sun);color:var(--sunink);border-radius:22px;padding:10px 10px 10px 16px;box-shadow:var(--sh);font-size:14px;line-height:1.25}
 #savebar p{margin:0;flex:1;display:grid;gap:2px}#savebar b{font-weight:800}#savebar span{font-weight:600}
 #savebar button{background:var(--sunink);color:var(--sun);font-weight:700;border-radius:999px;padding:9px 13px;font-size:14px;white-space:nowrap}
@@ -605,7 +606,7 @@ ol.steps{text-align:left;padding-left:20px;margin:10px 0 14px;display:grid;gap:8
 <script src="lib/topojson-client.min.js"></script>
 <script src="lib/h3-js.umd.js"></script>
 <script src="config.js" onerror="window.TM_CONFIG=window.TM_CONFIG||{}"></script>
-<script src="lib/almacen.js?v=1"></script>
+<script src="lib/almacen.js?v=2"></script>
 <!-- Código de la app. No se ejecuta aquí: lo arranca el script de abajo cuando ya ha leído los datos -->
 <script type="text/plain" id="tm-app">
 {
@@ -662,9 +663,9 @@ if(S.ov!=='region')S.ov='country';S.lf=0;S.clean=0;
    se ha escrito y se ha vuelto a leer. Si falla: aviso (una vez), barra fija con «Reintentar» y «Copia», y reintento
    automático cada 30 s. {quiet:true}: quien llama explica él mismo el fallo (por ejemplo, la importación). */
 function saveLocal(o){o=o||{};
- if(ST.lock){if(!o.quiet)setTimeout(saveUI,0);return Promise.resolve(false)}
+ if(ST.lock){HEXD.clear();if(!o.quiet)setTimeout(saveUI,0);return Promise.resolve(false)}
  if(NUEVO)return window.TMStore.guardar(S,HEXD).then(ok=>{
-  if(ok){saveOk();return true}
+  if(ok){saveOk();if(window.TMStore.copiaPendiente||$('#savebar'))setTimeout(saveUI,0);return true}
   const why=window.TMStore.motivo;
   if(why==='found'){ST.lock='found';setTimeout(()=>{saveUI();lockModal()},0);return false}
   saveFail(why,o);return false});
@@ -681,10 +682,12 @@ function saveLegacy(o){
   const txt=JSON.stringify(S);localStorage.setItem(KEY,txt);
   const back=localStorage.getItem(KEY);if(back===null||back.length!==txt.length)throw {name:'verify'};
  }catch(e){saveFail(e&&e.name,o);return false}
- saveOk();return true}
+ HEXD.clear();saveOk();return true}
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveLocal,800)};
 /* al salir de la app o bloquear el móvil se guarda al momento, para no perder el último trozo de camino */
 const flush=()=>{clearTimeout(saveT);return saveLocal()};document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});addEventListener('pagehide',flush);
+/* si al abrir no se pudieron leer los datos (error pasajero), se vuelve a intentar al volver a la app */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.lock==='lectura')location.reload()});
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>dkey(new Date());
 const yday=()=>{const y=new Date();y.setDate(y.getDate()-1);return dkey(y)};
@@ -1402,7 +1405,7 @@ let tgL=false,tgBusy=false,tgPK='';
 /* Le pasa a la parte nativa los lugares que te faltan, para vigilar los más cercanos aunque la app esté cerrada */
 function tgPlaces(){if(!TG||!P.length)return;const k=P.length+':'+Object.keys(S.mons).length;if(k===tgPK)return;tgPK=k;
  TG.setPlaces({places:P.filter(p=>!S.mons[p.id]).map(p=>[+p.y.toFixed(5),+p.x.toFixed(5),radius(p)+60,String(p.id)])}).catch(()=>{tgPK=''})}
-async function tgDrain(){if(!TG||tgBusy)return;tgBusy=true;try{const r=await TG.drain();for(const p of (r&&r.points)||[])if(p.np)npFix(p.la,p.ln);else onFix({coords:{latitude:p.la,longitude:p.ln,accuracy:p.ac,altitude:p.al==null?null:p.al,speed:p.sp==null?null:p.sp},timestamp:p.t})}catch(e){}tgBusy=false;tgPlaces()}
+async function tgDrain(){if(!TG||tgBusy||ST.lock)return;tgBusy=true;try{const r=await TG.drain();for(const p of (r&&r.points)||[])if(p.np)npFix(p.la,p.ln);else onFix({coords:{latitude:p.la,longitude:p.ln,accuracy:p.ac,altitude:p.al==null?null:p.al,speed:p.sp==null?null:p.sp},timestamp:p.t})}catch(e){}tgBusy=false;tgPlaces()}
 function gpsNative(loud){gpsId='native';S.gps=1;save();
  if(!tgL){tgL=true;TG.addListener('points',tgDrain);TG.addListener('auth',a=>{if(a&&a.status==='denied'&&gpsId!==null)gpsDenied(false)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tgDrain()})}
  TG.start({mode:GPM()}).then(r=>{if(r&&r.auth==='denied')gpsDenied(loud);tgDrain()}).catch(()=>gpsFail())}
@@ -1927,6 +1930,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
    <p>${GPM()==='paint'?'Se pintan los hexágonos por donde vas, también con la app cerrada. Para ahorrar batería, el GPS se apaga solo cuando llevas un rato quieto.':'No se pintan hexágonos, pero los lugares y los países se siguen desbloqueando al pasar por ellos. Gasta muchísimo menos batería: no usa el GPS, solo las antenas del móvil.'}${TG?' Da permiso de ubicación «Siempre» al iPhone.':' En la web solo funciona con la página abierta; con la app del iPhone, también cerrada.'}</p></div>
   <div class="set"><b>Pasar tu progreso a otro móvil</b><p>Copia el código, pégalo aquí mismo en el otro dispositivo y pulsa Cargar.</p><textarea id="bk" aria-label="Código de progreso"></textarea><div class="acts"><button class="btn alt" data-a="copy">Copiar</button><button class="btn alt" data-a="load">Cargar</button></div></div>
   ${canWalk()?`<div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>`:''}
+  <div class="set"><b>Copias de rescate</b><p>Copias aparte guardadas antes de recuperar datos o de añadir progreso de una versión anterior.</p><div><button class="btn alt" data-a="rescates">Ver copias de rescate</button></div></div>
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
  </details>
  <div class="set" style="margin-top:24px"><button class="btn alt" data-a="credits">Créditos y licencias</button><p class="legal"><a href="https://tracemapapp.com/privacidad/" target="_blank" rel="noopener">Política de privacidad</a> · <a href="https://tracemapapp.com/soporte/" target="_blank" rel="noopener">Ayuda y soporte</a></p></div>`;
@@ -1949,6 +1953,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   if(a==='share'){shareMe();return}
   if(a==='addf'){addFriendModal();return}
   if(a==='copy'){const t=JSON.stringify(S);$('#bk').value=t;$('#bk').select();try{navigator.clipboard.writeText(t).then(()=>toast('Código copiado'),()=>toast('Selecciona el texto y cópialo'))}catch(err){toast('Selecciona el texto y cópialo')}}
+  if(a==='rescates'){rescatesModal();return}
   if((a==='load'||a==='reset')&&ST.lock){lockModal(true);return}
   if(a==='load'){try{const o=JSON.parse($('#bk').value);if(!o||!o.hex)throw 0;modal('<h2>¿Cargar este progreso?</h2><p>Sustituirá al que tienes ahora en este dispositivo.</p>',[['Cargar','btn',()=>{S=fix(o);afterLoad().then(ok=>toast(ok?'Progreso cargado':'Cargado en la app, pero sin guardar'))}],['Cancelar','btn alt',null]])}catch(err){toast('Ese código no es válido')}}
   if(a==='reset')modal('<h2>¿Borrar todo?</h2><p>Perderás hexágonos, sellos, medallas y nivel. No se puede deshacer.</p>',[['Borrar todo','btn',()=>{S=fix({name:S.name,color:S.color,seen:1});afterLoad().then(ok=>toast(ok?'Progreso borrado':'Borrado en la app, pero sin guardar'))}],['Cancelar','btn alt',null]])}}
@@ -1956,13 +1961,16 @@ function afterLoad(){migrate();dirtyHex=dirtyTerr=true;for(const k in C4)delete 
 
 /* ---------- Guardado seguro: avisos, copia y recuperación ---------- */
 const SAVE_WHY={QuotaExceededError:'No queda espacio para guardar en este dispositivo.',error:'El almacén de la app no ha podido escribir.',SecurityError:'Este navegador no deja guardar datos.',verify:'Al comprobar lo guardado, no coincidía.'};
-function saveWhy(){if(ST.lock==='pestana')return 'Trace Map está abierto en otra pestaña o ventana, y aquí no se guarda nada para no pisarla.';if(ST.lock==='nueva')return 'Tus datos los ha guardado una versión más nueva de Trace Map; esta no guarda nada para no estropearlos.';if(ST.lock)return 'No se guarda nada mientras no decidas qué hacer con tus datos, que no se han podido leer.';return SAVE_WHY[ST.err]||'Ha fallado al guardar.'}
+function saveWhy(){if(ST.lock==='lectura')return 'Ahora mismo no se pueden leer tus datos guardados, y no se guarda nada hasta poder leerlos para no perder ni pisar nada.';if(ST.lock==='pestana')return 'Trace Map está abierto en otra pestaña o ventana, y aquí no se guarda nada para no pisarla.';if(ST.lock==='nueva')return 'Tus datos los ha guardado una versión más nueva de Trace Map; esta no guarda nada para no estropearlos.';if(ST.lock)return 'No se guarda nada mientras no decidas qué hacer con tus datos, que no se han podido leer.';return SAVE_WHY[ST.err]||'Ha fallado al guardar.'}
 /* Barra fija mientras haya un problema; el primer fallo de cada racha también abre un aviso */
 function saveUI(){let b=$('#savebar');
- if(ST.ok&&!ST.lock){if(b)b.remove();return}
+ const cp=NUEVO&&!ST.lock&&ST.ok&&window.TMStore&&window.TMStore.copiaPendiente;
+ if(ST.ok&&!ST.lock&&!(cp&&cp.fallos>=2)){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='savebar';b.setAttribute('role','alert');document.body.append(b);
-  b.onclick=e=>{const a=e.target.closest('[data-sv]');if(!a)return;const k=a.dataset.sv;if(k==='retry')retrySave();else if(k==='copy')exportState();else if(k==='opts')lockModal(true)}}
- const LB={pestana:['Abierto en otra pestaña','Aquí no se guarda nada.'],nueva:['Datos de una versión más nueva','Esta versión no guarda nada.']}[ST.lock]||['Tus datos no se han podido leer','No se guarda nada, para no estropearlos.'];
+  b.onclick=e=>{const a=e.target.closest('[data-sv]');if(!a)return;const k=a.dataset.sv;if(k==='retry')retrySave();else if(k==='copy')exportState();else if(k==='opts')lockModal(true);else if(k==='copia'){window.TMStore._proximaCopia=0;window.TMStore._forzar=true;retrySave()}}}
+ /* el progreso se está guardando (en el diario), pero la copia completa no se puede hacer: se avisa sin alarmar */
+ if(ST.ok&&!ST.lock){b.innerHTML=`<p><b>Tu progreso se está guardando</b><span>Pero la copia completa de seguridad no se puede hacer${cp.espacio?': queda poco espacio en el dispositivo':''}.</span></p><button data-sv="copia">Reintentar</button>`;return}
+ const LB={pestana:['Abierto en otra pestaña','Aquí no se guarda nada.'],nueva:['Datos de una versión más nueva','Esta versión no guarda nada.'],lectura:['No se pueden leer tus datos ahora','No se guarda nada hasta poder leerlos.']}[ST.lock]||['Tus datos no se han podido leer','No se guarda nada, para no estropearlos.'];
  b.innerHTML=ST.lock?`<p><b>${LB[0]}</b><span>${LB[1]}</span></p><button data-sv="opts">Opciones</button>`
   :`<p><b>No se ha podido guardar</b><span>Lo último que has hecho está solo en la app abierta.</span></p><button data-sv="retry">Reintentar</button><button data-sv="copy">Copia</button>`;
  if(!ST.lock&&!ST.warned){ST.warned=true;
@@ -1978,7 +1986,7 @@ async function exportFile(txt,name,type){const blob=new Blob([txt],{type:type||'
  toast('No se ha podido exportar en este dispositivo');return false}
 function exportState(){let t;try{t=JSON.stringify(S)}catch(e){toast('No se ha podido preparar la copia');return}exportFile(t,`Trace Map copia ${stamp()}.json`)}
 async function exportRaw(){if(ST.raw==null){toast('No hay datos originales que guardar');return false}
- const ok=await exportFile(ST.raw,`Trace Map datos ${ST.lock==='almacen'?'dañados':'originales'} ${stamp()}.txt`,'text/plain');if(ok)ST.exported=true;return ok}
+ const ok=await exportFile(ST.raw,`Trace Map datos ${ST.lock==='almacen'?'dañados':ST.lock==='lectura'?'legibles':'originales'} ${stamp()}.txt`,'text/plain');if(ok)ST.exported=true;return ok}
 /* Rescate: los hexágonos que se puedan leer del texto dañado o, si no hay, de la copia antigua youmap-v1-hex10 */
 function salvage(){const hex={};let src='';
  const add=(c,v)=>{try{if(!h3.isValidCell(c))return;const r=h3.getResolution(c),cs=r>RES?[h3.cellToParent(c,RES)]:r<RES?h3.cellToChildren(c,RES):[c];for(const x of cs)hex[x]=Math.max(hex[x]||0,v>0?Math.min(v|0,1e6):1)}catch(e){}};
@@ -1990,11 +1998,11 @@ function salvage(){const hex={};let src='';
    Si no cabe, solo se sigue si el usuario ha guardado antes el archivo con los datos originales. */
 async function keepOriginal(){if(ST.kept)return true;if(ST.raw==null)return false;
  /* siempre se intenta guardar la copia aparte en el dispositivo; el archivo descargado solo sirve si eso no cabe */
- if(NUEVO){try{const k=await window.TMStore.guardarRescate(ST.raw);if(k){ST.kept=k;return true}}catch(e){}return ST.exported}
+ if(NUEVO){try{const k=await window.TMStore.guardarRescate(ST.raw);if(k){ST.kept=k;return true}ST.limite=window.TMStore.motivo==='limite'}catch(e){}return ST.exported}
  const k=KEY+'-rescate-'+Date.now();
  try{localStorage.setItem(k,ST.raw);if(localStorage.getItem(k)===ST.raw){ST.kept=k;return true}}catch(e){}
  try{if(localStorage.getItem(k)!==null)localStorage.removeItem(k)}catch(e){}return ST.exported}
-function needExport(then){modal('<h2>Primero, guarda tus datos originales</h2><p>No hay espacio para guardar una copia aparte en este dispositivo. Guarda antes el archivo con tus datos originales; después podrás seguir.</p>',
+function needExport(then){modal('<h2>Primero, guarda tus datos originales</h2><p>'+(ST.limite?'Ya hay muchas copias de rescate guardadas en este dispositivo (puedes revisarlas en Ajustes, «Copias de rescate»).':'No hay espacio para guardar una copia aparte en este dispositivo.')+' Guarda antes el archivo con tus datos originales; después podrás seguir.</p>',
  [['Guardar los datos originales','btn',async()=>{if(await exportRaw())then()}],['Cancelar','btn alt',null]])}
 async function unlockWith(st,msg){if(!(await keepOriginal())){needExport(()=>unlockWith(st,msg));return}
  ST.lock='';ST.raw=null;ST.shown=true;S=st;const ok=await afterLoad();saveUI();if(ok)toast(msg)}
@@ -2002,6 +2010,8 @@ function lockModal(force){if(!ST.lock||(ST.shown&&!force))return;ST.shown=true;
  if(ST.lock==='pestana'){modal('<h2>Trace Map ya está abierto en otra pestaña</h2><p>Para no pisar tus datos, <b>aquí no se guardará nada</b>. Cierra la otra pestaña o ventana y vuelve a abrir esta.</p>',[['Volver a abrir','btn',()=>location.reload()],['Seguir sin guardar','btn alt',null]]);return}
  if(ST.lock==='nueva'){modal('<h2>Datos de una versión más nueva</h2><p>Tus datos los ha guardado una versión más nueva de Trace Map. Para no estropearlos, <b>esta versión no guardará nada</b>. Actualiza la app para seguir.</p>',[['Volver a intentarlo','btn',()=>location.reload()],['Seguir sin guardar','btn alt',null]]);return}
  if(ST.lock==='almacen'){lockAlmacen();return}
+ if(ST.lock==='lectura'){modal('<h2>Ahora mismo no se pueden leer tus datos</h2><p>Tus datos siguen guardados, pero el dispositivo no deja leerlos en este momento (por ejemplo, justo después de reiniciar el iPhone y antes de desbloquearlo). <b>La app no guardará nada</b> hasta poder leerlos, para no perder ni pisar nada. Lo volverá a intentar sola cuando vuelvas a la app.</p>',
+   [['Volver a intentarlo','btn',()=>location.reload()],...(ST.raw!=null?[['Guardar lo que se puede leer','btn alt',exportRaw]]:[]),['Seguir sin guardar','btn alt',null]]);return}
  const sv=ST.lock==='bad'?salvage():null,acts=[];
  const t={read:'Este dispositivo no deja leer los datos guardados de la app.',bad:'Los datos guardados están dañados o vacíos y no se han podido abrir.',found:'Al abrir la app no se pudieron leer tus datos, pero siguen guardados. Vuelve a abrirla para recuperarlos.'}[ST.lock];
  if(ST.lock!=='bad')acts.push(['Volver a abrir la app','btn',()=>location.reload()]);
@@ -2027,9 +2037,46 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(mOpen)nextModal(
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
 
+/* ---------- Versión anterior de la app (youmap-v1 cambiado después de pasar al almacén nuevo) ---------- */
+/* Guarda un texto aparte antes de usarlo; si no se puede (límite o espacio), pide guardarlo en un archivo */
+async function guardarAparte(txt,nombre){const k=await window.TMStore.guardarRescate(txt);if(k)return k;
+ const lim=window.TMStore.motivo==='limite';
+ return await new Promise(res=>modal(`<h2>Primero, guarda una copia</h2><p>${lim?'Ya hay muchas copias de rescate en este dispositivo (puedes revisarlas en Ajustes, «Copias de rescate»).':'No se ha podido guardar una copia aparte en este dispositivo.'} Guarda antes el archivo; después se hará lo que has elegido.</p>`,
+  [['Guardar el archivo','btn',async()=>res(await exportFile(txt,nombre,'text/plain')?'archivo':'')],['Cancelar','btn alt',()=>res('')]]))}
+function antiguoModal(a){if(!a||ST.lock)return;const r=a.recuentos;
+ const txt=r?`Tiene ${fmt(r.hexagonos)} hexágonos, ${fmt(Math.round(r.xp||0))} XP y ${fmt(r.lugares)} lugares.`:'Su contenido no se puede leer como progreso.';
+ const acts=[];if(a.S)acts.push(['Añadirlo a mi progreso','btn',()=>antiguoAnadir(a)]);
+ acts.push(['Guardarlo aparte','btn alt',()=>antiguoAparte(a)],['Decidir más tarde','btn alt',()=>toast('Te lo volveremos a preguntar al abrir la app')]);
+ modal(`<h2>Progreso de una versión anterior</h2><p>Una versión anterior de Trace Map ha guardado progreso en este dispositivo después de que pasaras a esta versión. ${txt}</p><p>${a.base?'Si lo añades, solo se suma lo que hiciste con la versión anterior: nada se cuenta dos veces.':'Si lo añades, los hexágonos y lugares se unen y, para no contar nada dos veces, la XP y los kilómetros se quedan con el valor más alto de los dos.'} Antes se guardará aparte una copia.</p>`,acts)}
+async function antiguoAnadir(a){const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha añadido nada');return}
+ const m=window.TMStore.mezclarAntiguo(S,a.S,a.base);S=fix(m.S);window.TMStore.marcarAntiguo(a.hash);
+ const ok=await afterLoad();const x=m.res;
+ if(!ok){toast('Añadido en la app, pero sin guardar todavía');return}
+ window.TMStore.guardarBase(a.raw);
+ modal(`<h2>Progreso añadido</h2><p>Se han añadido ${fmt(x.hexNuevos)} hexágonos nuevos, ${fmt(Math.round(x.xp))} XP, ${fmt(x.km,1)} km, ${fmt(x.lugares)} lugares, ${fmt(x.paises)} países y ${fmt(x.medallas)} medallas. La copia de la versión anterior se ha guardado aparte.</p>`,[['Entendido','btn',null]])}
+async function antiguoAparte(a){const k=await guardarAparte(a.raw,`Trace Map version anterior ${stamp()}.txt`);if(!k){toast('No se ha guardado nada');return}
+ window.TMStore.marcarAntiguo(a.hash);const ok=await saveLocal();toast(ok?'Copia de la versión anterior guardada aparte':'Guardada aparte, pero sin confirmar todavía')}
+/* web: si otra pestaña con una versión anterior escribe en youmap-v1 mientras esta está abierta, se avisa al momento */
+addEventListener('storage',e=>{if(NUEVO&&e.key===KEY&&!ST.lock&&window.TMStore)window.TMStore.revisarAntiguo().then(a=>{if(a)antiguoModal(a)})});
+
+/* ---------- Copias de rescate: se ven, se exportan y solo se borran si lo pide el usuario ---------- */
+async function rescatesModal(){const L=NUEVO?(await window.TMStore.listarRescates()).filter(r=>r.k.startsWith('rescate-')):[],ls=[];
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(KEY+'-rescate-'))ls.push({k,bytes:(localStorage.getItem(k)||'').length,ls:1})}}catch(e){}
+ const fecha=k=>{const t=+(k.match(/(\d{12,})/)||[])[1];return t?new Date(t).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):k},tam=b=>b>1e6?fmt(b/1e6,1)+' MB':fmt(Math.max(1,Math.round(b/1e3)))+' KB';
+ const lim=NUEVO?window.TMStore.limitesRescate:null,items=[...L,...ls];
+ modal(`<h2>Copias de rescate</h2><p>Copias aparte que la app guarda antes de recuperar datos dañados o de añadir progreso de una versión anterior. No se borran solas.${lim?` Como mucho se guardan ${lim.cantidad} (o ${fmt(lim.bytes/1e6)} MB); con más, la app pedirá guardar un archivo.`:''}</p>${items.length?`<ul class="resc">${items.map(r=>`<li><span>${esc(fecha(r.k))} · ${tam(r.bytes)}${r.k.endsWith('-auto')?' · automática':''}${r.ls?' · versión anterior':''}</span><button class="btn alt" data-resc-x="${esc(r.k)}" data-ls="${r.ls?1:''}">Exportar</button>${r.ls?'':`<button class="btn alt" data-resc-b="${esc(r.k)}">Borrar</button>`}</li>`).join('')}</ul>`:'<p>No hay ninguna.</p>'}`,[['Cerrar','btn alt',null]])}
+document.addEventListener('click',async e=>{const x=e.target.closest('[data-resc-x]'),bo=e.target.closest('[data-resc-b]');if(!x&&!bo)return;
+ if(x){const k=x.dataset.rescX,t=x.dataset.ls==='1'?localStorage.getItem(k):await window.TMStore.leerRescate(k);if(t==null){toast('No se encuentra esa copia');return}exportFile(t,`Trace Map ${k}.txt`,'text/plain');return}
+ const k=bo.dataset.rescB;nextModal();
+ modal('<h2>¿Borrar esta copia de rescate?</h2><p>Solo se borra esta copia aparte; tu progreso actual no cambia. No se puede deshacer: si tienes dudas, expórtala antes.</p>',
+  [['Borrar','btn',async()=>{try{await window.TMStore.borrarRescate(k);toast('Copia de rescate borrada')}catch(er){toast('No se ha podido borrar')}rescatesModal()}],['Cancelar','btn alt',()=>rescatesModal()]])});
+
 /* ---------- Arranque ---------- */
 function onboarding(){if(ST.lock){saveUI();lockModal();return}
- if(BOOT&&BOOT.recuperado){const R=BOOT.recuperado;if(R.diario&&R.diario.malasEnMedio)modal('<h2>Tu progreso se ha recuperado</h2><p>Una parte de lo guardado estaba dañada y se ha recuperado de la copia anterior. Puede faltar algún cambio muy reciente.</p>',[['Entendido','btn',null]]);else toast('Tu progreso se ha recuperado de la copia anterior')}if(S.seen)return;S.seen=1;saveLocal();const gps=canGPS();
+ if(BOOT&&BOOT.recuperado){const R=BOOT.recuperado;
+  if(R.integridad==='dudosa')modal('<h2>Tu progreso se ha recuperado, pero puede faltar algo</h2><p>Una parte de lo guardado estaba dañada o había desaparecido. Se ha recuperado todo lo que se ha podido leer, pero <b>no podemos asegurar que esté completo</b>: puede faltar algún cambio reciente. Lo dañado se guardará aparte antes de repararlo.</p>',[['Entendido','btn',null],['Guardar una copia','btn alt',exportState]]);
+  else modal('<h2>Tu progreso se ha recuperado</h2><p>La última copia guardada estaba dañada o había desaparecido, y se ha reconstruido entera con la copia anterior y el registro de cambios. No falta nada. Lo dañado se guardará aparte antes de repararlo.</p>',[['Entendido','btn',null]])}
+ if(BOOT&&BOOT.antiguo)antiguoModal(BOOT.antiguo);if(S.seen)return;S.seen=1;saveLocal();const gps=canGPS();
  modal(`<div class="mhex hx" style="background:var(--paint)"><svg viewBox="0 0 24 24"><path d="M12 4a6 6 0 016 6c0 4.5-6 10-6 10S6 14.5 6 10a6 6 0 016-6zm0 3.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg></div><h2>Pinta el mundo caminando</h2><p>Cada hexágono que pisas se pinta de tu color. Acércate a monumentos y capitales para sellarlos en tu pasaporte.</p>`,
   gps?[['Empezar a caminar','btn',()=>$('#loc').click()],['Ahora no','btn alt',null]]:[['Ver un paseo de prueba','btn',demo],['Explorar yo','btn alt',()=>toast('Toca el mapa para caminar')]])}
 drawHud();

@@ -55,9 +55,10 @@ window.__danar = async function (L, como) {
 };
 window.__rescates = async function () {
   const nat = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TraceStore && window.Capacitor.Plugins.TraceStore.__mock;
-  if (nat) return Object.keys(window.__fsMem).filter(k => k.startsWith('rescate-'));
+  // (correcciones) solo las copias de rescate: la copia de referencia base-… (para versiones antiguas, H3) no es un rescate
+  if (nat) return Object.keys(window.__fsMem).filter(k => k.startsWith('rescate-') && !k.endsWith('.tmp'));
   const db = await new Promise((ok, ko) => { const r = indexedDB.open('tracemap-almacen'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
-  return await new Promise(ok => { const q = db.transaction('rescate').objectStore('rescate').getAllKeys(); q.onsuccess = () => ok(q.result); });
+  return await new Promise(ok => { const q = db.transaction('rescate').objectStore('rescate').getAllKeys(); q.onsuccess = () => ok(q.result.filter(k => String(k).startsWith('rescate-'))); });
 };
 """
 # Fallos inyectados en IndexedDB (solo en las pruebas)
@@ -68,6 +69,13 @@ IDBObjectStore.prototype.put = function (v, k) {
   const f = window.__fallar && window.__fallar[this.name];
   if (f) throw new DOMException('Simulación: ' + f, f);
   return __put.call(this, v, k);
+};
+// (correcciones) el diario se escribe con add(): falla igual que put()
+const __add = IDBObjectStore.prototype.add;
+IDBObjectStore.prototype.add = function (v, k) {
+  const f = window.__fallar && window.__fallar[this.name];
+  if (f) throw new DOMException('Simulación: ' + f, f);
+  return __add.call(this, v, k);
 };
 """
 # Imitación del plugin nativo TraceStore (mismas reglas que TraceStore.swift), guardada en una IndexedDB aparte
@@ -102,6 +110,8 @@ JS_FS = r"""
       if (window.__fsCortar) { window.__fsMuerto = true; window.__fsMem[name] = (window.__fsMem[name] || '') + data.slice(0, Math.floor(data.length / 2)); await persistir(name, window.__fsMem[name]); throw new Error('Simulación: escritura cortada'); }
       window.__fsMem[name] = (window.__fsMem[name] || '') + data; await persistir(name, window.__fsMem[name]); return { size: -1 };
     },
+    // (correcciones) como TraceStore.swift: solo se pueden borrar copias de rescate
+    async remove({ name }) { await cargar; vivo(); if (!/^rescate-[A-Za-z0-9._-]*\.tm$/.test(name)) throw new Error('solo copias de rescate'); delete window.__fsMem[name]; await persistir(name, undefined); return {}; },
     async get({ name, offset }) {
       await cargar;
       if (!(name in window.__fsMem)) return { exists: false };
