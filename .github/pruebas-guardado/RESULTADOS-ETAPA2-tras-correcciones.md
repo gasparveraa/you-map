@@ -1,6 +1,6 @@
 # Resultados de las pruebas de la etapa 2
 
-Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en local y sin internet.
+Ejecutado el 23/12/2026 23:38 sobre `c532db1`, en Chromium (Playwright), app en local y sin internet.
 
 - Etapa 2: 45 correctas, 0 fallan, 0 errores de prueba.
 - Etapa 0 en modo antiguo (sin IndexedDB): 9 correctas, 4 fallos que siguen, 0 errores de prueba.
@@ -36,9 +36,9 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
   "activo": true,
   "fmt": 1,
   "desde": "youmap-v1",
-  "t": 1798060526289,
+  "t": 1798064573198,
   "largoOriginal": 8521,
-  "sumaOriginal": "r649y8jdqe.1wydbxeatj0.8521",
+  "sumaOriginal": "13urxsf08vr.29znxqxpu1i.8521",
   "recuentos": {
    "campos": 37,
    "hexagonos": 127,
@@ -66,7 +66,7 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
    "ajustes": "sat|places|atardecer|region|neon|2"
   },
   "gen": 1,
-  "lg": "r649y8jdqe.1wydbxeatj0.8521"
+  "lg": "13urxsf08vr.29znxqxpu1i.8521"
  }
 }
 ```
@@ -164,8 +164,8 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
 | No empieza vacío ni como usuario nuevo | Ventana «No hemos podido leer tus datos» y sin bienvenida | No hemos podido leer tus datos Las copias guardadas de tus datos están dañadas o no aparec | CORRECTO |
 | Ofrece las opciones seguras | Copia de antes del cambio, rescatar hexágonos, guardar lo dañado | en. Para no estropear nada, la app no guardará nada hasta que elijas qué hacer. Usar la copia de antes del cambio (127 hexágonos) Recuperar 127 hexágonos Guardar los datos dañados Volver a intentarlo Seguir sin guardar | CORRECTO |
 | Mientras decide no se escribe nada | Copias dañadas sin tocar tras salir de la app | {"A": {"err": "suma", "gen": 3, "n": 385, "m": 2541, "mig": 0}, "B": {"err": "suma", "gen": 2, "n": 378, "m": 2541, "mig": 0}} | CORRECTO |
-| «Guardar los datos dañados» descarga todo lo que había | Archivo con las dos copias y los diarios | «Trace Map datos dañados 2026-12-23.txt», 7917 caracteres | CORRECTO |
-| Usar la copia de antes guarda aparte lo dañado y sigue con youmap-v1 | Rescate guardado, progreso de youmap-v1, almacén válido, youmap-v1 intacto | rescates ['rescate-1798060769505']; hexágonos 127; lectura 1; youmap-v1 intacto | CORRECTO |
+| «Guardar los datos dañados» descarga todo lo que había | Archivo con las dos copias y los diarios | «Trace Map datos dañados 2026-12-23.txt», 7873 caracteres | CORRECTO |
+| Usar la copia de antes guarda aparte lo dañado y sigue con youmap-v1 | Rescate guardado, progreso de youmap-v1, almacén válido, youmap-v1 intacto | rescates ['rescate-1798064832010']; hexágonos 127; lectura 4; youmap-v1 intacto | CORRECTO |
 
 ## A4. Fallo al escribir en el almacén
 
@@ -185,9 +185,9 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
 
 | Comprobación | Esperado | Obtenido | Estado |
 | --- | --- | --- | --- |
-| Copia completa de un millón de hexágonos, escrita y comprobada | Guardada | True en 814 ms (1000559 hexágonos al final) | CORRECTO |
+| Copia completa de un millón de hexágonos, escrita y comprobada | Guardada | True en 857 ms (1000559 hexágonos al final) | CORRECTO |
 | 40 guardados de un paseo: solo el diario, sin copia completa | Generación 1; diario pequeño; guardados rápidos | generación 1, 40 entradas, 3313 bytes; mediana 0 ms, máximo 1 ms | CORRECTO |
-| Tras un cierre brusco se lee todo | 1000559 hexágonos y XP 835 | 1000559 hexágonos, XP 835, en 1176 ms | CORRECTO |
+| Tras un cierre brusco se lee todo | 1000559 hexágonos y XP 835 | 1000559 hexágonos, XP 835, en 1054 ms | CORRECTO |
 | La app abre ese millón desde el almacén | Modo «nuevo», con escritura | ['nuevo', False, 1]; leer y arrancar 1.5 s | CORRECTO |
 
 <details><summary>Datos medidos</summary>
@@ -196,7 +196,7 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
 {
  "almacen": {
   "ok": true,
-  "msCopia": 814,
+  "msCopia": 857,
   "n0": 1000000,
   "n": 1000559,
   "gen": 1,
@@ -210,7 +210,7 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
   "modo": "nuevo",
   "n": 1000559,
   "xp": 835,
-  "ms": 1176
+  "ms": 1054
  },
  "segundos_app": 1.5
 }
@@ -250,8 +250,8 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
 | Comprobación | Esperado | Obtenido | Estado |
 | --- | --- | --- | --- |
 | Migra a archivos del iPhone | modo «nuevo», motor «nativo» | ['nuevo', 'nativo', ''] | CORRECTO |
-| Copia grande en trozos con emoji y acentos | 67951 hexágonos; copia de más de 1 M de caracteres; 0 campos distintos | copia-A 1364760 bytes; distintos ['clean', 'cst', 'lf'] | CORRECTO |
-| Archivos esperados y ningún temporal a medias | copia-A, diario-A, estado; sin .tmp | ['base-178894npvqe-g9v854ffvg-1500649.tm', 'copia-A.tm', 'diario-A.tm', 'diario-B.tm', 'estado.tm'] | CORRECTO |
+| Copia grande en trozos con emoji y acentos | 67951 hexágonos; copia de más de 1 M de caracteres; 0 campos distintos | copia-A 1364759 bytes; distintos ['clean', 'cst', 'lf'] | CORRECTO |
+| Archivos esperados y ningún temporal a medias | copia-A, diario-A, estado; sin .tmp | ['base-cfb2jr4ypv-1xkkfsav51l-1500649.tm', 'copia-A.tm', 'diario-A.tm', 'diario-B.tm', 'estado.tm'] | CORRECTO |
 | Línea de diario cortada: se descarta y lo confirmado sigue | 67951 hexágonos (lo guardado antes del corte) | 67951; entradas malas {'aplicadas': 2, 'malas': 1, 'malasEnMedio': 0, 'huecos': 0} | CORRECTO |
 
 <details><summary>Datos medidos</summary>
@@ -259,9 +259,9 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
 ```json
 {
  "archivos": {
-  "copia-A.tm": 1364760,
-  "base-178894npvqe-g9v854ffvg-1500649.tm": 1500656,
-  "diario-A.tm": 709,
+  "copia-A.tm": 1364759,
+  "base-cfb2jr4ypv-1xkkfsav51l-1500649.tm": 1500656,
+  "diario-A.tm": 708,
   "diario-B.tm": 0,
   "estado.tm": 581
  }
@@ -658,7 +658,7 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
 
 | Comprobación | Esperado | Obtenido | Estado |
 | --- | --- | --- | --- |
-| Copia aparte del original antes de escribir | youmap-v1-rescate-… con el texto original exacto | ['youmap-v1-rescate-1798061295903']; idéntica | CORRECTO |
+| Copia aparte del original antes de escribir | youmap-v1-rescate-… con el texto original exacto | ['youmap-v1-rescate-1798065366555']; idéntica | CORRECTO |
 | Guarda los hexágonos rescatados | Los 84 hexágonos enteros que quedan en el texto, sin barra | 84 guardados; barra: quitada | CORRECTO |
 | youmap-v1-hex10 no se toca | Idéntica | idéntica | CORRECTO |
 | Al reabrir, todo normal | 84 hexágonos y sin ventana de recuperación | 84; ventana: ninguna | CORRECTO |
@@ -670,7 +670,7 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
  "claves": [
   "youmap-v1",
   "youmap-v1-hex10",
-  "youmap-v1-rescate-1798061295903"
+  "youmap-v1-rescate-1798065366555"
  ]
 }
 ```
@@ -683,7 +683,7 @@ Ejecutado el 23/12/2026 22:30 sobre `9fa699e`, en Chromium (Playwright), app en 
 | --- | --- | --- | --- |
 | Ofrece recuperar desde la copia antigua | «Se pueden rescatar 39 hexágonos de una copia antigua» | No hemos podido leer tus datos Los datos guardados están dañados o vacíos y no se han podido abrir. Para no estropearlos, la app no guardará nada hasta que elijas qué hacer. Tus datos originales siguen en este dispositiv | CORRECTO |
 | Recupera esos hexágonos | 39 guardados | 39 | CORRECTO |
-| No toca youmap-v1-hex10 y guarda aparte el original vacío | hex10 idéntica y copia de rescate | hex10 idéntica; rescate: ['youmap-v1-rescate-1798061314902'] | CORRECTO |
+| No toca youmap-v1-hex10 y guarda aparte el original vacío | hex10 idéntica y copia de rescate | hex10 idéntica; rescate: ['youmap-v1-rescate-1798065385554'] | CORRECTO |
 
 ## antiguo-etapa1-E5. Sin espacio para la copia aparte
 

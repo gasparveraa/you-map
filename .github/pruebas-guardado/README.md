@@ -71,3 +71,18 @@ python3 .github/pruebas-guardado/etapa2.py --informe RESULTADOS-ETAPA2.md
 ```
 
 Si se ejecutan `banco.py` o `etapa1.py` solos, con IndexedDB disponible, la app migra al almacén nuevo al abrir. Algunas de sus comprobaciones miden `youmap-v1`, que después de migrar ya no cambia, así que dan otro resultado: no es que hayan dejado de funcionar. Las mismas situaciones se prueban contra el almacén nuevo en `etapa2.py`. La explicación del almacén y la migración campo por campo están en `../almacen/ALMACENAMIENTO.md`.
+
+## Fase de correcciones
+
+`correcciones.py` repite los experimentos X1–X7 de la auditoría y prueba cada corrección (H1–H17 y los casos N1–N6 y P1–P5 de la segunda auditoría). Corta la app en puntos exactos del guardado (`TMStore._gancho`) y no a tiempos fijos. Corta los diarios byte a byte con ñ, tildes y emoji. Y abre en el mismo navegador la versión publicada (`main`, servida en `/old/`) junto a esta.
+
+Después pasa las pruebas de las etapas 0 y 1 **sin cambiarlas**, pero midiendo el almacén activo (H13). Las clases `Activo0` y `Activo1` leen «lo guardado» con `TMStore.leerGuardado()` cuando el almacén nuevo está activo, y «sin espacio» llena también IndexedDB. De la etapa 0 quedan 4 comprobaciones que no se pueden cumplir sin la etapa 3 o que la etapa 1 ya resolvió de otra forma, con un aviso:
+- P1: sin espacio y la app se cierra de golpe.
+- P4 (dos comprobaciones): el GPS de TraceGeo, que es la etapa 3.
+- P5: sin espacio durante la importación.
+
+```
+python3 .github/pruebas-guardado/correcciones.py --informe RESULTADOS-CORRECCIONES.md
+```
+
+Las pruebas «iPhone (imitación)» no son un iPhone. El código Swift se prueba aparte, en un Mac de GitHub: `.github/almacen/pruebas-swift/main.swift` (workflow «Almacén (código Swift probado en macOS)»).
