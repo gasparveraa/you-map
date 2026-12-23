@@ -10,8 +10,11 @@ Pinta el mundo a pie. El mapa está dividido en hexágonos y cada uno que pisas 
 
 ## Datos
 
-- Mapa base: Natural Earth (dominio público). Calles: © OpenStreetMap · © CARTO.
+- Mapa base propio (funciona sin conexión): Natural Earth (dominio público).
+- Mapa de calles y nombres: teselas de [OpenFreeMap](https://openfreemap.org) con el esquema © [OpenMapTiles](https://openmaptiles.org) y datos © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) (Open Database License).
+- Mapa satélite: Esri (ArcGIS Location Platform, servicio Static Basemap Tiles). Imágenes © Esri, Maxar, Earthstar Geographics y la comunidad de usuarios GIS. Necesita una clave en `config.js`, que no se guarda en el repositorio (ver `config.example.js`).
+- Los créditos del mapa se ven siempre sobre el mapa, según la capa activa, y la lista completa está en Perfil → Créditos y licencias.
 - Lugares: Lista del Patrimonio Mundial de la UNESCO y Wikidata (CC0).
-- Fotos: Wikimedia Commons, enlazadas desde la app con su página de autor y licencia.
-- Banderas: flag-icons (MIT).
-- Librerías: MapLibre GL JS, h3-js, topojson-client.
+- Fotos: Wikimedia Commons, con autor y licencia de cada una en `photos.json` y en la ficha de cada lugar.
+- Datos de países: world-countries (Open Database License). Banderas: flag-icons (MIT).
+- Librerías incluidas en `lib/`: MapLibre GL JS, h3-js, topojson-client y fflate. Letras incluidas en `fonts/`: Unbounded, Figtree y Noto Sans (SIL Open Font License). Los textos de todas las licencias están en `licenses/`.

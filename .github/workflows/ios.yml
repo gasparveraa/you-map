@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths: ['app/**', 'index.html', '.github/workflows/ios.yml']
   workflow_dispatch:
+# shell: bash hace que GitHub ejecute cada paso con "set -eo pipefail": un fallo delante de "| tail" hace fallar el paso
+defaults:
+  run:
+    shell: bash
 jobs:
   build:
     runs-on: macos-15
@@ -14,6 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Usar Xcode 26 y el SDK de iOS 26
+        run: bash .github/scripts/usar-xcode26.sh
+      - name: Comprobar que un fallo no puede quedar oculto por una tubería a tail
+        run: source .github/scripts/comprobar-pipefail.sh
       - name: Instalar
         working-directory: app
         run: npm ci || npm install
@@ -25,4 +33,14 @@ jobs:
         run: |
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tail -40
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/sim.log" | tail -40
+          echo "SDK usado: $(grep -oE 'iPhoneSimulator[0-9.]+\.sdk' "$RUNNER_TEMP/sim.log" | sort -u | tr '\n' ' ')"
+      - name: Compilar para iPhone (Release, SDK de iOS 26, sin firmar y sin subir)
+        working-directory: app/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/device.log" | tail -40
+          SDK=$(grep -oE 'iPhoneOS[0-9.]+\.sdk' "$RUNNER_TEMP/device.log" | sort -u | tr '\n' ' ')
+          echo "SDK usado: $SDK"
+          case "$SDK" in *iPhoneOS2[6-9]*) echo "OK  compilado con el SDK de iOS 26 o posterior";; *) echo "::error::No se ha compilado con el SDK de iOS 26 ($SDK)"; exit 1;; esac

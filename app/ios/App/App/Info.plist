@@ -41,6 +41,10 @@
 	<string>Trace Map usa tu ubicación para pintar en tu mapa los sitios por los que pasas y sellar los lugares que visitas. Tu ubicación se guarda solo en tu iPhone.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Con «Permitir siempre», Trace Map sigue pintando los sitios por los que pasas y sellando lugares aunque cierres la app o bloquees el móvil. Tu ubicación se guarda solo en tu iPhone.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Trace Map usa la cámara solo si eliges hacerte una foto para tu perfil. La foto se guarda únicamente en tu iPhone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Trace Map necesita permiso para guardar en tus Fotos las imágenes de tu mapa o de tu resumen del año cuando eliges «Guardar imagen». No lee ni sube tus fotos.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

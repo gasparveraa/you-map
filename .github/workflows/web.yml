@@ -19,6 +19,10 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: false
+# shell: bash hace que GitHub ejecute cada paso con "set -eo pipefail": un fallo delante de "| tail" hace fallar el paso
+defaults:
+  run:
+    shell: bash
 jobs:
   web:
     runs-on: ubuntu-latest

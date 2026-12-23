@@ -8,6 +8,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# shell: bash hace que GitHub ejecute cada paso con "set -eo pipefail": un fallo delante de "| tail" hace fallar el paso
+defaults:
+  run:
+    shell: bash
 jobs:
   comprobar:
     runs-on: ubuntu-latest

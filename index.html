@@ -20,8 +20,21 @@
  addEventListener('resize',()=>{mx=Math.max(mx,innerHeight)});addEventListener('orientationchange',()=>{mx=0;setTimeout(()=>{mx=innerHeight;heal()},400)});
  document.addEventListener('focusout',()=>setTimeout(heal,160));document.addEventListener('visibilitychange',()=>setTimeout(heal,200));addEventListener('load',()=>{setTimeout(heal,300);setTimeout(heal,1500)});
  window.__heal=heal})();</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!-- Letras dentro de la app (Unbounded y Figtree, SIL Open Font License 1.1; ver licenses/): funcionan sin conexión y no se pide nada a Google -->
+<style>
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ui/unbounded-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ui/unbounded-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/ui/unbounded-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/ui/unbounded-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ui/figtree-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/ui/figtree-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ui/figtree-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ui/figtree-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/ui/figtree-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/ui/figtree-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/ui/figtree-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/ui/figtree-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
 :root{color-scheme:light dark;--sea:light-dark(#bcd5f2,#0e1622);--card:light-dark(#fff,#1b1e26);--soft:light-dark(#f1f3f6,#262a33);--ink:light-dark(#1a1c22,#f2f3f6);--mute:light-dark(#6b7385,#9aa2b1);--line:light-dark(#e6e9ee,#2f3440);--paint:#2e5bff;--sun:#ffd60a;--sunink:#2a2300;--hd:Unbounded,system-ui,sans-serif;--sh:0 8px 28px light-dark(rgba(26,28,34,.16),rgba(0,0,0,.5));--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--nb:max(calc(var(--sb) - 20px),8px)}
@@ -120,6 +133,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div id="load"><div><span class="hx"></span><b>Trace Map</b><small id="loadT">Cargando el mapa</small><div class="bar"><i id="loadB" style="width:4%"></i></div></div></div>
 <button id="lvl" aria-label="Tu nivel y experiencia"><span class="hx" id="lvn">1</span><div><strong id="rank">Turista</strong><div class="bar"><i id="xpb" style="width:0"></i></div></div></button>
 <div id="hint"></div>
+<div id="mcred" hidden><span></span><button class="mci" type="button" aria-label="Créditos y licencias del mapa">i</button></div>
 <div id="world" hidden></div>
 <button id="lay" aria-label="Qué ver en el mapa"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
 <div id="layp" hidden></div>
@@ -185,6 +199,11 @@ body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 #cpan .rbadge{margin:0 2px 10px}#cpan .rnums{margin-bottom:12px}
 .cpb{display:grid;grid-template-columns:1fr auto;gap:8px}.cpb.c2{grid-template-columns:1fr 1fr}.cpn{margin:10px 2px 0;font-size:13px;color:var(--mute);font-weight:600}.cpb .btn{margin:0;height:48px;white-space:nowrap;font-size:15px;padding:0 12px}.cpb .btn.alt{padding:0 16px}
 #world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--nb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px;align-items:center;background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:12px;animation:up .35s}
+/* Créditos del mapa: siempre a la vista, justo encima de lo que haya abajo (tarjeta, botones o barra) */
+#mcred{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(84px + var(--nb));z-index:795;max-width:calc(100% - 24px);display:flex;align-items:center;gap:6px;padding:3px 4px 3px 9px;border-radius:9px;background:rgba(10,14,26,.58);color:#fff;font:600 11px/1.3 Figtree,system-ui,sans-serif;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#mcred[hidden]{display:none}#mcred span{text-align:center}#mcred i{font-style:normal;white-space:nowrap}#mcred a{color:#fff;text-decoration:none}
+#mcred .mci{flex:none;width:18px;height:18px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.28);color:#fff;font:800 11px/18px Figtree,system-ui,sans-serif;cursor:pointer}
+.legal{margin-top:12px;font-size:15px;line-height:1.5}.legal a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 #world[hidden]{display:none}
 .wtop{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
 .dn{position:relative;flex:none;width:72px;height:72px;display:grid;place-content:center;text-align:center;line-height:1}
@@ -634,9 +653,10 @@ function toast(t,x){const d=document.createElement('div');d.className='toast';d.
 let hintT;function hint(t,ms){$('#hint').textContent=t||'';clearTimeout(hintT);if(t&&ms)hintT=setTimeout(()=>$('#hint').textContent='',ms)}
 const MQ=[];let mOpen=false;
 /* Créditos y licencias: de dónde sale cada cosa que muestra Trace Map */
-const LIC=[['MapLibre GL JS','BSD 3 cláusulas','maplibre-gl-js'],['h3-js (Uber)','Apache 2.0','h3-js'],['topojson-client','ISC','topojson-client'],['fflate','MIT','fflate'],['Capacitor (Ionic)','MIT','capacitor'],['flag-icons','MIT','flag-icons'],['Unbounded','SIL Open Font License 1.1','ofl-unbounded'],['Figtree','SIL Open Font License 1.1','ofl-figtree'],['Noto Sans','SIL Open Font License 1.1','ofl-noto-sans'],['world-countries','Open Database License 1.0','world-countries-odbl']];
+const LIC=[['MapLibre GL JS','BSD 3 cláusulas','maplibre-gl-js'],['h3-js (Uber)','Apache 2.0','h3-js'],['topojson-client','ISC','topojson-client'],['fflate','MIT','fflate'],['Capacitor (Ionic)','MIT','capacitor'],['Apache Cordova (dentro de Capacitor iOS)','Apache 2.0','apache-cordova'],['flag-icons','MIT','flag-icons'],['Unbounded','SIL Open Font License 1.1','ofl-unbounded'],['Figtree','SIL Open Font License 1.1','ofl-figtree'],['Noto Sans','SIL Open Font License 1.1','ofl-noto-sans'],['world-countries','Open Database License 1.0','world-countries-odbl']];
 const L_=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 function credits(){modal(`<div class="crd"><h2 style="text-align:center">Créditos y licencias</h2>
+<p class="legal" style="text-align:center;margin:0 0 6px">${L_('https://tracemapapp.com/privacidad/','Política de privacidad')} · ${L_('https://tracemapapp.com/soporte/','Ayuda y soporte')}</p>
 <h3>Mapa satélite</h3><p>Imágenes © Esri, Maxar, Earthstar Geographics y la comunidad de usuarios GIS. Powered by Esri.</p>
 <h3>Mapa de calles</h3><p>${L_('https://openfreemap.org','OpenFreeMap')} · ${L_('https://openmaptiles.org','© OpenMapTiles')} · Datos ${L_('https://www.openstreetmap.org/copyright','© colaboradores de OpenStreetMap')}, disponibles bajo la Open Database License.</p>
 <h3>Países, provincias y capitales</h3><p>${L_('https://www.naturalearthdata.com','Natural Earth')} (dominio público).</p>
@@ -687,7 +707,20 @@ let offNote=false;addEventListener('offline',()=>{if(online&&MODE()==='sat'&&!of
 addEventListener('online',()=>{offNote=false;if(!online){tryOnline();return}checkSat();satBad=[];satReload()});
 // Recargar el satélite al volver internet: se quita y se vuelve a poner la capa (con setTiles MapLibre intentaba pintar teselas sin cargar y daba error)
 function satReload(){if(!mapReady||!map.getSource('sat'))return;if(map.getLayer('sat'))map.removeLayer('sat');map.removeSource('sat');ofmKey='';applyMapMode()}
-HASGL&&map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'Natural Earth · UNESCO · Wikidata'}),'bottom-right');
+/* Los créditos del mapa van en #mcred (siempre visibles, según la capa activa); la lista completa está en Créditos */
+const OSMC='https://www.openstreetmap.org/copyright';
+/* Qué créditos tocan según lo que se ve: satélite de Esri y/o calles y nombres de OpenFreeMap (datos de OpenStreetMap).
+   Sin conexión solo queda el mapa propio (Natural Earth, dominio público) y no hace falta ninguno. */
+function mapCred(){if(!mapReady)return '';const a=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,sat=!!map.getLayer('sat'),ofm=ofmIds.some(id=>map.getLayer(id)),o=[];
+ if(sat)o.push(`Powered by ${a('https://www.esri.com','Esri')}`,'Esri, Maxar, Earthstar Geographics');
+ if(ofm){if(!sat)o.push(a('https://openfreemap.org','OpenFreeMap'));o.push(a('https://openmaptiles.org','© OpenMapTiles'),a(OSMC,'© OpenStreetMap'))}
+ return o.map(x=>`<i>${x}</i>`).join(' · ')}
+/* Se coloca justo encima del elemento más alto de abajo que esté a la vista (barra, tarjeta, paneles, botones o avisos) */
+let mcLast=null;
+function credTick(){const el=$('#mcred');if(!el)return;const h=mapCred();if(h!==mcLast){mcLast=h;el.firstChild.innerHTML=h;el.hidden=!h}if(el.hidden)return;
+ let y=innerHeight;for(const q of ['#nav','#world','#cpan','#mode','#loc','#hint']){const e=$(q);if(!e||e.hidden)continue;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)continue;const r=e.getBoundingClientRect();if(r.height<1||r.top>=innerHeight||r.bottom<=0)continue;y=Math.min(y,r.top)}
+ const b=Math.round(Math.max(0,innerHeight-y+8))+'px';if(el.style.bottom!==b)el.style.bottom=b}
+$('#mcred .mci').onclick=()=>credits();setInterval(credTick,400);addEventListener('resize',credTick);
 let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);
 const meEl=document.createElement('div');meEl.className='me';
 const me=HASGL?new maplibregl.Marker({element:meEl}).setLngLat([S.pos[1],S.pos[0]]).addTo(map):{setLngLat(){return this}};
@@ -828,7 +861,7 @@ async function initMap(){
  getJSON('map/detail.json',false).then(d=>{for(const k of ['roads','urban','admin1'])map.getSource(k).setData(topojson.feature(d,d.objects[k]))}).catch(()=>{});
  tryOnline();onboarding()}
 window.addEventListener('hashchange',checkFriendHash);
-function done(){setTimeout(checkFriendHash,800);setTimeout(()=>document.querySelectorAll('.maplibregl-ctrl-attrib').forEach(e=>e.classList.remove('maplibregl-compact-show')),1500);$('#load').classList.add('done');setTimeout(()=>$('#load').remove(),700)}
+function done(){setTimeout(checkFriendHash,800);$('#load').classList.add('done');setTimeout(()=>$('#load').remove(),700)}
 /* Mapa de calles limpio (OpenFreeMap): solo calles, agua, parques, edificios y nombres; sin tiendas ni iconos.
    Dentro de Claude no se puede cargar y se queda el mapa propio. */
 const OFM='https://tiles.openfreemap.org/';
@@ -1378,7 +1411,7 @@ function busy(t){let b=$('#busy');if(!t){if(b)b.remove();return}if(!b){b=documen
 async function lifeFiles(files){const texts=[];
  for(const f of files){
   if(/\.zip$/i.test(f.name)||f.type==='application/zip'){busy('Abriendo el archivo zip…');await yieldUI();
-   const {unzipSync,strFromU8}=await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js');
+   const {unzipSync,strFromU8}=await import(BASE+'lib/fflate-0.8.2.js');
    const all=unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:x=>/\.json$/i.test(x.name)});
    let ks=Object.keys(all).filter(k=>/location history|historial de ubicaciones|timeline|cronolog|records\.json|semantic|ubicaci/i.test(k));if(!ks.length)ks=Object.keys(all);
    for(const k of ks)texts.push([k,strFromU8(all[k])])}
@@ -1838,14 +1871,14 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
  ${ACH.length>Math.max(6,na+3)?`<button class="btn alt more" data-a="allmed" style="margin-top:14px">${medAll?'Ver menos':'Ver todas las medallas'}</button>`:''}
  <details><summary>Ajustes</summary>
   <div class="set"><b>Color de tus hexágonos</b><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
-  <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${MODE()==='sat'?'on':''}"${SATOK?'':' disabled'}>Satélite</button><button data-ms="map" class="${MODE()==='map'?'on':''}">Mapa</button></div><p>Se ve en tu web; dentro de Claude solo está el mapa sencillo.</p></div>
+  <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${MODE()==='sat'?'on':''}"${SATOK?'':' disabled'}>Satélite</button><button data-ms="map" class="${MODE()==='map'?'on':''}">Mapa</button></div></div>
   <div class="set"><b>Pintar hexágonos</b><div class="pills" id="gmode" style="margin:0"><button data-gm="paint" class="${GPM()==='paint'?'on':''}">Sí</button><button data-gm="places" class="${GPM()==='places'?'on':''}">No</button></div>
    <p>${GPM()==='paint'?'Se pintan los hexágonos por donde vas, también con la app cerrada. Para ahorrar batería, el GPS se apaga solo cuando llevas un rato quieto.':'No se pintan hexágonos, pero los lugares y los países se siguen desbloqueando al pasar por ellos. Gasta muchísimo menos batería: no usa el GPS, solo las antenas del móvil.'}${TG?' Da permiso de ubicación «Siempre» al iPhone.':' En la web solo funciona con la página abierta; con la app del iPhone, también cerrada.'}</p></div>
   <div class="set"><b>Pasar tu progreso a otro móvil</b><p>Copia el código, pégalo aquí mismo en el otro dispositivo y pulsa Cargar.</p><textarea id="bk" aria-label="Código de progreso"></textarea><div class="acts"><button class="btn alt" data-a="copy">Copiar</button><button class="btn alt" data-a="load">Cargar</button></div></div>
   ${canWalk()?`<div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>`:''}
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
  </details>
- <div class="set" style="margin-top:24px"><button class="btn alt" data-a="credits">Créditos y licencias</button></div>`;
+ <div class="set" style="margin-top:24px"><button class="btn alt" data-a="credits">Créditos y licencias</button><p class="legal"><a href="https://tracemapapp.com/privacidad/" target="_blank" rel="noopener">Política de privacidad</a> · <a href="https://tracemapapp.com/soporte/" target="_blank" rel="noopener">Ayuda y soporte</a></p></div>`;
  $('#sheetIn').onclick=e=>{const cl=e.target.closest('[data-claim]');if(cl){claim(cl.dataset.claim);return}
   const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}

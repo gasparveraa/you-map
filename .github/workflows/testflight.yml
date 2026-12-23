@@ -10,6 +10,10 @@
 name: Subir a la App Store
 on:
   workflow_dispatch:
+# shell: bash hace que GitHub ejecute cada paso con "set -eo pipefail": un fallo delante de "| tail" hace fallar el paso
+defaults:
+  run:
+    shell: bash
 jobs:
   upload:
     runs-on: macos-15
@@ -18,6 +22,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Usar Xcode 26 y el SDK de iOS 26 (App Store Connect no acepta versiones anteriores)
+        run: bash .github/scripts/usar-xcode26.sh
+      - name: Comprobar que un fallo no puede quedar oculto por una tubería a tail
+        run: source .github/scripts/comprobar-pipefail.sh
       - name: Instalar
         working-directory: app
         run: npm ci || npm install
@@ -53,7 +61,10 @@ jobs:
             -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            archive | tail -60
+            archive 2>&1 | tee "$RUNNER_TEMP/archive.log" | tail -60
+          SDK=$(grep -oE 'iPhoneOS[0-9.]+\.sdk' "$RUNNER_TEMP/archive.log" | sort -u | tr '\n' ' ')
+          echo "SDK usado: $SDK"
+          case "$SDK" in *iPhoneOS2[6-9]*) ;; *) echo "::error::No se ha compilado con el SDK de iOS 26 ($SDK)"; exit 1;; esac
       - name: Subir a App Store Connect
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
@@ -76,7 +87,7 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" \
-            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" | tail -40
+            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" 2>&1 | tail -40
       - name: Borrar la clave
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
