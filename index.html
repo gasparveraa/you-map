@@ -663,6 +663,7 @@ if(S.ov!=='region')S.ov='country';S.lf=0;S.clean=0;
    se ha escrito y se ha vuelto a leer. Si falla: aviso (una vez), barra fija con «Reintentar» y «Copia», y reintento
    automático cada 30 s. {quiet:true}: quien llama explica él mismo el fallo (por ejemplo, la importación). */
 function saveLocal(o){o=o||{};
+ if(ST.imp)return Promise.resolve(false);   /* importación en curso: se guarda entera al terminar */
  if(ST.lock){HEXD.clear();if(!o.quiet)setTimeout(saveUI,0);return Promise.resolve(false)}
  if(NUEVO)return window.TMStore.guardar(S,HEXD).then(ok=>{
   if(ok){saveOk();if(window.TMStore.copiaPendiente||$('#savebar'))setTimeout(saveUI,0);return true}
@@ -1405,7 +1406,7 @@ let tgL=false,tgBusy=false,tgPK='';
 /* Le pasa a la parte nativa los lugares que te faltan, para vigilar los más cercanos aunque la app esté cerrada */
 function tgPlaces(){if(!TG||!P.length)return;const k=P.length+':'+Object.keys(S.mons).length;if(k===tgPK)return;tgPK=k;
  TG.setPlaces({places:P.filter(p=>!S.mons[p.id]).map(p=>[+p.y.toFixed(5),+p.x.toFixed(5),radius(p)+60,String(p.id)])}).catch(()=>{tgPK=''})}
-async function tgDrain(){if(!TG||tgBusy||ST.lock)return;tgBusy=true;try{const r=await TG.drain();for(const p of (r&&r.points)||[])if(p.np)npFix(p.la,p.ln);else onFix({coords:{latitude:p.la,longitude:p.ln,accuracy:p.ac,altitude:p.al==null?null:p.al,speed:p.sp==null?null:p.sp},timestamp:p.t})}catch(e){}tgBusy=false;tgPlaces()}
+async function tgDrain(){if(!TG||tgBusy||ST.lock||ST.imp)return;tgBusy=true;try{const r=await TG.drain();for(const p of (r&&r.points)||[])if(p.np)npFix(p.la,p.ln);else onFix({coords:{latitude:p.la,longitude:p.ln,accuracy:p.ac,altitude:p.al==null?null:p.al,speed:p.sp==null?null:p.sp},timestamp:p.t})}catch(e){}tgBusy=false;tgPlaces()}
 function gpsNative(loud){gpsId='native';S.gps=1;save();
  if(!tgL){tgL=true;TG.addListener('points',tgDrain);TG.addListener('auth',a=>{if(a&&a.status==='denied'&&gpsId!==null)gpsDenied(false)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tgDrain()})}
  TG.start({mode:GPM()}).then(r=>{if(r&&r.auth==='denied')gpsDenied(loud);tgDrain()}).catch(()=>gpsFail())}
@@ -1477,14 +1478,20 @@ function lifeHelp(){modal(`<h2>Tu vida en el mapa</h2>
  <p class="mute" style="font-size:14px">El archivo solo se lee en tu móvil: no se sube a ningún sitio.</p>`,[['Elegir archivo','btn',()=>pickLife()],['Ahora no','btn alt',null]])}
 function pickLife(){const i=document.createElement('input');i.type='file';i.accept='.json,.zip,application/json,application/zip';i.multiple=true;
  i.onchange=()=>{if(i.files&&i.files.length)importLife([...i.files])};i.click()}
-async function importLife(files){
+/* La importación es todo o nada: mientras dura no se guarda nada (ni el GPS se recoge) y, si falla a mitad, el progreso
+   vuelve exactamente a como estaba antes de empezar. Así nunca se guarda media importación ni se cuentan visitas dos veces. */
+function deshacerImport(snap){const o=JSON.parse(snap);for(const k of Object.keys(S))delete S[k];Object.assign(S,o);HEXD.clear();
+ dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];try{if(mapReady){renderHex();renderMons();updVisited();renderRegions()}hud()}catch(e){}}
+async function importLife(files){let snap=null;
+ if(ST.lock){lockModal(true);return}
  try{busy('Leyendo tu historial…');await yieldUI();
   const texts=await lifeFiles(files),pts=[],acts=[];
   for(const [n,tx] of texts){busy('Buscando tus viajes…');await yieldUI();let j;try{j=JSON.parse(tx)}catch(e){continue}lifeCollect(j,pts,acts)}
   if(pts.length<3){busy();modal('<h2>No hemos encontrado viajes</h2><p>Ese archivo no tiene ubicaciones de Google Maps. Asegúrate de elegir el que se llama <b>location-history.json</b>, <b>Timeline.json</b>, <b>Records.json</b> o el .zip de Takeout.</p>',[['Ver cómo se hace','btn',lifeHelp],['Cerrar','btn alt',null]]);return}
   busy('Pintando tu mapa…');await yieldUI();
+  clearTimeout(saveT);await saveLocal({quiet:true});snap=JSON.stringify(S);ST.imp=true;
   const r=await lifeApply(pts,acts);await needFlags();busy();lifeDone(r)}
- catch(e){busy();console.error(e);modal('<h2>No se ha podido leer</h2><p>Puede que el archivo sea demasiado grande para el móvil o que no sea de Google Maps. Prueba con la exportación de la Cronología (location-history.json).</p>',[['Cerrar','btn',null]])}}
+ catch(e){if(ST.imp&&snap!==null){ST.imp=false;deshacerImport(snap)}ST.imp=false;busy();console.error(e);modal('<h2>No se ha podido leer</h2><p>Puede que el archivo sea demasiado grande para el móvil o que no sea de Google Maps. Prueba con la exportación de la Cronología (location-history.json).</p>',[['Cerrar','btn',null]])}}
 async function lifeApply(pts,acts){
  const n=pts.length/3,ix=new Uint32Array(n);for(let i=0;i<n;i++)ix[i]=i;
  const T=i=>{const t=pts[i*3+2];return t>0?t:Infinity};
@@ -1516,7 +1523,7 @@ async function lifeApply(pts,acts){
  if(!again)for(const dk in KM)if(!kmDays.has(dk)&&KM[dk]>0){dd(dk).km+=KM[dk];S.km+=KM[dk];r.km+=KM[dk]}
  S.imp[fp]=now;S.xp+=xp;r.xp=xp;
  dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];
- r.saved=await saveLocal({quiet:true});
+ ST.imp=false;r.saved=await saveLocal({quiet:true});
  if(mapReady){renderHex();renderMons();updVisited();renderRegions()}checkAch();hud();FC=null;
  return r}
 /* Si el guardado final falla, no se anuncia la importación como hecha: se dice qué ha pasado y que no está guardada */

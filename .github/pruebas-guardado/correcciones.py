@@ -628,6 +628,12 @@ class Activo1(e1.B1):
         t = await pg.evaluate(JS_LEER_ACTIVO)
         if t is None: return await super().hex_guardados(pg)
         return len(json.loads(t).get('hex') or {})
+    async def raw(self, pg, clave=CLAVE):
+        # «lo guardado» (youmap-v1 en las etapas 0 y 1) es, con el almacén activo y sin bloqueo, el estado del almacén
+        if clave == CLAVE:
+            t = await pg.evaluate(JS_LEER_ACTIVO)
+            if t is not None: return t
+        return await super().raw(pg, clave)
 
 def adaptar0(pruebas):
     out = {}

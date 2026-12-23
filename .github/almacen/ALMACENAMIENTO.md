@@ -1,4 +1,4 @@
-# Almacén seguro de Trace Map (etapa 2)
+# Almacén seguro de Trace Map (etapa 2 y correcciones)
 
 Este documento está en `.github/`, así que no se publica en la web ni entra en la app.
 
@@ -10,12 +10,15 @@ Este documento está en `.github/`, así que no se publica en la web ni entra en
 | Web | IndexedDB, base `tracemap-almacen` | almacenes `copias` (A, B), `diario` ([ranura, número]), `meta` (estado), `rescate` |
 | Sin ninguno de los dos | `localStorage` `youmap-v1`, igual que en la etapa 1 | — |
 
-Toda la lógica está en `lib/almacen.js` y es la misma para los dos motores. El plugin del iPhone solo sabe hacer cuatro cosas con archivos, y ninguna borra nada:
+Toda la lógica está en `lib/almacen.js` y es la misma para los dos motores. El plugin del iPhone sabe hacer cinco cosas con archivos; solo una borra, y solo copias de rescate que el usuario pide borrar:
 
-- `put`: escribe en un `.tmp`, fuerza la escritura al disco y sustituye el archivo de golpe con `rename(2)`. Queda el archivo anterior entero o el nuevo entero, nunca uno a medias.
-- `append`: añade al final y fuerza la escritura al disco. Lo usa el diario.
-- `get`: lee por trozos de 4 MB sin partir caracteres UTF-8.
+- `put`: escribe en un `.tmp`, fuerza la escritura al disco con `F_FULLFSYNC` (si no se puede, `fsync`), sustituye el archivo de golpe con `rename(2)` y fuerza también la carpeta. Queda el archivo anterior entero o el nuevo entero, nunca uno a medias.
+- `append`: añade al final y fuerza la escritura al disco igual. Lo usa el diario.
+- `get`: lee por trozos de 4 MB sin partir caracteres UTF-8. Si hay bytes inválidos (una línea cortada a mitad de un carácter), los cambia por U+FFFD en vez de fallar: esa línea no pasa la suma y se descarta, las demás se leen.
 - `info`: lista los archivos con su tamaño.
+- `remove`: borra solo archivos `rescate-*.tm`, y solo cuando el usuario lo pide en Ajustes.
+
+Cada escritura pide a iOS tiempo en segundo plano (`beginBackgroundTask`), para que suspender la app justo al salir no corte el guardado.
 
 ### Copias A/B
 
@@ -97,6 +100,21 @@ Los ajustes que la app cambia al abrir (`ov`, `lf`, `clean`, `skyk`, `gps`, y la
 - La migración solo se da por terminada cuando el estado del almacén (`activo`) está escrito y comprobado. Si se corta antes, al volver a abrir se repite desde `youmap-v1`.
 - Repetirla no duplica nada, porque copia el estado entero; no suma.
 - Solo se repite si lo único que hay es la primera copia de una migración sin terminar (generación 1, marcada como migración, sin diario). Si hay algo más, se considera que el almacén ya era el bueno y no se vuelve a `youmap-v1`.
+
+## Correcciones tras la auditoría (rama `fase1-almacenamiento-seguro-correcciones`)
+
+- **Números de entrada únicos y sin saltos.** Cada entrada del diario lleva un número (`s`) mayor que cualquiera visto en cualquier sitio; un intento fallido no gasta número. Cada copia guarda en su cabecera el número de la última entrada que incluye (`hdr.s`). Al abrir se aplican, en orden, TODAS las entradas válidas de los dos diarios con número mayor que el de la copia. Si falta algún número entre medias, se ha perdido una entrada: la app avisa de que puede faltar algo.
+- **Enlace entre copias.** Antes de cada copia completa, el diario vigente apunta una entrada con `f` = generación de la copia nueva. Si la copia nueva aparece vacía, desaparece o está dañada, se sabe que existió: se reconstruye desde la anterior y los diarios, y se avisa («se ha recuperado» si se puede demostrar que está completo; «puede faltar algo» si no).
+- **Errores de lectura.** Si algo no se puede leer en ese momento (por ejemplo, el iPhone recién encendido y bloqueado), la app no arranca con lo que sí pudo leer: se bloquea con «Ahora mismo no se pueden leer tus datos», no guarda nada, no recoge puntos del GPS y vuelve a intentarlo al volver a la app. Un error de lectura nunca se trata como daño ni provoca reparaciones.
+- **Base de datos que existe pero no abre.** Igual: bloqueo de lectura, nunca vuelta a `youmap-v1`.
+- **Versiones antiguas.** La cabecera de las copias y las entradas llevan `lg`, la suma del contenido de `youmap-v1` ya incorporado. Si al abrir (o, en la web, en directo) `youmap-v1` ha cambiado, la app avisa con lo que trae de nuevo y deja añadirlo o guardarlo aparte. Antes de nada guarda una copia de rescate. Para no contar dos veces, se guarda una copia de referencia (`base-<suma>`) de lo ya incorporado y solo se suma la diferencia.
+- **Diario acotado.** Tras cada copia completa el diario vigente se vacía; el contador de entradas sale del diario real al abrir. Cada diario tiene como mucho unas 400 entradas.
+- **Copia completa que falla.** Si el diario sí se escribe, el progreso está guardado; la copia completa se reintenta pasado 1 minuto, luego 2, 4… hasta 15. Si falla dos veces, una barra discreta lo dice y deja reintentar.
+- **Copias de rescate.** Como mucho 5 (o 100 MB). Nunca se borran solas. Si no caben, la app pide guardar un archivo antes de seguir. En Ajustes, «Copias de rescate» las lista, las exporta y deja borrar una a una, con confirmación.
+- **Reparaciones.** Antes de rehacer una copia dañada se guarda aparte lo que contenía. La generación nueva es siempre mayor que cualquiera vista.
+- **Texto en el diario.** Las líneas nuevas se escriben solo con caracteres ASCII (ñ, tildes y emoji van escapados), así que un corte nunca parte un carácter.
+
+Pruebas: `.github/pruebas-guardado/correcciones.py` (Chromium) y `.github/almacen/pruebas-swift/main.swift` (el código Swift en un Mac de GitHub). Ninguna de las dos es un iPhone.
 
 ## 3. GPS del iPhone (etapa 3, no implementada)
 
