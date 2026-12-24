@@ -410,6 +410,53 @@ async def cortes_migracion(B):
                      f"llegó {bool(llego)}; {bt}; hexágonos {G and len(G['hex'])}/{len(seed['hex'])}; XP {G and G.get('xp')} (sin cortes {REF and REF.get('xp')}); youmap-v1 {'intacto' if raw == B.semilla else 'cambiado'}", ok))
     return out, {}
 
+# Escrituras del almacén que fallan mientras la marca «__migFalla» esté puesta
+JS_MIG_FALLA = r"""
+(() => { const p = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a) {
+  if (localStorage.getItem('__migFalla') === '1' && this.name === 'copias') throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); return p.apply(this, a); }; })();
+"""
+JS_VE = """(() => { const v = document.querySelector('#modal.open #mbox'), s = document.querySelector('#savebar');
+  return { ventana: v ? v.innerText.replace(/\\s+/g, ' ') : '', barra: s ? s.innerText.replace(/\\s+/g, ' ') : '' }; })()"""
+
+async def aviso_migracion(B):
+    """La migración falla: la app sigue con youmap-v1 y lo DICE; al arreglarse, migra y deja de avisar."""
+    out, seed = [], json.loads(B.semilla)
+    pulsar = "t => [...document.querySelectorAll('#modal.open #mbox [data-m]')].find(x => x.textContent.trim() === t).click()"
+    ctx, pg = await B.contexto(datos={CLAVE: B.semilla, '__migFalla': '1'}, extra=(JS_MIG_FALLA,))
+    await B.abrir(pg, cerrar_ventanas=False); await B.esperar(pg, "document.querySelector('#savebar')", 20)
+    bt, v = await B.boot(pg), await pg.evaluate(JS_VE); o = json.loads(await B.raw(pg))
+    out.append(C('Primer fallo: ventana y barra, con el motivo', 'Modo antiguo sin bloqueo; ventana «falta un paso» con «poco espacio»; barra visible', f'{bt}; {v}',
+                 bt['modo'] == 'antiguo' and not bt['lock'] and 'falta un paso' in v['ventana'] and 'poco espacio' in v['ventana'] and 'doble copia' in v['barra']))
+    out.append(C('El progreso sigue entero en youmap-v1', f"{len(seed['hex'])} hexágonos", len(o['hex']), o['hex'] == seed['hex']))
+    await pg.evaluate(pulsar, 'Entendido'); await pg.wait_for_timeout(600); v = await pg.evaluate(JS_VE)
+    out.append(C('«Entendido» quita la ventana y la barra', 'Ninguna', str(v), 'falta un paso' not in v['ventana'] and not v['barra']))
+    pg = await B.cierre_forzoso(ctx, pg); await B.abrir(pg, cerrar_ventanas=False); await B.esperar(pg, "document.querySelector('#savebar')", 20); v = await pg.evaluate(JS_VE)
+    out.append(C('Segunda apertura con el mismo fallo: solo la barra', 'Barra sí, ventana no', str(v), 'falta un paso' not in v['ventana'] and 'doble copia' in v['barra']))
+    await pg.evaluate("document.querySelector('#savebar [data-sv=mig]').click()"); await pg.wait_for_timeout(300); v = await pg.evaluate(JS_VE)
+    out.append(C('«Ver» abre la explicación', 'Ventana «falta un paso»', v['ventana'][:80], 'falta un paso' in v['ventana']))
+    # se arregla el problema y se pulsa «Reintentar ahora»
+    antes = await B.raw(pg); await B.poner(pg, '__migFalla', '0')
+    async with pg.expect_navigation(): await pg.evaluate(pulsar, 'Reintentar ahora')
+    await B.esperar(pg, "window.__TM_BOOT && document.querySelector('#hud, #nav')", 20); await pg.wait_for_timeout(3000)
+    bt, v, G = await B.boot(pg), await pg.evaluate(JS_VE), await B.texto_almacen(pg)
+    out.append(C('Arreglado y «Reintentar ahora»: migra entero y no avisa más', f"nuevo; {len(seed['hex'])} hexágonos; sin ventana ni barra", f"{bt}; {G and len(G['hex'])}; {v}",
+                 bt['modo'] == 'nuevo' and not bt['lock'] and G and G['hex'] == seed['hex'] and 'falta un paso' not in v['ventana'] and not v['barra']))
+    out.append(C('youmap-v1 no cambia al migrar', 'Idéntico', 'idéntico' if antes == await B.raw(pg) else 'cambiado', antes == await B.raw(pg)))
+    await ctx.close()
+    # migración normal y usuario nuevo: ningún aviso
+    for nombre, datos in [('Migración normal', {CLAVE: B.semilla}), ('Usuario nuevo', {})]:
+        ctx, pg = await B.contexto(datos=datos); await B.abrir(pg, cerrar_ventanas=False); await pg.wait_for_timeout(1500); v = await pg.evaluate(JS_VE); await ctx.close()
+        out.append(C(f'{nombre}: sin este aviso', 'Nada', str(v)[:150], 'falta un paso' not in v['ventana'] and not v['barra']))
+    # al reintentar, si no se puede guardar lo último, no se recarga
+    ctx, pg = await B.contexto(datos={CLAVE: B.semilla, '__migFalla': '1'}, extra=(JS_MIG_FALLA,))
+    await B.abrir(pg, cerrar_ventanas=False); await B.esperar(pg, "document.querySelector('#savebar')", 20)
+    await pg.evaluate("window.__sigo = 1; const p = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'youmap-v1') throw new DOMException('x', 'QuotaExceededError'); return p.call(this, k, v); }; 0")
+    await pg.evaluate(pulsar, 'Reintentar ahora'); await pg.wait_for_timeout(2000); v = await pg.evaluate(JS_VE)
+    out.append(C('Reintentar sin poder guardar: no se recarga y avisa del fallo de guardado', 'Sigue abierta; barra «No se ha podido guardar»', f"sigue {await pg.evaluate('window.__sigo === 1')}; {v['barra']}",
+                 await pg.evaluate('window.__sigo === 1') and 'No se ha podido guardar' in v['barra']))
+    await ctx.close()
+    return out, {}
+
 async def cortes_guardado(B):
     """Se mata la app en cada punto del guardado (diario y copia completa). Nunca se pierde lo que ya estaba guardado
     ni lo que llegó al diario, y no hay avisos falsos."""
@@ -734,6 +781,7 @@ PRUEBAS = {
     'X6': ('X6/H9: error pasajero al leer la copia más nueva', x6_lectura_pasajera),
     'X7': ('X7: cronología de la migración', x7_migracion_tiempos),
     'K1': ('Cortes exactos durante la migración', cortes_migracion),
+    'M1': ('La migración falla: aviso y reintento', aviso_migracion),
     'K2': ('Cortes exactos durante el guardado', cortes_guardado),
     'U1': ('H2: diarios cortados byte a byte con ñ, tildes y emoji', h2_unicode_bytes),
     'H11': ('H11/H17: reparación fallida y vuelta a abrir', h11_reparacion_fallida),

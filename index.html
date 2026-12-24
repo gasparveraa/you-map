@@ -638,6 +638,8 @@ const fix=o=>{const s=Object.assign(blank(),o&&typeof o==='object'?o:{});if(s.co
 const ST={lock:'',raw:null,fresh:false,ok:true,err:'',warned:false,retry:0,shown:false,kept:'',exported:false};
 /* NUEVO: los datos viven en el almacén nuevo (archivos del iPhone o IndexedDB). Si no, youmap-v1 como en la etapa 1. */
 const NUEVO=!!(BOOT&&BOOT.modo==='nuevo'),HEXD=new Set();
+/* MIG: había progreso en youmap-v1 pero no se ha podido pasar al almacén nuevo. Se sigue guardando como antes y se avisa. */
+const MIG=(()=>{if(!BOOT||NUEVO||BOOT.lock||BOOT.fresh||!BOOT.S)return null;const i=(window.TMStore&&window.TMStore.info)||{},w=BOOT.migErr||BOOT.err||i.idbNo||i.nativoNo;return w?{why:String(w),visto:false}:null})();
 let S;
 if(BOOT){
  if(BOOT.lock){ST.lock=BOOT.lock;ST.raw=BOOT.raw==null?null:BOOT.raw;ST.err=BOOT.err||'';S=BOOT.S&&BOOT.lock==='pestana'?fix(BOOT.S):blank()}
@@ -1975,9 +1977,11 @@ function saveWhy(){if(ST.lock==='lectura')return 'Ahora mismo no se pueden leer 
 /* Barra fija mientras haya un problema; el primer fallo de cada racha también abre un aviso */
 function saveUI(){let b=$('#savebar');
  const cp=NUEVO&&!ST.lock&&ST.ok&&window.TMStore&&window.TMStore.copiaPendiente;
- if(ST.ok&&!ST.lock&&!(cp&&cp.fallos>=2)){if(b)b.remove();return}
+ if(ST.ok&&!ST.lock&&!(cp&&cp.fallos>=2)&&!(MIG&&!MIG.visto)){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='savebar';b.setAttribute('role','alert');document.body.append(b);
-  b.onclick=e=>{const a=e.target.closest('[data-sv]');if(!a)return;const k=a.dataset.sv;if(k==='retry')retrySave();else if(k==='copy')exportState();else if(k==='opts')lockModal(true);else if(k==='copia'){window.TMStore._proximaCopia=0;window.TMStore._forzar=true;retrySave()}}}
+  b.onclick=e=>{const a=e.target.closest('[data-sv]');if(!a)return;const k=a.dataset.sv;if(k==='retry')retrySave();else if(k==='copy')exportState();else if(k==='opts')lockModal(true);else if(k==='mig')migModal();else if(k==='copia'){window.TMStore._proximaCopia=0;window.TMStore._forzar=true;retrySave()}}}
+ /* el progreso se guarda como antes, pero no se ha podido pasar al almacén nuevo */
+ if(ST.ok&&!ST.lock&&MIG){b.innerHTML='<p><b>Tu progreso se está guardando</b><span>Pero no se ha podido pasar al guardado con doble copia.</span></p><button data-sv="mig">Ver</button>';return}
  /* el progreso se está guardando (en el diario), pero la copia completa no se puede hacer: se avisa sin alarmar */
  if(ST.ok&&!ST.lock){b.innerHTML=`<p><b>Tu progreso se está guardando</b><span>Pero la copia completa de seguridad no se puede hacer${cp.espacio?': queda poco espacio en el dispositivo':''}.</span></p><button data-sv="copia">Reintentar</button>`;return}
  const LB={pestana:['Abierto en otra pestaña','Aquí no se guarda nada.'],nueva:['Datos de una versión más nueva','Esta versión no guarda nada.'],lectura:['No se pueden leer tus datos ahora','No se guarda nada hasta poder leerlos.']}[ST.lock]||['Tus datos no se han podido leer','No se guarda nada, para no estropearlos.'];
@@ -1986,6 +1990,17 @@ function saveUI(){let b=$('#savebar');
  if(!ST.lock&&!ST.warned){ST.warned=true;
   modal(`<h2>No se ha podido guardar tu progreso</h2><p>${esc(saveWhy())} Lo que has hecho desde el último guardado está solo en la app abierta: <b>si la cierras, se perderá</b>. La app lo volverá a intentar sola cada poco.</p><p>También puedes guardar una copia: es el mismo código que «Copiar» en Ajustes, y se recupera pegándolo en «Cargar».</p>`,
    [['Reintentar','btn',retrySave],['Guardar una copia','btn alt',exportState],['Entendido','btn alt',null]])}}
+/* Aviso de migración pendiente: ventana la primera vez; después, solo la barra, que se quita con «Entendido» hasta volver a abrir */
+const MIGK=KEY+'-aviso-migracion';
+function migAviso(){let ya=null;
+ if(!MIG){if(NUEVO)try{if(localStorage.getItem(MIGK)){localStorage.removeItem(MIGK);toast('Tu progreso ya está en el guardado con doble copia')}}catch(e){}return}
+ try{ya=localStorage.getItem(MIGK);localStorage.setItem(MIGK,'1')}catch(e){}
+ saveUI();if(!ya)migModal()}
+function migModal(){const lleno=/quota|espacio|no space/i.test(MIG.why);
+ modal(`<h2>Tu progreso sigue aquí, pero falta un paso</h2><p>Trace Map tiene ahora un guardado más seguro, con doble copia, y no se ha podido pasar tu progreso a él${lleno?' porque <b>queda poco espacio</b> en el dispositivo':''}.</p><p>La app sigue usando el guardado de antes, así que puedes seguir caminando. Lo volverá a intentar cada vez que la abras${lleno?'. Libera espacio para que pueda terminar':''}. Mientras tanto, te recomendamos guardar una copia.</p>`,
+  [['Reintentar ahora','btn',migRetry],['Guardar una copia','btn alt',exportState],['Entendido','btn alt',()=>{MIG.visto=true;saveUI()}]])}
+/* se vuelve a abrir la app, que lo intenta de nuevo; antes se guarda y, si eso falla, no se recarga (se perdería lo último) */
+async function migRetry(){if(await flush())location.reload();else toast('No se ha podido guardar: no se vuelve a intentar para no perder lo último')}
 function retrySave(){return saveLocal({quiet:true}).then(ok=>{if(!ok)toast('Sigue sin poder guardarse');return ok})}
 const stamp=()=>dkey(new Date());
 /* Exportar a un archivo: compartir (iPhone), descargar (navegador) o, si nada de eso se puede, copiar como texto */
@@ -2096,7 +2111,7 @@ function onboarding(){if(ST.lock){saveUI();lockModal();return}
  if(BOOT&&BOOT.recuperado){const R=BOOT.recuperado;
   if(R.integridad==='dudosa')modal('<h2>Tu progreso se ha recuperado, pero puede faltar algo</h2><p>Una parte de lo guardado estaba dañada o había desaparecido. Se ha recuperado todo lo que se ha podido leer, pero <b>no podemos asegurar que esté completo</b>: puede faltar algún cambio reciente. Lo dañado se guardará aparte antes de repararlo.</p>',[['Entendido','btn',null],['Guardar una copia','btn alt',exportState]]);
   else modal('<h2>Tu progreso se ha recuperado</h2><p>La última copia guardada estaba dañada o había desaparecido, y se ha reconstruido entera con la copia anterior y el registro de cambios. No falta nada. Lo dañado se guardará aparte antes de repararlo.</p>',[['Entendido','btn',null]])}
- if(BOOT&&BOOT.antiguo)antiguoModal(BOOT.antiguo);if(S.seen)return;S.seen=1;saveLocal();const gps=canGPS();
+ if(BOOT&&BOOT.antiguo)antiguoModal(BOOT.antiguo);migAviso();if(S.seen)return;S.seen=1;saveLocal();const gps=canGPS();
  modal(`<div class="mhex hx" style="background:var(--paint)"><svg viewBox="0 0 24 24"><path d="M12 4a6 6 0 016 6c0 4.5-6 10-6 10S6 14.5 6 10a6 6 0 016-6zm0 3.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z"/></svg></div><h2>Pinta el mundo caminando</h2><p>Cada hexágono que pisas se pinta de tu color. Acércate a monumentos y capitales para sellarlos en tu pasaporte.</p>`,
   gps?[['Empezar a caminar','btn',()=>$('#loc').click()],['Ahora no','btn alt',null]]:[['Ver un paseo de prueba','btn',demo],['Explorar yo','btn alt',()=>toast('Toca el mapa para caminar')]])}
 drawHud();
