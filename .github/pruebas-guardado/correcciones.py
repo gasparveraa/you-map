@@ -457,6 +457,46 @@ async def aviso_migracion(B):
     await ctx.close()
     return out, {}
 
+async def fallo_silencioso(B):
+    """youmap-v1 no se escribe y no da error, y el cambio mide lo mismo: se compara el texto entero, así que se detecta."""
+    out = []
+    pulsar = "t => { const x = [...document.querySelectorAll('#modal.open #mbox [data-m]')].find(x => x.textContent.trim() === t); x && x.click(); }"
+    async def ventanas(pg):
+        for _ in range(6):
+            if not (await pg.evaluate(JS_VE))['ventana']: return
+            await pg.evaluate("[...document.querySelectorAll('#modal.open #mbox [data-m]')].pop().click()"); await pg.wait_for_timeout(250)
+    async def nombre(pg, x):
+        await pg.evaluate("document.querySelector('#nav [data-tab=me]').click()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("document.querySelector('[data-a=edit]').click()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("x => { document.querySelector('#enm').value = x; document.querySelector('#esave').click(); }", x); await pg.wait_for_timeout(900)
+    seed = json.loads(B.semilla); seed['name'] = 'Gasparveraa'; seed = json.dumps(seed, ensure_ascii=False)
+    ctx, pg = await B.contexto(datos={CLAVE: seed, '__migFalla': '1'}, extra=(JS_MIG_FALLA,))
+    await B.abrir(pg, cerrar_ventanas=False); await B.esperar(pg, "document.querySelector('#savebar')", 20); await pg.wait_for_timeout(500)
+    await ventanas(pg); await nombre(pg, 'Gasparveraa')   # un guardado normal antes: lo siguiente que cambia es solo el nombre
+    await pg.evaluate("() => { window.__sigo = 1; window.__calla = 1; const p = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'youmap-v1' && window.__calla) return; return p.call(this, k, v); }; }")
+    await nombre(pg, 'Gasparveraz'); v = await pg.evaluate(JS_VE); guardado = json.loads(await B.raw(pg))['name']
+    out.append(C('No se escribe nada, sin error y con la misma longitud: se detecta', 'Barra «No se ha podido guardar»; lo guardado sigue con el nombre anterior', f"barra «{v['barra'][:40]}»; guardado «{guardado}»",
+                 'No se ha podido guardar' in v['barra'] and guardado == 'Gasparveraa'))
+    await pg.evaluate(pulsar, 'Reintentar'); await pg.wait_for_timeout(1200); await ventanas(pg)
+    await pg.evaluate("document.querySelector('#nav [data-tab=me]').click()"); await pg.wait_for_timeout(800)
+    sigue, tx = await pg.evaluate('window.__sigo === 1'), await pg.evaluate("document.querySelector('#sheetIn').innerText")
+    out.append(C('Reintentar mientras falla: ni recarga ni pierde el cambio', 'La app sigue abierta con «Gasparveraz»', f"sigue {sigue}; nombre en pantalla {'nuevo' if 'Gasparveraz' in tx else 'otro'}", sigue and 'Gasparveraz' in tx))
+    await pg.evaluate("window.__calla = 0; document.querySelector('#savebar [data-sv=retry]') && document.querySelector('#savebar [data-sv=retry]').click(); 0"); await pg.wait_for_timeout(1500)
+    v = await pg.evaluate(JS_VE); guardado = json.loads(await B.raw(pg))['name']
+    out.append(C('Cuando vuelve a poder escribir, se guarda y se quita el aviso', '«Gasparveraz» guardado; sin «No se ha podido guardar»', f"guardado «{guardado}»; barra «{v['barra'][:40]}»", guardado == 'Gasparveraz' and 'No se ha podido' not in v['barra']))
+    await ctx.close()
+    # «Reintentar ahora» de la migración con un cambio pendiente que no se escribe (la ventana ya estaba abierta)
+    ctx, pg = await B.contexto(datos={CLAVE: seed, '__migFalla': '1'}, extra=(JS_MIG_FALLA,))
+    await B.abrir(pg, cerrar_ventanas=False); await B.esperar(pg, "document.querySelector('#savebar')", 20); await pg.wait_for_timeout(500); await ventanas(pg); await nombre(pg, 'Gasparveraa')
+    pg = await B.cierre_forzoso(ctx, pg); await B.abrir(pg, cerrar_ventanas=False); await B.esperar(pg, "document.querySelector('#savebar')", 20); await pg.wait_for_timeout(500); await ventanas(pg)
+    await pg.evaluate("document.querySelector('#nav [data-tab=me]').click()"); await pg.wait_for_timeout(800); await pg.evaluate("document.querySelector('[data-a=edit]').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("""() => { window.__sigo = 1; const p = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'youmap-v1') return; return p.call(this, k, v); };
+      document.querySelector('#savebar [data-sv=mig]').click(); document.querySelector('#enm').value = 'Gasparveraz'; document.querySelector('#eback').click(); }""")
+    await pg.evaluate(pulsar, 'Reintentar ahora'); await pg.wait_for_timeout(2500); sigue, v = await pg.evaluate('window.__sigo === 1'), await pg.evaluate(JS_VE)
+    out.append(C('«Reintentar ahora» con un cambio de la misma longitud que no se escribe: no recarga', 'Sigue abierta; barra «No se ha podido guardar»', f"sigue {sigue}; barra «{v['barra'][:40]}»", sigue and 'No se ha podido guardar' in v['barra']))
+    await ctx.close()
+    return out, {}
+
 async def cortes_guardado(B):
     """Se mata la app en cada punto del guardado (diario y copia completa). Nunca se pierde lo que ya estaba guardado
     ni lo que llegó al diario, y no hay avisos falsos."""
@@ -782,6 +822,7 @@ PRUEBAS = {
     'X7': ('X7: cronología de la migración', x7_migracion_tiempos),
     'K1': ('Cortes exactos durante la migración', cortes_migracion),
     'M1': ('La migración falla: aviso y reintento', aviso_migracion),
+    'M2': ('youmap-v1 no se escribe y no da error (misma longitud)', fallo_silencioso),
     'K2': ('Cortes exactos durante el guardado', cortes_guardado),
     'U1': ('H2: diarios cortados byte a byte con ñ, tildes y emoji', h2_unicode_bytes),
     'H11': ('H11/H17: reparación fallida y vuelta a abrir', h11_reparacion_fallida),

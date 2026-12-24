@@ -683,7 +683,7 @@ function saveLegacy(o){
  try{
   if(ST.fresh){const now=localStorage.getItem(KEY);if(now!==null){ST.lock='found';ST.err='';setTimeout(()=>{saveUI();lockModal()},0);return false}}
   const txt=JSON.stringify(S);localStorage.setItem(KEY,txt);
-  const back=localStorage.getItem(KEY);if(back===null||back.length!==txt.length)throw {name:'verify'};
+  const back=localStorage.getItem(KEY);if(back!==txt)throw {name:'verify'};
  }catch(e){saveFail(e&&e.name,o);return false}
  HEXD.clear();saveOk();return true}
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveLocal,800)};
