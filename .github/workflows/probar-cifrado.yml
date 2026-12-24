@@ -1,0 +1,37 @@
+# Prueba del cifrado de la entrega con un archivo SIN VALOR. No compila la app, no firma y no usa secretos.
+name: Probar cifrado (archivo sin valor)
+on:
+  push:
+    branches: [fase1-pruebas-iphone]
+    paths: ['.github/scripts/cifrar-entrega.sh', '.github/scripts/entrega-pruebas.pub', '.github/workflows/probar-cifrado.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  probar:
+    strategy:
+      fail-fast: false
+      matrix:
+        so: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.so }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar age
+        run: if [ "$RUNNER_OS" = macOS ]; then brew install age; else sudo apt-get update -qq && sudo apt-get install -y -qq age; fi
+      - name: Crear un archivo sin valor y cifrarlo
+        run: |
+          mkdir -p "$RUNNER_TEMP/entrega"
+          echo "ARCHIVO SIN VALOR ñ 🌍 ${{ matrix.so }}" > "$RUNNER_TEMP/entrega/LEEME.txt"
+          head -c 9000000 /dev/urandom > "$RUNNER_TEMP/entrega/relleno.bin"
+          (cd "$RUNNER_TEMP/entrega" && shasum -a 256 LEEME.txt relleno.bin | tee SUMAS.txt)
+          bash .github/scripts/cifrar-entrega.sh "$RUNNER_TEMP/entrega" "$RUNNER_TEMP/prueba.age"
+          if grep -aq "ARCHIVO SIN VALOR" "$RUNNER_TEMP/prueba.age"; then echo "::error::se lee el contenido"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prueba-cifrada-${{ matrix.so }}
+          path: ${{ runner.temp }}/prueba.age
+          if-no-files-found: error
+          retention-days: 1
