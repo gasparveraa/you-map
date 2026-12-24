@@ -4,18 +4,16 @@
 #   con sus propios datos: no puede leer ni tocar los datos de la app normal.
 # - Sin la clave del mapa satélite (no usa ESRI_KEY_IOS): solo el mapa normal.
 # - Lleva la franja amarilla «PRUEBAS» y el panel 🧪 (lib/pruebas.js).
-# - version = «esta-rama»: el código de la rama desde la que se lanza. «publicada»: el código de main, con el mismo
+# - version = «esta-rama»: el código del commit 3390c20. «publicada»: el código de main (382db49), con el mismo
 #   identificador de pruebas, para probar la migración (instalar la publicada, usarla y después instalar esta encima).
 # - firmar = false (por defecto): solo compila, sin firmar y sin secretos.
-#   firmar = true: firma «Ad Hoc» con la clave de App Store Connect que ya existe (no la cambia) y deja el .ipa como
-#   artefacto PRIVADO de este workflow durante 7 días. Necesita el iPhone registrado en la cuenta de desarrollador.
+#   firmar = true: firma «Ad Hoc» con la clave de App Store Connect que ya existe (no la cambia). El repositorio es
+#   PÚBLICO: el .ipa y los registros de la firma se CIFRAN antes de guardarse, y solo sale el archivo .age, 1 día.
+#   Necesita el iPhone registrado en la cuenta de desarrollador.
 #   No sube nada a App Store Connect ni a TestFlight.
 name: Compilación de pruebas para iPhone
 on:
-  # al subir cambios a la rama de pruebas: solo la comprobación sin firmar (sin secretos)
-  push:
-    branches: [fase1-pruebas-iphone]
-    paths: ['lib/**', 'index.html', 'app/**', '.github/workflows/pruebas-iphone.yml']
+  # solo a mano: subir cambios a la rama no compila ni firma nada
   workflow_dispatch:
     inputs:
       version:
@@ -40,16 +38,16 @@ jobs:
       BUNDLE: com.tracemapapp.app.pruebas
     steps:
       - uses: actions/checkout@v4
-      - name: Código de la versión publicada (main) en una carpeta aparte
-        if: inputs.version == 'publicada'
+      - name: Código exacto que se compila (commit fijo), en una carpeta aparte
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ inputs.version == 'publicada' && '382db49bcb14e9d0913b9032c33224fe64e4d52f' || '3390c20c9259d723f54fb4130c4804b013010315' }}
           path: codigo
-      - name: Elegir carpeta y nombre
+      - name: Elegir nombre y comprobar el commit
         run: |
-          if [ "${{ inputs.version }}" = "publicada" ]; then SRC="$GITHUB_WORKSPACE/codigo"; NOMBRE="TM Pruebas antigua"; else SRC="$GITHUB_WORKSPACE"; NOMBRE="TM Pruebas"; fi
-          COMMIT=$(git -C "$SRC" rev-parse HEAD)
+          SRC="$GITHUB_WORKSPACE/codigo"; COMMIT=$(git -C "$SRC" rev-parse HEAD)
+          if [ "${{ inputs.version }}" = "publicada" ]; then NOMBRE="TM Pruebas antigua"; ESPERADO=382db49bcb14e9d0913b9032c33224fe64e4d52f; else NOMBRE="TM Pruebas"; ESPERADO=3390c20c9259d723f54fb4130c4804b013010315; fi
+          [ "$COMMIT" = "$ESPERADO" ] || { echo "::error::commit inesperado"; exit 1; }
           echo "SRC=$SRC" >> "$GITHUB_ENV"; echo "NOMBRE=$NOMBRE" >> "$GITHUB_ENV"; echo "COMMIT=$COMMIT" >> "$GITHUB_ENV"
           echo "Se compila $NOMBRE desde el commit $COMMIT (${{ inputs.version }})"
       - uses: actions/setup-node@v4
@@ -71,6 +69,9 @@ jobs:
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -30
           echo "OK: compila $NOMBRE ($BUNDLE) desde $COMMIT. Sin firmar: no se puede instalar."
+      - name: Instalar age (antes de firmar, por si falla)
+        if: ${{ inputs.firmar }}
+        run: brew install age
       - name: Preparar la clave de Apple (sin mostrarla)
         if: ${{ inputs.firmar }}
         env:
@@ -87,11 +88,14 @@ jobs:
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
         run: |
+          # los registros de la firma pueden llevar datos del iPhone o de la cuenta: van a un archivo que se cifra
+          mkdir -p "$RUNNER_TEMP/ipa"; exec 3>&1; exec > "$RUNNER_TEMP/ipa/registro-firma.txt" 2>&1
+          trap 'echo "La firma ha fallado: el motivo va cifrado en el registro" >&3' ERR
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Pruebas.xcarchive" -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} archive 2>&1 | tail -40
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} archive
           cat > "$RUNNER_TEMP/Export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -106,16 +110,20 @@ jobs:
           PLIST
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Pruebas.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/Export.plist" \
             -exportPath "$RUNNER_TEMP/ipa" -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" 2>&1 | tail -30
-          ls -la "$RUNNER_TEMP/ipa"
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"
+          ls "$RUNNER_TEMP/ipa"/*.ipa
           printf '%s\n' "$NOMBRE" "$BUNDLE" "$COMMIT" "build ${{ github.run_number }}" > "$RUNNER_TEMP/ipa/LEEME-PRUEBAS.txt"
       - name: Borrar la clave
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
-      - name: Guardar el .ipa como artefacto privado (7 días)
-        if: ${{ inputs.firmar }}
+      - name: Cifrar el .ipa y los registros
+        if: ${{ always() && inputs.firmar }}
+        run: bash .github/scripts/cifrar-entrega.sh "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/entrega.age"
+      - name: Guardar solo el archivo cifrado (1 día)
+        if: ${{ always() && inputs.firmar }}
         uses: actions/upload-artifact@v4
         with:
-          name: TM-Pruebas-${{ inputs.version }}-${{ github.run_number }}
-          path: ${{ runner.temp }}/ipa
-          retention-days: 7
+          name: TM-Pruebas-cifrado-${{ github.run_number }}
+          path: ${{ runner.temp }}/entrega.age
+          if-no-files-found: error
+          retention-days: 1
