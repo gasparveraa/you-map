@@ -1,26 +1,17 @@
-# Compilación DE PRUEBAS de Trace Map para un iPhone (no es la app normal y no va a la App Store ni a TestFlight).
+# Compilación de «Trace PRUEBA GPS» para un iPhone (no es la app normal y no va a la App Store ni a TestFlight).
 #
-# - Identificador propio: com.tracemapapp.app.pruebas y nombre «TM Pruebas». Se instala AL LADO de la app normal,
-#   con sus propios datos: no puede leer ni tocar los datos de la app normal.
-# - Sin la clave del mapa satélite (no usa ESRI_KEY_IOS): solo el mapa normal.
-# - Lleva la franja amarilla «PRUEBAS» y el panel 🧪 (lib/pruebas.js).
-# - version = «esta-rama»: el código del commit 3390c20. «publicada»: el código de main (382db49), con el mismo
-#   identificador de pruebas, para probar la migración (instalar la publicada, usarla y después instalar esta encima).
+# - Identificador propio (com.tracemapapp.app.pruebas), nombre e icono propios: se instala AL LADO de lo que haya y empieza
+#   vacía. No puede leer ni tocar los datos de otras apps. Lo pone .github/scripts/preparar-prueba-gps.py.
+# - Sin la clave del mapa satélite: solo el mapa normal.
+# - Lleva la franja amarilla y el panel (lib/pruebas.js), con el registro del GPS.
 # - firmar = false (por defecto): solo compila, sin firmar y sin secretos.
-#   firmar = true: firma «Ad Hoc» con la clave de App Store Connect que ya existe (no la cambia). El repositorio es
-#   PÚBLICO: el .ipa y los registros de la firma se CIFRAN antes de guardarse, y solo sale el archivo .age, 1 día.
-#   Necesita el iPhone registrado en la cuenta de desarrollador.
-#   No sube nada a App Store Connect ni a TestFlight.
+#   firmar = true: firma «Ad Hoc». El repositorio es PÚBLICO: el .ipa y los registros de la firma se CIFRAN antes de
+#   guardarse, y solo sale el archivo .age, 1 día. No sube nada a App Store Connect ni a TestFlight.
 name: Compilación de pruebas para iPhone
 on:
   # solo a mano: subir cambios a la rama no compila ni firma nada
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Código a compilar'
-        type: choice
-        options: [esta-rama, publicada]
-        default: esta-rama
       firmar:
         description: 'Firmar Ad Hoc (necesita el iPhone registrado)'
         type: boolean
@@ -41,27 +32,24 @@ jobs:
       - name: Código exacto que se compila (commit fijo), en una carpeta aparte
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.version == 'publicada' && '382db49bcb14e9d0913b9032c33224fe64e4d52f' || '3390c20c9259d723f54fb4130c4804b013010315' }}
+          ref: 7917bab6a1d45cd74ce9cf2a4ecd0f603a428be3
           path: codigo
-      - name: Elegir nombre y comprobar el commit
+      - name: Comprobar el commit
         run: |
-          SRC="$GITHUB_WORKSPACE/codigo"; COMMIT=$(git -C "$SRC" rev-parse HEAD)
-          if [ "${{ inputs.version }}" = "publicada" ]; then NOMBRE="TM Pruebas antigua"; ESPERADO=382db49bcb14e9d0913b9032c33224fe64e4d52f; else NOMBRE="TM Pruebas"; ESPERADO=3390c20c9259d723f54fb4130c4804b013010315; fi
-          [ "$COMMIT" = "$ESPERADO" ] || { echo "::error::commit inesperado"; exit 1; }
+          SRC="$GITHUB_WORKSPACE/codigo"; COMMIT=$(git -C "$SRC" rev-parse HEAD); NOMBRE="Trace PRUEBA GPS"
+          [ "$COMMIT" = "7917bab6a1d45cd74ce9cf2a4ecd0f603a428be3" ] || { echo "::error::commit inesperado"; exit 1; }
           echo "SRC=$SRC" >> "$GITHUB_ENV"; echo "NOMBRE=$NOMBRE" >> "$GITHUB_ENV"; echo "COMMIT=$COMMIT" >> "$GITHUB_ENV"
-          echo "Se compila $NOMBRE desde el commit $COMMIT (${{ inputs.version }})"
+          echo "Se compila $NOMBRE desde el commit $COMMIT"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - name: Usar Xcode 26
         run: bash .github/scripts/usar-xcode26.sh
-      - name: Configuración de pruebas (sin claves)
-        run: node -e "require('fs').writeFileSync(process.env.SRC+'/config.js','window.TM_CONFIG='+JSON.stringify({esriKey:'',pruebas:true,commit:process.env.COMMIT})+';')"
+      - name: Identidad de pruebas (identificador, nombre, icono y config.js sin claves)
+        run: python3 -I "$SRC/.github/scripts/preparar-prueba-gps.py" "$SRC" "$COMMIT"
       - name: Instalar y copiar la web dentro de la app
         working-directory: ${{ env.SRC }}/app
         run: (npm ci || npm install) && npm run sync
-      - name: Nombre visible «TM Pruebas»
-        run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $NOMBRE" "$SRC/app/ios/App/App/Info.plist"
       - name: Compilar sin firmar (comprobación)
         if: ${{ !inputs.firmar }}
         working-directory: ${{ env.SRC }}/app/ios/App
@@ -123,7 +111,7 @@ jobs:
         if: ${{ always() && inputs.firmar }}
         uses: actions/upload-artifact@v4
         with:
-          name: TM-Pruebas-cifrado-${{ github.run_number }}
+          name: Trace-PRUEBA-GPS-cifrado-${{ github.run_number }}
           path: ${{ runner.temp }}/entrega.age
           if-no-files-found: error
           retention-days: 1
