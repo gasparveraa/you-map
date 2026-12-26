@@ -4,6 +4,7 @@ on:
   push:
     branches: [fase1-pruebas-iphone]
     paths: ['.github/scripts/cifrar-entrega.sh', '.github/scripts/entrega-pruebas.pub', '.github/workflows/probar-cifrado.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 defaults:

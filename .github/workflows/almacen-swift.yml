@@ -38,3 +38,8 @@ jobs:
           swiftc -O -o "$RUNNER_TEMP/prueba-gps" app/ios/App/App/TraceGeoLista.swift .github/almacen/pruebas-swift-gps/main.swift
       - name: Ejecutar las pruebas de la lista del GPS
         run: '"$RUNNER_TEMP/prueba-gps"'
+      - name: Compilar el cuaderno del registro del GPS con su programa de pruebas
+        run: |
+          swiftc -O -o "$RUNNER_TEMP/prueba-registro" app/ios/App/App/TraceGeoRegistro.swift .github/almacen/pruebas-swift-registro/main.swift
+      - name: Ejecutar las pruebas del registro
+        run: '"$RUNNER_TEMP/prueba-registro"'

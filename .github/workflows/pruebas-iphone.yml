@@ -32,12 +32,12 @@ jobs:
       - name: Código exacto que se compila (commit fijo), en una carpeta aparte
         uses: actions/checkout@v4
         with:
-          ref: 7917bab6a1d45cd74ce9cf2a4ecd0f603a428be3
+          ref: 5e39d0284f0b12e0c846562a77eb5cb12a68431d
           path: codigo
       - name: Comprobar el commit
         run: |
           SRC="$GITHUB_WORKSPACE/codigo"; COMMIT=$(git -C "$SRC" rev-parse HEAD); NOMBRE="Trace PRUEBA GPS"
-          [ "$COMMIT" = "7917bab6a1d45cd74ce9cf2a4ecd0f603a428be3" ] || { echo "::error::commit inesperado"; exit 1; }
+          [ "$COMMIT" = "5e39d0284f0b12e0c846562a77eb5cb12a68431d" ] || { echo "::error::commit inesperado"; exit 1; }
           echo "SRC=$SRC" >> "$GITHUB_ENV"; echo "NOMBRE=$NOMBRE" >> "$GITHUB_ENV"; echo "COMMIT=$COMMIT" >> "$GITHUB_ENV"
           echo "Se compila $NOMBRE desde el commit $COMMIT"
       - uses: actions/setup-node@v4
@@ -55,7 +55,8 @@ jobs:
         working-directory: ${{ env.SRC }}/app/ios/App
         run: |
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -30
+            -derivedDataPath "$RUNNER_TEMP/dd" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -30
+          python3 -I "$SRC/.github/scripts/comprobar-app-compilada.py" "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app" "$COMMIT" --sin-firmar
           echo "OK: compila $NOMBRE ($BUNDLE) desde $COMMIT. Sin firmar: no se puede instalar."
       - name: Instalar age (antes de firmar, por si falla)
         if: ${{ inputs.firmar }}
@@ -84,6 +85,7 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
             DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} archive
+          python3 -I "$SRC/.github/scripts/comprobar-app-compilada.py" "$RUNNER_TEMP/Pruebas.xcarchive/Products/Applications/App.app" "$COMMIT"
           cat > "$RUNNER_TEMP/Export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
