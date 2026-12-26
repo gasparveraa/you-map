@@ -34,8 +34,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     private var anchor: CLLocation?
     private var anchorTime = Date()
     private var stillTimer: Timer?
-    private var buffer: [[String: Any]] = []
-    private let maxPoints = 30000
+    private let lista: TraceGeoLista
     private let stillRegionId = "tracegeo.still"
     private let placePrefix = "tracegeo.p."
     private var places: [(la: Double, ln: Double, r: Double, id: String)] = []
@@ -43,22 +42,31 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     var onPoints: (() -> Void)?
     var onAuth: ((String) -> Void)?
 
-    private var fileURL: URL {
+    private static var carpeta: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("tracegeo-points.json")
+        return dir
     }
 
     private override init() {
         let m = UserDefaults.standard.string(forKey: "tracegeo.mode") ?? "off"
         mode = (m == "always" || m == "open") ? "paint" : m
+        lista = TraceGeoLista(url: TraceGeo.carpeta.appendingPathComponent("tracegeo-lista.txt"))
         super.init()
         lm.delegate = self
         lm.activityType = .other
         lm.pausesLocationUpdatesAutomatically = false
-        loadBuffer()
         loadPlaces()
         NotificationCenter.default.addObserver(self, selector: #selector(powerChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(unlocked), name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+    }
+
+    // Si iOS abrió la app antes del primer desbloqueo tras encender el iPhone, los ajustes no se podían leer
+    // y el GPS quedó apagado: al desbloquear se vuelven a leer y se sigue donde se quedó
+    @objc private func unlocked() {
+        if places.isEmpty { loadPlaces() }
+        guard mode == "off", let m = defaults.string(forKey: "tracegeo.mode"), m != "off" else { return }
+        start(mode: m)
     }
 
     // Al arrancar la app (también cuando iOS la despierta en segundo plano) se sigue donde se quedó
@@ -130,7 +138,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         if mode == "places" { refreshPlaceRegions(around: lm.location) }
     }
 
-    private var placesURL: URL { fileURL.deletingLastPathComponent().appendingPathComponent("tracegeo-places.json") }
+    private var placesURL: URL { TraceGeo.carpeta.appendingPathComponent("tracegeo-places.json") }
 
     private func loadPlaces() {
         guard let d = try? Data(contentsOf: placesURL), let a = try? JSONSerialization.jsonObject(with: d) as? [[Any]] else { return }
@@ -167,8 +175,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         let id = String(region.identifier.dropFirst(placePrefix.count))
         places.removeAll { $0.id == id }
         lm.stopMonitoring(for: region)
-        buffer.append(["la": c.center.latitude, "ln": c.center.longitude, "ac": 30, "np": 1, "t": Date().timeIntervalSince1970 * 1000])
-        saveBuffer()
+        lista.add([["la": c.center.latitude, "ln": c.center.longitude, "ac": 30, "np": 1, "t": Date().timeIntervalSince1970 * 1000]], fijo: true)
         onPoints?()
     }
 
@@ -201,13 +208,11 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
 
     var isStill: Bool { still }
 
-    // Devuelve las posiciones guardadas y vacía la lista
-    func drain() -> [[String: Any]] {
-        let out = buffer
-        buffer.removeAll()
-        saveBuffer()
-        return out
-    }
+    // Entrega posiciones sin borrarlas; ack las borra cuando la web ya ha guardado el progreso (ver TraceGeoLista)
+    func take(b: String, after: Int, max: Int) -> [String: Any]? { lista.take(b: b, after: after, max: max) }
+    func ack(b: String, n: Int) { lista.ack(b: b, n: n) }
+    var pending: Int { lista.pendientes }
+    var unsaved: Bool { lista.sinGuardar }
 
     // MARK: - Moverse y estar quieto
 
@@ -257,35 +262,19 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         DispatchQueue.main.async { if self.updating { self.applyAccuracy() } }
     }
 
-    // MARK: - Posiciones guardadas en el móvil
-
-    private func loadBuffer() {
-        guard let d = try? Data(contentsOf: fileURL),
-              let a = try? JSONSerialization.jsonObject(with: d) as? [[String: Any]] else { return }
-        buffer = a
-    }
-
-    private func saveBuffer() {
-        if let d = try? JSONSerialization.data(withJSONObject: buffer) {
-            try? d.write(to: fileURL, options: .atomic)
-        }
-    }
-
     // MARK: - CLLocationManagerDelegate
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         if mode == "places" {
             guard let loc = locations.last, loc.horizontalAccuracy >= 0 else { return }
             if loc.horizontalAccuracy <= 1500 {
-                buffer.append(["la": loc.coordinate.latitude, "ln": loc.coordinate.longitude, "ac": loc.horizontalAccuracy, "np": 1, "t": loc.timestamp.timeIntervalSince1970 * 1000])
-                if buffer.count > maxPoints { buffer.removeFirst(buffer.count - maxPoints) }
-                saveBuffer()
+                lista.add([["la": loc.coordinate.latitude, "ln": loc.coordinate.longitude, "ac": loc.horizontalAccuracy, "np": 1, "t": loc.timestamp.timeIntervalSince1970 * 1000]])
                 onPoints?()
             }
             refreshPlaceRegions(around: loc)
             return
         }
-        var added = false
+        var added: [[String: Any]] = []
         for loc in locations {
             let acc = loc.horizontalAccuracy
             guard acc >= 0, acc <= 100 else { continue }
@@ -308,12 +297,10 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
             ]
             if loc.verticalAccuracy >= 0 { p["al"] = loc.altitude }
             if loc.speed >= 0 { p["sp"] = loc.speed }
-            buffer.append(p)
-            added = true
+            added.append(p)
         }
-        if added {
-            if buffer.count > maxPoints { buffer.removeFirst(buffer.count - maxPoints) }
-            saveBuffer()
+        if !added.isEmpty {
+            lista.add(added)
             onPoints?()
         }
     }
@@ -343,7 +330,8 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "drain", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "take", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ack", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setPlaces", returnType: CAPPluginReturnPromise)
@@ -373,15 +361,25 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    @objc func drain(_ call: CAPPluginCall) {
+    @objc func take(_ call: CAPPluginCall) {
+        let b = call.getString("b") ?? "", after = Int(call.getDouble("after") ?? 0), max = call.getInt("max") ?? 400
         DispatchQueue.main.async {
-            call.resolve(["points": TraceGeo.shared.drain()])
+            if let r = TraceGeo.shared.take(b: b, after: after, max: max) { call.resolve(r) } else { call.reject("ahora no se puede leer la lista") }
+        }
+    }
+
+    @objc func ack(_ call: CAPPluginCall) {
+        let b = call.getString("b") ?? "", n = Int(call.getDouble("n") ?? 0)
+        DispatchQueue.main.async {
+            TraceGeo.shared.ack(b: b, n: n)
+            call.resolve()
         }
     }
 
     @objc func status(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            call.resolve(["auth": TraceGeo.shared.authString(), "mode": TraceGeo.shared.mode, "still": TraceGeo.shared.isStill])
+            call.resolve(["auth": TraceGeo.shared.authString(), "mode": TraceGeo.shared.mode, "still": TraceGeo.shared.isStill,
+                          "pending": TraceGeo.shared.pending, "unsaved": TraceGeo.shared.unsaved])
         }
     }
 

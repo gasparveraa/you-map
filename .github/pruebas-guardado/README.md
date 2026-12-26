@@ -86,3 +86,7 @@ python3 .github/pruebas-guardado/correcciones.py --informe RESULTADOS-CORRECCION
 ```
 
 Las pruebas «iPhone (imitación)» no son un iPhone. El código Swift se prueba aparte, en un Mac de GitHub: `.github/almacen/pruebas-swift/main.swift` (workflow «Almacén (código Swift probado en macOS)»).
+
+## Etapa 3: GPS nativo
+
+`python3 .github/pruebas-guardado/gps.py [E1 E2 E3 E4]` imita el plugin nuevo (entrega sin borrar y confirmación). Con `--antes` y el `index.html` anterior se ve que detecta el problema. No es un iPhone ni ejecuta el código Swift.

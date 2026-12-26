@@ -41,6 +41,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+/* iPhone (icono): iOS 26 da a la página 62 pt menos de alto y deja una franja abajo (WebKit 301108). Una página tan alta como la pantalla recupera el alto entero */
+@media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
 html{background:#04070f}
 body{margin:0;background:#04070f;color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 h2,h3{font-family:var(--hd);font-weight:800;line-height:1.05;margin:0;letter-spacing:-.02em}
@@ -518,6 +520,9 @@ textarea{width:100%;min-height:80px;background:var(--soft);border:0;border-radiu
 #savebar{position:fixed;top:calc(10px + var(--st));left:50%;transform:translateX(-50%);z-index:1950;width:min(calc(100% - 20px),440px);display:flex;align-items:center;gap:8px;background:var(--sun);color:var(--sunink);border-radius:22px;padding:10px 10px 10px 16px;box-shadow:var(--sh);font-size:14px;line-height:1.25}
 #savebar p{margin:0;flex:1;display:grid;gap:2px}#savebar b{font-weight:800}#savebar span{font-weight:600}
 #savebar button{background:var(--sunink);color:var(--sun);font-weight:700;border-radius:999px;padding:9px 13px;font-size:14px;white-space:nowrap}
+/* La barra de aviso no tapa el botón de capas ni su panel: bajan lo que mide la barra (--sb) */
+body:has(#savebar) #lay{top:calc(20px + var(--sb,80px) + var(--st))}
+body:has(#savebar) #layp{top:calc(82px + var(--sb,80px) + var(--st));max-height:calc(100% - 186px - var(--sb,80px))}
 body:has(#savebar) #toasts{top:calc(100px + var(--st))}
 .toast{background:var(--ink);color:var(--card);border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px;box-shadow:var(--sh);animation:up .3s;display:flex;gap:10px;align-items:center}
 .toast em{font:600 13px var(--hd);font-style:normal;background:var(--sun);color:var(--sunink);border-radius:999px;padding:3px 9px;margin-right:-8px}
@@ -692,9 +697,11 @@ const flush=()=>{clearTimeout(saveT);return saveLocal()};document.addEventListen
 /* si al abrir no se pudieron leer los datos (error pasajero), se vuelve a intentar al volver a la app */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.lock==='lectura')location.reload()});
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const today=()=>dkey(new Date());
-const yday=()=>{const y=new Date();y.setDate(y.getDate()-1);return dkey(y)};
-function day(){const k=today();if(!S.days[k]){S.days[k]={h:0,km:0,ch:0,rv:0,m:0,v:0};S.streak=S.last===yday()?S.streak+1:1;S.last=k;S.best=Math.max(S.best,S.streak)}return S.days[k]}
+/* FIXT: hora del punto de GPS que se está procesando. Lo caminado con la app cerrada cuenta en su día, no en el día en que se abre */
+let FIXT=0;const ahora=()=>FIXT||Date.now();
+const today=()=>dkey(new Date(ahora()));
+const yday=()=>{const y=new Date(ahora());y.setDate(y.getDate()-1);return dkey(y)};
+function day(){const k=today();if(!S.days[k]){S.days[k]={h:0,km:0,ch:0,rv:0,m:0,v:0};if(!S.last||k>S.last){S.streak=S.last===yday()?S.streak+1:1;S.last=k;S.best=Math.max(S.best,S.streak)}}return S.days[k]}
 const lvl=x=>Math.floor(Math.sqrt(x/50))+1, need=l=>50*(l-1)**2;
 const RANKS=[[1,'Turista'],[3,'Paseante'],[6,'Caminante'],[10,'Explorador'],[15,'Aventurero'],[20,'Trotamundos'],[30,'Cartógrafo'],[40,'Leyenda']];
 const rankOf=l=>RANKS.filter(r=>l>=r[0]).pop()[1];
@@ -1318,15 +1325,15 @@ function drawHud(){const l=lvl(S.xp),a=need(l),b=need(l+1);$('#lvn').textContent
 function addXP(n){const a=lvl(S.xp);S.xp+=n;if(lvl(S.xp)>a)toast('¡Nivel '+lvl(S.xp)+'!');hud()}
 const C4={},pending=[];
 function checkCountry(c){const p4=h3.cellToParent(c,4);if(C4[p4])return;C4[p4]=1;const [la,ln]=h3.cellToLatLng(c);const ct=countryAt(la,ln);if(!ct||!ct.iso||ct.iso==='-99')return;if(S.ci[ct.iso]){if(MAN().c[ct.iso]){delete MAN().c[ct.iso];addXP(XPC);toast(cname(ct.iso)+' confirmado con GPS',XPC);save()}return}
-  S.ci[ct.iso]=Date.now();addXP(XPC);updVisited();if(W().c[ct.iso])wishDone('c',cname(ct.iso));
+  S.ci[ct.iso]=ahora();addXP(XPC);updVisited();if(W().c[ct.iso])wishDone('c',cname(ct.iso));
   modal(`${FLAGS&&FLAGS[ct.iso]?flagImg(ct.iso,'fbig'):''}<h2>${esc(cname(ct.iso))}</h2><p>¡País nuevo! Ya has pisado ${Object.keys(S.ci).length}.</p><div class="reward">+300 XP</div>`,[['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(ct.iso)}],['Seguir','btn alt',null]])}
 function visit(c){
   const d=day(),n=S.hex[c]||0;S.hex[c]=n+1;HEXD.add(c);d.v++;addHex(c);
   if(n===0){d.h++;addXP(5);
     if(mapReady)checkCountry(c);else pending.push(c);
-    if(isChest(c)&&!S.chests[c]){S.chests[c]=Date.now();d.ch++;const x=50+hsh(c+'x')%101;addXP(x);toast('Cofre abierto',x)}
+    if(isChest(c)&&!S.chests[c]){S.chests[c]=ahora();d.ch++;const x=50+hsh(c+'x')%101;addXP(x);toast('Cofre abierto',x)}
   }else if(n>=5)d.rv=1;
-  let un=0;const [cla,cln]=h3.cellToLatLng(c);for(const p of nearPlaces(cla,cln))if(!S.mons[p.id]&&hav([cla,cln],[p.y,p.x])<=radius(p)+60){S.mons[p.id]=Date.now();d.m++;addXP(RAR[p.r].xp);unlockModal(p);un++;if(W().p[p.id])wishDone('p',p.n)}
+  let un=0;const [cla,cln]=h3.cellToLatLng(c);for(const p of nearPlaces(cla,cln))if(!S.mons[p.id]&&hav([cla,cln],[p.y,p.x])<=radius(p)+60){S.mons[p.id]=ahora();d.m++;addXP(RAR[p.r].xp);unlockModal(p);un++;if(W().p[p.id])wishDone('p',p.n)}
   if(un){renderMons();wishStyle()}
   checkAch();save();hud()}
 let follow=0,followMe=false;
@@ -1361,12 +1368,12 @@ const TG=NATIVE&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin
 const GPM=()=>{if(S.gpsOff){S.gm='places';delete S.gpsOff}if(S.gm==='off')S.gm='places';if(S.gm!=='places')S.gm='paint';return S.gm};
 /* Sin pintar: solo mira el país y los lugares cercanos */
 function npFix(la,ln){S.pos=[la,ln];me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);if(mapReady)checkCountry(curCell);else pending.push(curCell);
- const d=day();let un=0;for(const p of nearPlaces(la,ln))if(!S.mons[p.id]&&hav([la,ln],[p.y,p.x])<=radius(p)+60){S.mons[p.id]=Date.now();d.m++;addXP(RAR[p.r].xp);unlockModal(p);un++;if(W().p[p.id])wishDone('p',p.n)}
+ const d=day();let un=0;for(const p of nearPlaces(la,ln))if(!S.mons[p.id]&&hav([la,ln],[p.y,p.x])<=radius(p)+60){S.mons[p.id]=ahora();d.m++;addXP(RAR[p.r].xp);unlockModal(p);un++;if(W().p[p.id])wishDone('p',p.n)}
  if(un){renderMons();wishStyle()}checkAch();save();hud()}
 /* En el móvil solo se pinta con el GPS (no se puede ir tocando el mapa). Tocar el mapa para caminar queda solo en el ordenador, para probar */
 const canWalk=()=>!NATIVE&&!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 const canGPS=()=>!!BGGEO||('geolocation' in navigator&&!/claude/i.test(location.hostname));
-function gpsStop(){if(gpsId!==null)try{if(TG)TG.stop();else navigator.geolocation.clearWatch(gpsId)}catch(e){}gpsId=null;S.gps=0;save();lastFix=null;$('#loc').classList.remove('on');hint('')}
+function gpsStop(){if(gpsId!==null)try{if(TG)TG.stop();else navigator.geolocation.clearWatch(gpsId)}catch(e){}gpsId=null;S.gps=0;if(S.gq)delete S.gq.p;save();lastFix=null;$('#loc').classList.remove('on');hint('')}
 function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no deja usar tu ubicación. Toca el mapa y tu personaje caminará hasta allí. Para caminar de verdad, abre Trace Map desde gasparveraa.github.io/you-map.</p>')}
 /* Andando, corriendo, en coche y en tren se pinta y cuentan los km. En avión no. Es avión si:
    - va a más de 380 km/h (el AVE va a unos 300 y los trenes más rápidos de China a 350),
@@ -1397,7 +1404,12 @@ function onFix(p){if(ST.imp){(ST.fixCola=ST.fixCola||[]).push(p);if(ST.fixCola.l
   const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],d/n/1000)}
 /* El botón de abajo a la derecha solo centra el mapa en ti (y enciende la ubicación si estaba apagada) */
 function gpsDenied(loud){gpsStop();if(!loud&&S.gpsNo)return;S.gpsNo=1;save();
- modal('<h2>Sin tu ubicación</h2><p>Sin ubicación el mapa no se pinta solo. Puedes activarla en Ajustes del iPhone, Privacidad, Localización.</p><p>Mientras tanto, marca a mano dónde has estado: toca un país o una provincia en el mapa y pulsa <b>Ya he estado</b>.</p>',TG?[['Abrir Ajustes','btn',()=>TG.openSettings()],['Entendido','btn alt',null]]:[['Entendido','btn',null]])}
+ /* cada aparato lo guarda en un sitio distinto: app de iPhone, web en Safari (también como icono) y otros navegadores */
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1),saf=ios&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\//.test(ua);
+ const como=TG?'<p>Sin ubicación el mapa no se pinta solo. Puedes activarla en Ajustes del iPhone, Privacidad, Localización.</p>'
+  :saf?'<p>Sin ubicación el mapa no se pinta solo. Para activarla:</p><ol class="steps"><li>Abre <b>Ajustes</b> → <b>Privacidad y seguridad</b> → <b>Localización</b> → <b>Sitios web de Safari</b>.</li><li>Marca <b>Cuando se use la app</b>.</li><li>Cierra Trace Map, vuelve a abrirla y pulsa <b>Permitir</b> si te pregunta.</li></ol>'
+  :'<p>Sin ubicación el mapa no se pinta solo. Permite la ubicación para tu navegador en los ajustes del móvil, y para Trace Map en los ajustes del navegador.</p>';
+ modal('<h2>Sin tu ubicación</h2>'+como+'<p>Mientras tanto, marca a mano dónde has estado: toca un país o una provincia en el mapa y pulsa <b>Ya he estado</b>.</p>',TG?[['Abrir Ajustes','btn',()=>TG.openSettings()],['Entendido','btn alt',null]]:[['Entendido','btn',null]])}
 function gpsStart(loud){if(gpsId!==null||GPM()==='off')return;if(!canGPS()){if(loud)gpsFail();return}walk=null;$('#loc').classList.add('on');if(loud)hint('Buscando tu ubicación');
  if(TG){gpsNative(loud);return}
  try{gpsId=navigator.geolocation.watchPosition(x=>{delete S.gpsNo;onFix(x)},er=>{if(er&&er.code===1)gpsDenied(loud);else if(loud){gpsStop();hint('No se encuentra tu ubicación',3000)}},{enableHighAccuracy:GPM()==='paint',maximumAge:GPM()==='paint'?2000:60000,timeout:25000})}catch(e){if(loud)gpsFail()}}
@@ -1408,7 +1420,39 @@ let tgL=false,tgBusy=false,tgPK='';
 /* Le pasa a la parte nativa los lugares que te faltan, para vigilar los más cercanos aunque la app esté cerrada */
 function tgPlaces(){if(!TG||!P.length)return;const k=P.length+':'+Object.keys(S.mons).length;if(k===tgPK)return;tgPK=k;
  TG.setPlaces({places:P.filter(p=>!S.mons[p.id]).map(p=>[+p.y.toFixed(5),+p.x.toFixed(5),radius(p)+60,String(p.id)])}).catch(()=>{tgPK=''})}
-async function tgDrain(){if(!TG||tgBusy||ST.lock||ST.imp)return;tgBusy=true;try{const r=await TG.drain();for(const p of (r&&r.points)||[])if(p.np)npFix(p.la,p.ln);else onFix({coords:{latitude:p.la,longitude:p.ln,accuracy:p.ac,altitude:p.al==null?null:p.al,speed:p.sp==null?null:p.sp},timestamp:p.t})}catch(e){}tgBusy=false;tgPlaces()}
+/* La parte nativa numera cada punto y NO lo borra hasta que se le dice que el progreso ya está guardado (ack).
+   El número del último punto usado va dentro del propio progreso (S.gq), así que se guardan juntos o ninguno:
+   si la app se cierra a mitad, al volver no falta ningún punto y ninguno cuenta dos veces.
+   S.gq: b = identificador de la lista del móvil (cambia si se reinstala), n = último punto usado, p y t = dónde y cuándo */
+let tgMas=false,tgListo=false,tgRe=0;
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+async function tgDrain(){if(!TG||ST.lock||ST.imp)return;if(tgBusy){tgMas=true;return}tgBusy=true;
+ try{if(!tgListo){for(let i=0;i<150&&!(P.length&&mapReady);i++)await espera(100);tgListo=true}   /* sin la lista de lugares no se sellaría nada */
+  do{tgMas=false;if(!await tgLote()){if(!tgRe)tgRe=setTimeout(()=>{tgRe=0;tgDrain()},10000);break}}while(tgMas)}catch(e){}   /* si no se ha podido, se reintenta solo */
+ tgBusy=false;tgPlaces()}
+async function tgLote(){const g=S.gq||{};let r;
+ if(typeof TG.take!=='function')return tgViejo();
+ try{r=await TG.take({b:g.b||'',after:g.n||0,max:400})}catch(e){return false}   /* ahora no se puede leer: siguen en el móvil */
+ if(ST.lock||ST.imp||!r||!r.b)return false;                      /* mientras tanto se ha bloqueado: los puntos siguen en el móvil */
+ if(S.gq&&S.gq.t>Date.now()+60000){delete S.gq.p;delete S.gq.t;lastFix=null}   /* el reloj del móvil estuvo adelantado */
+ if(!S.gq||S.gq.b!==r.b){S.gq={b:r.b,n:0};lastFix=null}
+ else if(!lastFix&&S.gq.p&&S.gps&&hav(S.pos,S.gq.p)<50)lastFix={pt:S.gq.p,t:S.gq.t};   /* sigue por donde iba: ni corta el camino ni suma una visita por abrir */
+ const pts=r.points||[];let nuevos=0;
+ for(const p of pts){if(!(p.n>S.gq.n))continue;nuevos++;
+  try{if(p.np||!(S.gq.t&&p.t<=S.gq.t))tgPunto(p)}catch(e){console.error('punto del GPS',e)}
+  if(!p.np&&lastFix){S.gq.p=lastFix.pt;S.gq.t=lastFix.t}          /* el último punto bueno, no uno con mala señal */
+  S.gq.n=p.n}
+ const b=r.b,n=S.gq.n;
+ if(nuevos||n>(r.ack||0)){if(!await flush())return false;          /* no se ha podido guardar: no se borra nada del móvil */
+  if(S.gq&&S.gq.b===b)await TG.ack({b,n})}
+ if(r.more){tgMas=true;await espera(0)}
+ return true}
+function tgPunto(p){const h=Date.now();FIXT=p.t>0&&p.t<=h+60000?p.t:h;
+ try{if(p.np)npFix(p.la,p.ln);else onFix({coords:{latitude:p.la,longitude:p.ln,accuracy:p.ac,altitude:p.al==null?null:p.al,speed:p.sp==null?null:p.sp},timestamp:p.t});
+  if(today()!==dkey(new Date(h)))autoClaim()}                      /* misiones de los días con la app cerrada */
+ finally{FIXT=0}}
+/* plugin anterior, sin acuse de recibo */
+async function tgViejo(){const r=await TG.drain();for(const p of (r&&r.points)||[])tgPunto(p);return true}
 function gpsNative(loud){gpsId='native';S.gps=1;save();
  if(!tgL){tgL=true;TG.addListener('points',tgDrain);TG.addListener('auth',a=>{if(a&&a.status==='denied'&&gpsId!==null)gpsDenied(false)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tgDrain()})}
  TG.start({mode:GPM()}).then(r=>{if(r&&r.auth==='denied')gpsDenied(loud);tgDrain()}).catch(()=>gpsFail())}
@@ -1483,7 +1527,7 @@ function pickLife(){const i=document.createElement('input');i.type='file';i.acce
 /* La importación es todo o nada: mientras dura no se guarda nada (ni el GPS se recoge) y, si falla a mitad, el progreso
    vuelve exactamente a como estaba antes de empezar. Así nunca se guarda media importación ni se cuentan visitas dos veces. */
 /* las posiciones del GPS (web) que llegan durante la importación se aplican al terminar, haya ido bien o mal */
-function soltarFix(){const q=ST.fixCola||[];ST.fixCola=null;for(const p of q)try{onFix(p)}catch(e){}}
+function soltarFix(){const q=ST.fixCola||[];ST.fixCola=null;for(const p of q)try{onFix(p)}catch(e){}if(TG)setTimeout(tgDrain,0)}
 function deshacerImport(snap){const o=JSON.parse(snap);for(const k of Object.keys(S))delete S[k];Object.assign(S,o);HEXD.clear();
  dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];try{if(mapReady){renderHex();renderMons();updVisited();renderRegions()}hud()}catch(e){}}
 async function importLife(files){let snap=null;
@@ -1712,7 +1756,7 @@ const ACH=[['h1','Primer paso',s=>s.nh>=1,50],['h50','Barrio conocido',s=>s.nh>=
 ['k1','Primer kilómetro',s=>s.km>=1,50],['k10','10 km',s=>s.km>=10,150],['k42','Maratón',s=>s.km>=42.195,400],['k100','100 km',s=>s.km>=100,1000],
 ['m1','Primer sello',s=>s.nm>=1,50],['m5','5 sellos',s=>s.nm>=5,150],['m20','20 sellos',s=>s.nm>=20,400],['m50','50 sellos',s=>s.nm>=50,1000],['leg','Legendario',s=>s.leg>=1,1000],['u1','Patrimonio',s=>s.nu>=1,150],['cap1','Capitalino',s=>s.ncap>=1,50],['cap10','10 capitales',s=>s.ncap>=10,400],
 ['c2','2 países',s=>s.nc>=2,150],['c5','5 países',s=>s.nc>=5,400],['c15','15 países',s=>s.nc>=15,1000],['s3','3 días seguidos',s=>s.st>=3,150],['s7','Una semana',s=>s.st>=7,400],['s30','Un mes',s=>s.st>=30,1000],['b1','Buscatesoros',s=>s.ch>=1,50],['b10','Pirata',s=>s.ch>=10,400]];
-function checkAch(){if(!P.length)return;const s=stats();for(const [id,n,f,x] of ACH)if(!S.ach[id]&&f(s)){S.ach[id]=Date.now();S.xp+=x;toast('Medalla: '+n,x)}hud()}
+function checkAch(){if(!P.length)return;const s=stats();for(const [id,n,f,x] of ACH)if(!S.ach[id]&&f(s)){S.ach[id]=ahora();S.xp+=x;toast('Medalla: '+n,x)}hud()}
 
 /* ---------- Pestañas ---------- */
 let tab='map',pv='land',pf={v:'home',f:'all',q:'',show:'all',lim:24,from:'home'};
@@ -1979,6 +2023,7 @@ function saveUI(){let b=$('#savebar');
  const cp=NUEVO&&!ST.lock&&ST.ok&&window.TMStore&&window.TMStore.copiaPendiente;
  if(ST.ok&&!ST.lock&&!(cp&&cp.fallos>=2)&&!(MIG&&!MIG.visto)){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='savebar';b.setAttribute('role','alert');document.body.append(b);
+  try{new ResizeObserver(()=>{if(b.isConnected)document.body.style.setProperty('--sb',b.offsetHeight+'px')}).observe(b)}catch(e){}
   b.onclick=e=>{const a=e.target.closest('[data-sv]');if(!a)return;const k=a.dataset.sv;if(k==='retry')retrySave();else if(k==='copy')exportState();else if(k==='opts')lockModal(true);else if(k==='mig')migModal();else if(k==='copia'){window.TMStore._proximaCopia=0;window.TMStore._forzar=true;retrySave()}}}
  /* el progreso se guarda como antes, pero no se ha podido pasar al almacén nuevo */
  if(ST.ok&&!ST.lock&&MIG){b.innerHTML='<p><b>Tu progreso se está guardando</b><span>Pero no se ha podido pasar al guardado con doble copia.</span></p><button data-sv="mig">Ver</button>';return}

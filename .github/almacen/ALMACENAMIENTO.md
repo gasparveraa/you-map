@@ -120,19 +120,19 @@ Los ajustes que la app cambia al abrir (`ov`, `lf`, `clean`, `skyk`, `gps`, y la
 
 Pruebas: `.github/pruebas-guardado/correcciones.py` (Chromium) y `.github/almacen/pruebas-swift/main.swift` (el código Swift en un Mac de GitHub). Ninguna de las dos es un iPhone.
 
-## 3. GPS del iPhone (etapa 3, no implementada)
+## 3. GPS del iPhone (etapa 3)
 
-Hoy `TraceGeo.drain()` entrega los puntos y los borra en el mismo momento. No se ha cambiado: es la etapa 3. El almacén ya deja preparado lo necesario:
+Antes, `TraceGeo.drain()` entregaba los puntos y los borraba en el mismo momento: si la app se cerraba antes de guardar, se perdían. Ahora:
 
-1. **Lo que hará falta en `TraceGeo.swift`:**
-   - Cambiar `drain()` por `peek()`, que entrega los puntos con un número correlativo sin borrarlos.
-   - Añadir `ack(hasta)`, que borra los puntos hasta ese número.
-2. **En la web:** se aplican los puntos, se llama a `TMStore.guardar()` y solo si devuelve `true` (diario escrito y comprobado) se llama a `ack`. La promesa de `guardar()` ya se resuelve solo cuando lo guardado está en disco.
-3. **No aplicar un punto dos veces:** el último número de punto aplicado se guardará como un campo más del estado (por ejemplo, `gpsSeq`), y viaja en el mismo diario. Si la app se cierra después de guardar y antes del `ack`, al volver a abrir se saltan los puntos con número menor o igual.
-4. **Dependencias:**
-   - La etapa 3 necesita esta etapa 2: un guardado que confirme de verdad.
-   - El búfer de puntos (`tracegeo-points.json`) sigue siendo un archivo aparte de `TraceGeo`.
-   - El único cambio de esta etapa en `TraceGeo.swift` es una línea que registra el plugin `TraceStore`.
+1. **`TraceGeoLista.swift`** guarda los puntos en `tracegeo-lista.txt`, al que solo se añade. `take(b, after, max)` los entrega sin borrarlos y `ack(b, n)` borra hasta el punto `n`.
+2. **La web** aplica una tanda (400 como mucho), guarda y, solo si `guardar()` confirma, llama a `ack`. Si algo falla, reintenta a los 10 segundos.
+3. **Nada cuenta dos veces:** el último punto usado va dentro del progreso (`S.gq`), en el mismo guardado que los hexágonos. Los puntos repetidos se saltan.
+4. **Cada punto cuenta en su día:** racha, km, misiones y fecha de los lugares usan la hora del punto, no la de abrir la app.
+5. **iPhone recién encendido y sin desbloquear:** el archivo no se puede leer; los puntos esperan en memoria y el archivo no se toca.
+6. **Lista llena (60.000 puntos):** no se borra el principio; se quita uno de cada dos puntos en la mitad antigua.
+
+Pruebas: `.github/pruebas-guardado/gps.py` (Chromium, con el plugin imitado) y `.github/almacen/pruebas-swift-gps/main.swift` (código Swift en un Mac).
+**Pendiente:** el código Swift no se ha compilado ni ejecutado todavía, ni en un Mac ni en un iPhone. En el iPhone real hay que comprobar además: paseo con el móvil bloqueado, app cerrada por iOS, reinicio sin desbloquear, gasto de batería, y si en el modo «lugares» se avisa cuando ya estabas dentro del círculo (el código no llama a `requestState`, así que probablemente no).
 
 ## 4. Lo que necesita un iPhone real
 

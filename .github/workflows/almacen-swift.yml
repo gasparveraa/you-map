@@ -4,10 +4,12 @@ name: Almacén (código Swift probado en macOS)
 # sobre el sistema de archivos real de Apple. No es un iPhone y no usa secretos ni sube nada.
 on:
   push:
-    branches: [fase1-almacenamiento-seguro-correcciones]
+    branches: [fase1-almacenamiento-seguro-correcciones, etapa3-gps-mac]
     paths:
       - 'app/ios/App/App/TraceStore.swift'
+      - 'app/ios/App/App/TraceGeoLista.swift'
       - '.github/almacen/pruebas-swift/**'
+      - '.github/almacen/pruebas-swift-gps/**'
       - '.github/workflows/almacen-swift.yml'
   workflow_dispatch:
 
@@ -31,3 +33,8 @@ jobs:
           swiftc -O -o "$RUNNER_TEMP/prueba-almacen" app/ios/App/App/TraceStore.swift .github/almacen/pruebas-swift/main.swift
       - name: Ejecutar las pruebas
         run: '"$RUNNER_TEMP/prueba-almacen"'
+      - name: Compilar TraceGeoLista.swift con su programa de pruebas
+        run: |
+          swiftc -O -o "$RUNNER_TEMP/prueba-gps" app/ios/App/App/TraceGeoLista.swift .github/almacen/pruebas-swift-gps/main.swift
+      - name: Ejecutar las pruebas de la lista del GPS
+        run: '"$RUNNER_TEMP/prueba-gps"'
