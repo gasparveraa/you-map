@@ -4,6 +4,7 @@ import Capacitor
 class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // El GPS de Trace Map arranca aquí, también cuando iOS despierta la app en segundo plano al moverte
+        TraceGeoRegistro.shared.arranque(porUbicacion: launchOptions?[.location] != nil)   // solo en la compilación de pruebas
         TraceGeo.shared.resume()
         return true
     }

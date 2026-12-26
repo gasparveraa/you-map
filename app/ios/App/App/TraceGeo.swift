@@ -66,11 +66,13 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     @objc private func unlocked() {
         if places.isEmpty { loadPlaces() }
         guard mode == "off", let m = defaults.string(forKey: "tracegeo.mode"), m != "off" else { return }
+        TraceGeoRegistro.shared.apunta("GPS: se recupera tras el primer desbloqueo")
         start(mode: m)
     }
 
     // Al arrancar la app (también cuando iOS la despierta en segundo plano) se sigue donde se quedó
     func resume() {
+        TraceGeoRegistro.shared.apunta("GPS: modo \(mode), permiso \(authString())")
         if mode != "off" { start(mode: mode) }
     }
 
@@ -187,6 +189,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     }
 
     func stop() {
+        TraceGeoRegistro.shared.apunta("GPS: apagado desde la app")
         mode = "off"
         defaults.set("off", forKey: "tracegeo.mode")
         stillTimer?.invalidate(); stillTimer = nil
@@ -220,7 +223,10 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         still = false
         for r in lm.monitoredRegions where r.identifier == stillRegionId { lm.stopMonitoring(for: r) }
         applyAccuracy()
-        if !updating { lm.startUpdatingLocation(); updating = true }
+        if !updating {
+            lm.startUpdatingLocation(); updating = true
+            TraceGeoRegistro.shared.apunta("GPS ENCENDIDO")
+        }
         anchorTime = Date()
         scheduleStillCheck()
     }
@@ -231,6 +237,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         still = true
         stillTimer?.invalidate(); stillTimer = nil
         lm.stopUpdatingLocation(); updating = false
+        TraceGeoRegistro.shared.apunta("GPS APAGADO: 3 minutos quieto; vigila un círculo de 150 m")
         let region = CLCircularRegion(center: loc.coordinate, radius: 150, identifier: stillRegionId)
         region.notifyOnExit = true
         region.notifyOnEntry = false
@@ -259,6 +266,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     }
 
     @objc private func powerChanged() {
+        DispatchQueue.main.async { TraceGeoRegistro.shared.apunta("ahorro de energía: \(ProcessInfo.processInfo.isLowPowerModeEnabled ? "sí" : "no")") }
         DispatchQueue.main.async { if self.updating { self.applyAccuracy() } }
     }
 
@@ -301,17 +309,22 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         }
         if !added.isEmpty {
             lista.add(added)
+            TraceGeoRegistro.shared.llegan(added.count, precision: added.compactMap { $0["ac"] as? Double }.max() ?? 0)
             onPoints?()
         }
     }
 
     func locationManager(_ manager: CLLocationManager, didExitRegion region: CLRegion) {
-        if region.identifier == stillRegionId && mode != "off" { goMoving() }
+        if region.identifier == stillRegionId && mode != "off" {
+            TraceGeoRegistro.shared.apunta("sales del círculo de 150 m")
+            goMoving()
+        }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         onAuth?(authString())
         let st = manager.authorizationStatus
+        TraceGeoRegistro.shared.apunta("permiso: \(authString()), ubicación \(manager.accuracyAuthorization == .fullAccuracy ? "precisa" : "aproximada")")
         if mode != "off" && (st == .authorizedAlways || st == .authorizedWhenInUse) {
             start(mode: mode)
         }
@@ -319,6 +332,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         // Sin señal un momento (túnel, interior): se sigue intentando
+        TraceGeoRegistro.shared.apunta("aviso del GPS: código \((error as NSError).code)")
     }
 }
 
@@ -332,6 +346,8 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "take", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ack", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "registro", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "registroBorrar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setPlaces", returnType: CAPPluginReturnPromise)
@@ -372,6 +388,18 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
         let b = call.getString("b") ?? "", n = Int(call.getDouble("n") ?? 0)
         DispatchQueue.main.async {
             TraceGeo.shared.ack(b: b, n: n)
+            call.resolve()
+        }
+    }
+
+    /* Solo en la compilación de pruebas; en la app normal devuelve texto vacío */
+    @objc func registro(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { call.resolve(["texto": TraceGeoRegistro.shared.leer()]) }
+    }
+
+    @objc func registroBorrar(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            TraceGeoRegistro.shared.borrar()
             call.resolve()
         }
     }
