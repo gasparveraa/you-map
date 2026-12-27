@@ -29,6 +29,14 @@ jobs:
       BUNDLE: com.tracemapapp.app.pruebas
     steps:
       - uses: actions/checkout@v4
+      - name: ¿Están los datos para firmar? (solo dice qué falta, nunca los valores)
+        if: ${{ inputs.firmar }}
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash .github/scripts/comprobar-datos-firma.sh
       - name: Código exacto que se compila (commit fijo), en una carpeta aparte
         uses: actions/checkout@v4
         with:
@@ -49,7 +57,7 @@ jobs:
         run: python3 -I "$SRC/.github/scripts/preparar-prueba-gps.py" "$SRC" "$COMMIT"
       - name: Instalar y copiar la web dentro de la app
         working-directory: ${{ env.SRC }}/app
-        run: (npm ci || npm install) && npm run sync
+        run: npm ci && npm run sync   # las versiones exactas de package-lock.json, o nada
       - name: Compilar sin firmar (comprobación)
         if: ${{ !inputs.firmar }}
         working-directory: ${{ env.SRC }}/app/ios/App
@@ -68,8 +76,9 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          umask 077; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
       - name: Empaquetar y firmar Ad Hoc (sin subir nada)
+        id: firma
         if: ${{ inputs.firmar }}
         working-directory: ${{ env.SRC }}/app/ios/App
         env:
@@ -94,23 +103,27 @@ jobs:
             <key>destination</key><string>export</string>
             <key>teamID</key><string>${TEAM}</string>
             <key>signingStyle</key><string>automatic</string>
-            <key>compileBitcode</key><false/>
             <key>thinning</key><string>&lt;none&gt;</string>
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Pruebas.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/Export.plist" \
             -exportPath "$RUNNER_TEMP/ipa" -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"
-          ls "$RUNNER_TEMP/ipa"/*.ipa
+          IPA=$(ls "$RUNNER_TEMP/ipa"/*.ipa); mkdir "$RUNNER_TEMP/ver"; unzip -q "$IPA" -d "$RUNNER_TEMP/ver"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/ver/Payload/App.app"
+          python3 -I "$GITHUB_WORKSPACE/.github/scripts/comprobar-ipa-firmada.py" "$IPA" "$COMMIT"
+          echo "Firmada y comprobada. Sale solo cifrada." >&3
           printf '%s\n' "$NOMBRE" "$BUNDLE" "$COMMIT" "build ${{ github.run_number }}" > "$RUNNER_TEMP/ipa/LEEME-PRUEBAS.txt"
       - name: Borrar la clave
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
       - name: Cifrar el .ipa y los registros
-        if: ${{ always() && inputs.firmar }}
-        run: bash .github/scripts/cifrar-entrega.sh "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/entrega.age"
+        if: ${{ always() && (steps.firma.outcome == 'success' || steps.firma.outcome == 'failure') }}
+        run: |
+          (cd "$RUNNER_TEMP/ipa" && find . -type f ! -name SUMAS.txt -exec shasum -a 256 {} + > ../SUMAS.txt && mv ../SUMAS.txt SUMAS.txt)
+          bash .github/scripts/cifrar-entrega.sh "$RUNNER_TEMP/ipa" "$RUNNER_TEMP/entrega.age"
       - name: Guardar solo el archivo cifrado (1 día)
-        if: ${{ always() && inputs.firmar }}
+        if: ${{ always() && (steps.firma.outcome == 'success' || steps.firma.outcome == 'failure') }}
         uses: actions/upload-artifact@v4
         with:
           name: Trace-PRUEBA-GPS-cifrado-${{ github.run_number }}
