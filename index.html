@@ -202,9 +202,9 @@ body.globe #loc,body.globe #mode{opacity:0;pointer-events:none}
 .cpb{display:grid;grid-template-columns:1fr auto;gap:8px}.cpb.c2{grid-template-columns:1fr 1fr}.cpn{margin:10px 2px 0;font-size:13px;color:var(--mute);font-weight:600}.cpb .btn{margin:0;height:48px;white-space:nowrap;font-size:15px;padding:0 12px}.cpb .btn.alt{padding:0 16px}
 #world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--nb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px;align-items:center;background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:12px;animation:up .35s}
 /* Créditos del mapa: siempre a la vista, justo encima de lo que haya abajo (tarjeta, botones o barra) */
-#mcred{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(84px + var(--nb));z-index:795;max-width:calc(100% - 24px);display:flex;align-items:center;gap:6px;padding:3px 4px 3px 9px;border-radius:9px;background:rgba(10,14,26,.58);color:#fff;font:600 11px/1.3 Figtree,system-ui,sans-serif;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-#mcred[hidden]{display:none}#mcred span{text-align:center}#mcred i{font-style:normal;white-space:nowrap}#mcred a{color:#fff;text-decoration:none}
-#mcred .mci{flex:none;width:18px;height:18px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.28);color:#fff;font:800 11px/18px Figtree,system-ui,sans-serif;cursor:pointer}
+#mcred{position:fixed;left:14px;width:max-content;bottom:calc(84px + var(--nb));z-index:785;max-width:calc(100% - 90px);display:flex;align-items:center;gap:5px;color:#fff;font:600 9.5px/1.25 Figtree,system-ui,sans-serif;text-shadow:0 0 3px rgba(0,0,0,.9),0 0 1px #000}
+#mcred[hidden]{display:none}#mcred span{order:2}#mcred.min span{display:none}#mcred i{font-style:normal;white-space:nowrap}#mcred a{color:#fff;text-decoration:none}
+#mcred .mci{order:1;position:relative;flex:none;width:16px;height:16px;border-radius:50%;border:0;padding:0;background:rgba(10,14,26,.45);color:#fff;font:800 10px/16px Figtree,system-ui,sans-serif;cursor:pointer}#mcred .mci::after{content:'';position:absolute;inset:-14px}
 .legal{margin-top:12px;font-size:15px;line-height:1.5}.legal a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 #world[hidden]{display:none}
 .wtop{display:flex;align-items:center;gap:12px;min-width:0;text-align:left}
@@ -772,17 +772,22 @@ addEventListener('online',()=>{offNote=false;if(!online){tryOnline();return}chec
 function satReload(){if(!mapReady||!map.getSource('sat'))return;if(map.getLayer('sat'))map.removeLayer('sat');map.removeSource('sat');ofmKey='';applyMapMode()}
 /* Los créditos del mapa van en #mcred (siempre visibles, según la capa activa); la lista completa está en Créditos */
 const OSMC='https://www.openstreetmap.org/copyright';
+/* Más lejos de este zoom (el globo) solo se dibuja el mapa propio: Natural Earth, dominio público, sin créditos obligatorios */
+const GLOBZ=3.2;
 /* Qué créditos tocan según lo que se ve: satélite de Esri y/o calles y nombres de OpenFreeMap (datos de OpenStreetMap).
    Sin conexión solo queda el mapa propio (Natural Earth, dominio público) y no hace falta ninguno. */
-function mapCred(){if(!mapReady)return '';const a=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,sat=!!map.getLayer('sat'),ofm=ofmIds.some(id=>map.getLayer(id)),o=[];
+function mapCred(){if(!mapReady)return '';const a=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`,sat=!!map.getLayer('sat'),ofm=map.getZoom()>=GLOBZ&&ofmIds.some(id=>map.getLayer(id)),o=[];
  if(sat)o.push(`Powered by ${a('https://www.esri.com','Esri')}`,'Esri, Maxar, Earthstar Geographics');
  if(ofm){if(!sat)o.push(a('https://openfreemap.org','OpenFreeMap'));o.push(a('https://openmaptiles.org','© OpenMapTiles'),a(OSMC,'© OpenStreetMap'))}
  return o.map(x=>`<i>${x}</i>`).join(' · ')}
-/* Se coloca justo encima del elemento más alto de abajo que esté a la vista (barra, tarjeta, paneles, botones o avisos) */
-let mcLast=null;
-function credTick(){const el=$('#mcred');if(!el)return;const h=mapCred();if(h!==mcLast){mcLast=h;el.firstChild.innerHTML=h;el.hidden=!h}if(el.hidden)return;
- let y=innerHeight;for(const q of ['#nav','#world','#cpan','#mode','#loc','#hint']){const e=$(q);if(!e||e.hidden)continue;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)continue;const r=e.getBoundingClientRect();if(r.height<1||r.top>=innerHeight||r.bottom<=0)continue;y=Math.min(y,r.top)}
- const b=Math.round(Math.max(0,innerHeight-y+8))+'px';if(el.style.bottom!==b)el.style.bottom=b}
+/* Calles: el texto se ve 5 segundos y se pliega en la ⓘ (lo permite la guía de OpenStreetMap). Satélite: Esri pide que se vea siempre.
+   Se coloca justo encima de lo que tenga debajo (barra, tarjeta, paneles, botones o avisos) */
+let mcLast=null,mcT=0;
+function credTick(){const el=$('#mcred');if(!el||$('#load'))return;const h=mapCred(),sat=mapReady&&!!map.getLayer('sat');
+ if(h!==mcLast){mcLast=h;el.firstChild.innerHTML=h;el.hidden=!h;mcT=Date.now()}if(el.hidden)return;
+ el.classList.toggle('min',!sat&&Date.now()-mcT>5000);
+ const w=el.getBoundingClientRect();let y=innerHeight;for(const q of ['#nav','#world','#cpan','#mode','#loc','#hint']){const e=$(q);if(!e||e.hidden)continue;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)continue;const r=e.getBoundingClientRect();if(r.height<1||r.top>=innerHeight||r.bottom<=0||r.right<w.left||r.left>w.right)continue;y=Math.min(y,r.top)}
+ const b=Math.round(Math.max(0,innerHeight-y+6))+'px';if(el.style.bottom!==b)el.style.bottom=b}
 $('#mcred .mci').onclick=()=>credits();setInterval(credTick,400);addEventListener('resize',credTick);
 let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);
 const meEl=document.createElement('div');meEl.className='me';
@@ -993,7 +998,7 @@ async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='s
  for(const [k,v] of Object.entries(st.sources||{})){const id='ofm-'+k;if(!map.getSource(id))map.addSource(id,v)}
  for(const l of st.layers){
   if(NOISE.test(l.id))continue;if(sat&&!SATKEEP.test(l.id))continue;
-  let L=JSON.parse(JSON.stringify(l));if(!sat){L=gmap(L,l.id,gc);if(!L)continue}if(l.id==='boundary_2')L.minzoom=Math.max(L.minzoom||0,8.5);L.id='ofm-'+l.id;if(L.source)L.source='ofm-'+L.source;
+  let L=JSON.parse(JSON.stringify(l));if(!sat){L=gmap(L,l.id,gc);if(!L)continue}L.minzoom=Math.max(L.minzoom||0,l.id==='boundary_2'?8.5:GLOBZ);L.id='ofm-'+l.id;if(L.source)L.source='ofm-'+L.source;
   if(L.layout&&L.layout['icon-image']){if(!/^(label|place)_/.test(l.id))continue;for(const k of Object.keys(L.layout))if(k.startsWith('icon-'))delete L.layout[k];if(Array.isArray(L.layout['text-anchor']))delete L.layout['text-anchor'];delete L.layout['text-offset']}
   if(L.layout&&L.layout['text-field'])L.layout['text-field']=['coalesce',['get','name:es'],['get','name:latin'],['get','name']];
   if(sat){L.paint=L.paint||{};
@@ -1001,9 +1006,11 @@ async function applyMapMode(){if(!online||!mapReady)return;const sat=MODE()==='s
    if(L.type==='line'){L.paint['line-color']=l.id==='boundary_2'?'rgba(255,255,255,.85)':/boundary/.test(l.id)?'rgba(255,255,255,.38)':/motorway/.test(l.id)?'rgba(255,214,120,.45)':'rgba(255,255,255,.18)';L.paint['line-opacity']=/boundary/.test(l.id)?1:['interpolate',['linear'],['zoom'],10,.5,14,1]}}
   try{map.addLayer(L,'wc');ofmIds.push(L.id)}catch(e){}}
  for(const l of map.getStyle().layers)if(!l.id.startsWith('ofm-')&&!OWN.includes(l.id)&&l.id!=='sat')map.setLayoutProperty(l.id,'visibility','none');
+ if(map.getLayer('lbl-country')){map.setLayoutProperty('lbl-country','visibility','visible');map.setLayerZoomRange('lbl-country',0,GLOBZ);map.setLayoutProperty('lbl-country','text-size',['interpolate',['linear'],['get','ml'],1,13,3,11.5,6,10]);map.setPaintProperty('lbl-country','text-color',sat?'#ffffff':gc.t1);map.setPaintProperty('lbl-country','text-halo-color',sat?'rgba(0,0,0,.75)':gc.halo);map.moveLayer('lbl-country','mons')}   /* nombres de países del globo, del mapa propio */
  if(map.getLayer('cbord')){const D=isDark();map.setPaintProperty('cbord','line-color',sat?'#ffffff':D?['interpolate',['linear'],['zoom'],5,'#4a5468',6.5,'#ffffff']:'#5b6478');map.setPaintProperty('cbordc','line-color',sat?'rgba(0,0,0,.5)':D?['interpolate',['linear'],['zoom'],5,'rgba(0,0,0,0)',6.5,'rgba(0,0,0,.5)']:'rgba(0,0,0,0)')}
  if(map.getLayer('polc')){map.setLayoutProperty('polc','visibility',sat?'none':'visible');if(map.getLayer('polv'))map.setLayoutProperty('polv','visibility',sat?'none':'visible');if(!sat){map.setPaintProperty('polc','fill-color',polColor(isDark()));if(map.getLayer('ofm-water')){map.moveLayer('polc','ofm-water');if(map.getLayer('polv')){map.setPaintProperty('polv','fill-color',polColor(isDark()));map.moveLayer('polv','ofm-water')}}}}
  if(map.getLayer('ov-rl'))map.setPaintProperty('ov-rl','line-color',['case',['get','o'],sat?'rgba(255,255,255,.5)':'rgba(55,65,90,.4)','rgba(255,255,255,.45)']);
+ if(!sat)map.setPaintProperty('bg','background-color',gc.ocean);
  const T=TH();for(const m of MONS){map.setPaintProperty(m,'text-color',sat?'#fff':T.label);map.setPaintProperty(m,'text-halo-color',sat?'rgba(0,0,0,.75)':T.halo)}
  for(const id of ['lbl-cap','lbl-big'])if(map.getLayer(id)){map.setPaintProperty(id,'text-color',sat?'#ffffff':gc.t1);map.setPaintProperty(id,'text-halo-color',sat?'rgba(0,0,0,.75)':gc.halo);map.moveLayer(id,'mons')}
  map.setPaintProperty('hexf','fill-opacity',['interpolate',['linear'],['get','n'],1,sat?.45:.38,6,sat?.58:.5,20,.68]);satZoom()}
