@@ -7,6 +7,16 @@ Solo lee. No firma, no cambia nada y no enseña claves.
 """
 import json, os, plistlib, re, sys
 PRUEBA, NOMBRE, NORMAL = 'com.tracemapapp.app.pruebas', 'Trace PRUEBA GPS', 'com.tracemapapp.app'
+COMPONENTES, PANTALLAS = {'.framework', '.bundle', '.appex', '.app'}, {'.storyboardc', '.nib'}
+
+def textos(v):
+    """Todos los textos de un Info.plist, a cualquier profundidad."""
+    if isinstance(v, str): yield v
+    elif isinstance(v, dict):
+        for k, x in v.items(): yield from textos(k); yield from textos(x)
+    elif isinstance(v, (list, tuple)):
+        for x in v: yield from textos(x)
+    elif isinstance(v, bytes): yield v.decode('latin-1')
 
 def revisar(app, commit, sin_firmar=False, piezas=None):
     """Lista de fallos; vacía si todo coincide. En `piezas` deja (pieza, identificador) de cada componente de dentro."""
@@ -36,20 +46,38 @@ def revisar(app, commit, sin_firmar=False, piezas=None):
         if k.get('commit') != commit: f.append(f"commit: {k.get('commit')!r} en vez de {commit!r}")
         if k.get('esriKey') != '': f.append('lleva algo en la clave del satélite')   # sin enseñar el valor
     lee('public', 'lib', 'pruebas.js')
-    # piezas de dentro (frameworks, recursos, extensiones): cada una con SU identificador, sin repetir y sin usar los de Trace Map
+    # piezas de dentro. Los componentes (.framework, .bundle, .appex, .app) deben llevar SU identificador, sin repetirlo.
+    # Las pantallas compiladas (.storyboardc, .nib) y otras carpetas pueden no tenerlo. Ninguna puede llevar uno de Trace Map.
     vistos = {}
-    for base, ds, fs in os.walk(app):
-        if base == app or 'Info.plist' not in fs: continue
-        pieza = os.path.relpath(base, app)
+    def dentro(ruta):
         try:
-            with open(os.path.join(base, 'Info.plist'), 'rb') as h: x = plistlib.load(h).get('CFBundleIdentifier')
+            with open(ruta, 'rb') as h: return NORMAL.encode() in h.read().lower()
+        except OSError: f.append(f'{os.path.relpath(ruta, app)}: no se puede leer'); return False
+    for base, ds, fs in os.walk(app):
+        ds.sort(); pieza = os.path.relpath(base, app); tipo = os.path.splitext(base)[1].lower()
+        en_pantalla = any(os.path.splitext(x)[1].lower() in PANTALLAS for x in pieza.split(os.sep))
+        for x in sorted(fs):
+            suelta = os.path.splitext(x)[1].lower() in PANTALLAS and not en_pantalla
+            if suelta: piezas.append((os.path.relpath(os.path.join(base, x), app), None))
+            if (suelta or (en_pantalla and x != 'Info.plist')) and dentro(os.path.join(base, x)): f.append(f'{os.path.relpath(os.path.join(base, x), app)} contiene un identificador de Trace Map')
+        if base == app: continue
+        if 'Info.plist' not in fs:
+            if tipo in COMPONENTES: piezas.append((pieza, None)); f.append(f'{pieza} no tiene Info.plist ni identificador')
+            elif tipo in PANTALLAS: piezas.append((pieza, None))
+            continue
+        try:
+            with open(os.path.join(base, 'Info.plist'), 'rb') as h: d = plistlib.load(h); x = d.get('CFBundleIdentifier')
         except Exception: f.append(f'{pieza}: su Info.plist no se puede leer'); continue
         piezas.append((pieza, x))
-        if not x: f.append(f'{pieza} no tiene identificador')
-        elif x in (PRUEBA, NORMAL) or x.startswith(NORMAL + '.'): f.append(f'{pieza} repite el identificador {x}')
-        elif x in vistos: f.append(f'{pieza} y {vistos[x]} tienen el mismo identificador {x}')
-        elif not re.fullmatch(r'[A-Za-z0-9.-]+', x): f.append(f'{pieza}: identificador no válido {x!r}')
-        vistos.setdefault(x, pieza)
+        if en_pantalla and any(NORMAL in v.lower() for v in textos(d)): f.append(f'{pieza} contiene un identificador de Trace Map'); continue
+        if not x:
+            if tipo in COMPONENTES: f.append(f'{pieza} no tiene identificador')
+            continue
+        if not isinstance(x, str) or not re.fullmatch(r'[A-Za-z0-9.-]+', x): f.append(f'{pieza}: identificador no válido {x!r}'); continue
+        k = x.lower()   # iOS no distingue mayúsculas en los identificadores
+        if k == NORMAL or k.startswith(NORMAL + '.'): f.append(f'{pieza} repite el identificador {x}')
+        elif k in vistos: f.append(f'{pieza} y {vistos[k]} tienen el mismo identificador {x}')
+        vistos.setdefault(k, pieza)
     if sin_firmar and os.path.exists(os.path.join(app, 'embedded.mobileprovision')): f.append('lleva un perfil de Apple y no debería estar firmada')
     return f
 
@@ -57,7 +85,7 @@ if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
     if len(a) != 2: sys.exit('::error::faltan datos')
     P = []; F = revisar(a[0], a[1], '--sin-firmar' in sys.argv, P)
-    for n, x in P: print(f'   pieza: {n} · {x}')
+    for n, x in P: print(f"   pieza: {n} · {x or 'sin identificador'}")
     if not P: print('   sin piezas con identificador propio')
     for x in F: print('::error::' + x)
     if F: sys.exit(1)
