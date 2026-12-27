@@ -77,6 +77,10 @@ final class TraceGeoCuaderno {
         peor = 0
     }
 
+    /* Nanosegundos desde que se encendió el aparato, contando el tiempo dormido.
+       No sirve CLOCK_MONOTONIC (cambia cuando el sistema ajusta la hora) ni ProcessInfo.systemUptime (no cuenta el sueño) */
+    static func encendidoDesdeHace() -> UInt64 { clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) }
+
     /* El último «total N)» que haya en el texto */
     static func ultimoTotal(_ texto: String) -> Int {
         guard let r = texto.range(of: "total ", options: .backwards) else { return 0 }
@@ -116,8 +120,7 @@ final class TraceGeoRegistro {
     func arranque(porUbicacion: Bool) {
         guard activo else { return }
         UIDevice.current.isBatteryMonitoringEnabled = true
-        // Este reloj también cuenta el tiempo en que el iPhone duerme (el de ProcessInfo.systemUptime no)
-        let min = clock_gettime_nsec_np(CLOCK_MONOTONIC) / 60_000_000_000
+        let min = TraceGeoCuaderno.encendidoDesdeHace() / 60_000_000_000
         if let t = cuaderno.textoPuntos(trasCierre: true) { escribe(t) }
         apunta("ARRANQUE" + (porUbicacion ? " · la ha despertado iOS por la ubicación" : "") + " · iPhone encendido hace \(min) min")
         observa(UIApplication.didBecomeActiveNotification, "app en pantalla")

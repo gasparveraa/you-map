@@ -17,8 +17,10 @@ if [ -z "$X" ]; then
 fi
 
 sudo xcode-select -s "$X/Contents/Developer"
-V=$(xcodebuild -version | head -1)
-SDK=$(xcodebuild -showsdks | grep -oE 'iphoneos[0-9.]+' | sort -V | tail -1)
+# Primero se guarda la salida entera y después se busca en ella. Con «xcodebuild -version | head -1», head cerraba al leer
+# la primera línea y, si xcodebuild aún estaba escribiendo la segunda, se caía (código 134)
+TODO=$(xcodebuild -version); V=${TODO%%$'\n'*}
+SDKS=$(xcodebuild -showsdks); SDK=$(grep -oE 'iphoneos[0-9.]+' <<< "$SDKS" | sort -V | tail -1)
 echo "Usando $V ($X), SDK de iPhone: $SDK"
 
 case "$V" in

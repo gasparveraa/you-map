@@ -15,14 +15,18 @@ def app(plist={}, cfg={}, cap='com.tracemapapp.app.pruebas', extra=None, panel=T
     plistlib.dump(p, open(d + '/Info.plist', 'wb'), fmt=plistlib.FMT_BINARY); json.dump({'appId': cap}, open(d + '/capacitor.config.json', 'w'))
     open(d + '/public/config.js', 'w').write('window.TM_CONFIG=' + json.dumps({'esriKey': '', 'pruebas': True, 'commit': COM, **cfg}) + ';')
     if panel: open(d + '/public/lib/pruebas.js', 'w').write('x')
-    if extra: os.makedirs(d + '/Frameworks/X.framework'); plistlib.dump({'CFBundleIdentifier': extra}, open(d + '/Frameworks/X.framework/Info.plist', 'wb'))
+    for i, x in enumerate([extra] if isinstance(extra, str) else extra or []):
+        q = f'{d}/Pieza{i}.bundle'; os.makedirs(q); plistlib.dump({'CFBundleIdentifier': x} if x else {}, open(q + '/Info.plist', 'wb'))
     return d
-F = c.revisar(app(extra='com.capacitorjs.Capacitor'), COM, True); C('Acepta la app correcta', not F, F)
+P = []; F = c.revisar(app(extra=['pieza.uno', 'pieza.dos']), COM, True, P); C('Acepta la app correcta y enseña sus piezas', not F and [x for _, x in sorted(P)] == ['pieza.uno', 'pieza.dos'], F)
 for t, a in [('identificador de la app normal', app({'CFBundleIdentifier': 'com.tracemapapp.app'})), ('identificador vacío', app({'CFBundleIdentifier': ''})), ('nombre de la app normal', app({'CFBundleDisplayName': 'Trace Map'})),
              ('sin ubicación en segundo plano', app({'UIBackgroundModes': []})), ('appId de la app normal', app(cap='com.tracemapapp.app')), ('otro commit', app(cfg={'commit': 'b' * 40})), ('sin marca de pruebas', app(cfg={'pruebas': False})),
-             ('con clave del satélite', app(cfg={'esriKey': 'SECRETO-INVENTADO'})), ('sin el panel', app(panel=False)), ('una pieza con el identificador repetido', app(extra='com.tracemapapp.app.pruebas')), ('app que no existe', T + '/nada')]:
+             ('con clave del satélite', app(cfg={'esriKey': 'SECRETO-INVENTADO'})), ('sin el panel', app(panel=False)), ('una pieza con el identificador de la app (lo que pasó el 27/12)', app(extra='com.tracemapapp.app.pruebas')), ('una pieza con el de la app normal', app(extra='com.tracemapapp.app')), ('dos piezas con el mismo', app(extra=['pieza.uno', 'pieza.uno'])), ('una pieza sin identificador', app(extra=[''])), ('app que no existe', T + '/nada')]:
     F = c.revisar(a, COM, True); C('Rechaza: ' + t, len(F) == 1 and 'SECRETO' not in str(F), F[0] if F else 'aceptada')
 a = app(); open(a + '/embedded.mobileprovision', 'w').write('x'); C('Rechaza: firmada cuando no debía', len(c.revisar(a, COM, True)) == 1)
+
+# la receta: el identificador se pone una sola vez, en el proyecto, y nunca al llamar a xcodebuild
+rec = open(os.path.join(R, '.github', 'workflows', 'pruebas-iphone.yml'), encoding='utf-8').read(); C('La receta no vuelve a poner el identificador al compilar ni al firmar', 'PRODUCT_BUNDLE_IDENTIFIER=' not in rec)
 
 def run(*a): return subprocess.run(a, capture_output=True, text=True)
 sc = T + '/scripts'; os.mkdir(sc); shutil.copy(S + '/cifrar-entrega.sh', sc)
