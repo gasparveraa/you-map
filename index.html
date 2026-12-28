@@ -637,7 +637,19 @@ let P=[],PI={},CI={},MIDX={},CPOLY=[],FLAGS=null;
 /* ---------- Estado ---------- */
 const KEY='youmap-v1';
 const blank=()=>({v:4,name:'Explorador',color:'#2e5bff',hex:{},mons:{},ci:{},xp:0,km:0,days:{},streak:0,best:0,last:'',ach:{},claimed:{},chests:{},flights:0,pos:[40.4169,-3.7035],seen:0,friends:{},uid:''});
-const fix=o=>{const s=Object.assign(blank(),o&&typeof o==='object'?o:{});if(s.color==='#ff5a3c')s.color='#2e5bff';return s};
+/* Datos que vienen de fuera (enlace de un amigo o copia pegada): solo se acepta lo que tiene la forma esperada, para que no puedan colar código */
+const UIDOK=/^[a-z0-9]{1,16}$/i,numO=(v,d)=>v!==null&&v!==''&&typeof v!=='boolean'&&Number.isFinite(+v)?+v:d;
+const IDOK=/^[\w.:-]{1,64}$/,listaId=(v,n)=>Array.isArray(v)?v.filter(k=>typeof k==='string'&&IDOK.test(k)).slice(0,n):[];
+function limpiaAmigo(u,f){if(!UIDOK.test(u)||!f||typeof f!=='object')return null;
+ return {n:String(f.n||'Amigo').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(f.c)?f.c:'#14b8a6',xp:numO(f.xp,null),e:typeof f.e==='string'&&!/[<>"'&]/.test(f.e)?f.e.slice(0,12):'',hm:/^[A-Z]{2}$/.test(f.hm||'')?f.hm:'',ci:listaId(f.ci,300),m:listaId(f.m,20000),h:numO(f.h,0),km:numO(f.km,0),cc:numO(f.cc,null),pr:numO(f.pr,null),t:numO(f.t,0),at:numO(f.at,0)}}
+/* Copia pegada: fuera los signos con los que se escribe código (los nombres de regiones, con acentos, espacios o apóstrofos, se quedan). El nombre se deja igual, porque siempre se enseña como texto */
+function copiaSegura(v,k){if(typeof v==='string')return k==='name'||k==='n'?v.slice(0,40):v.replace(/[<>"`]/g,'');if(Array.isArray(v))return v.map(x=>copiaSegura(x,''));
+ if(v&&typeof v==='object'){const o={};for(const q of Object.keys(v))if(!/[<>"`]/.test(q)&&q!=='__proto__')o[q]=copiaSegura(v[q],q);return o}return v}
+const fix=o=>{const s=Object.assign(blank(),o&&typeof o==='object'?o:{});if(s.color==='#ff5a3c')s.color='#2e5bff';
+ if(!/^#[0-9a-f]{6}$/i.test(s.color))s.color='#2e5bff';if(!UIDOK.test(s.uid))s.uid='';
+ for(const k of ['xp','km','streak','best','flights'])if(typeof s[k]!=='number'||!Number.isFinite(s[k]))s[k]=+s[k]||0;
+ const F=s.friends&&typeof s.friends==='object'?s.friends:{};s.friends={};for(const u of Object.keys(F)){const f=limpiaAmigo(u,F[u]);if(f)s.friends[u]=f}
+ return s};
 /* Arranque seguro. Si lo guardado no se puede leer o está dañado NO se empieza como usuario nuevo: se trabaja solo en
    memoria y se bloquea todo guardado (ST.lock), para no escribir nada encima, y se avisa para recuperar.
    ST.lock: 'read' (el navegador no deja leer), 'bad' (dañado o vacío), 'found' (al abrir no se leyó nada, pero luego sí había).
@@ -1145,15 +1157,16 @@ async function rHist(iso,from){if(iso||from==='home')await needFlags();const E=h
 const b64u=a=>{let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function zipStr(str){try{if(window.CompressionStream){const st=new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'));return '1'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}}catch(e){}return '0'+b64u(new TextEncoder().encode(str))}
-async function unzipStr(s){const a=ub64(s.slice(1));if(s[0]==='1'){const st=new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(st).text()}return new TextDecoder().decode(a)}
+async function unzipStr(s){const a=ub64(s.slice(1));if(s[0]==='1'){const st=new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'));const rd=st.getReader(),q=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;if(n>2e6){rd.cancel();throw new Error('code')}q.push(value)}return await new Blob(q).text()}return new TextDecoder().decode(a)}
 async function myLink(){const o={u:S.uid,n:S.name,c:S.color,x:Math.round(S.xp),e:PF().em||'',hm:PF().home||'',ci:Object.keys(S.ci),m:Object.keys(S.mons).filter(id=>PI[id]),h:Object.keys(S.hex).length,km:Math.round(S.km*10)/10,cc:countCities(),pr:regN===Object.keys(S.ci).length?NRV:null,t:Date.now()};
  return (/^https?:$/.test(location.protocol)&&!NATIVE&&!/claude/i.test(location.hostname)?location.origin+location.pathname:'https://gasparveraa.github.io/you-map/')+'#amigo='+await zipStr(JSON.stringify(o))}
 async function shareMe(){const url=await myLink();const txt='Mira mi mapa en Trace Map y compárate conmigo';
  try{if(navigator.share){await navigator.share({title:'Trace Map',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);toast('Enlace copiado. Pégalo en WhatsApp para tus amigos')}catch(e){modal(`<h2>Tu enlace</h2><p>Cópialo y mándaselo a tus amigos.</p><textarea readonly style="width:100%;height:110px">${esc(url)}</textarea>`)}}
 async function addFriend(text){const m=String(text||'').match(/amigo=([A-Za-z0-9_-]+)/)||String(text||'').trim().match(/^([01][A-Za-z0-9_-]{10,})$/);if(!m)throw new Error('code');
- const o=JSON.parse(await unzipStr(m[1]));if(!o||!o.u||!Array.isArray(o.ci))throw new Error('code');if(o.u===S.uid)return 'self';
- S.friends[o.u]={n:String(o.n||'Amigo').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#14b8a6',xp:Number.isFinite(+o.x)&&+o.x>=0?+o.x:null,e:EMOS.includes(o.e)?o.e:'',hm:/^[A-Z]{2}$/.test(o.hm||'')?o.hm:'',ci:o.ci.filter(k=>typeof k==='string').slice(0,300),m:(o.m||[]).filter(k=>typeof k==='string').slice(0,20000),h:+o.h||0,km:+o.km||0,cc:Number.isFinite(+o.cc)&&o.cc!==null?+o.cc:null,pr:Number.isFinite(+o.pr)&&o.pr!==null?+o.pr:null,t:+o.t||Date.now(),at:Date.now()};save();return o.u}
+ if(m[1].length>4e5)throw new Error('code');
+ const o=JSON.parse(await unzipStr(m[1]));if(!o||typeof o.u!=='string'||!UIDOK.test(o.u)||!Array.isArray(o.ci))throw new Error('code');if(o.u===S.uid)return 'self';
+ const f=limpiaAmigo(o.u,{...o,xp:o.x,t:+o.t||Date.now(),at:Date.now()});if(!(f.xp>=0))f.xp=null;if(!EMOS.includes(f.e))f.e='';S.friends[o.u]=f;save();return o.u}
 async function checkFriendHash(){if(!/amigo=/.test(location.hash))return;const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  try{const u=await addFriend(h);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}
   modal(`<h2>${esc(S.friends[u].n)} ya está en tus amigos</h2><p>Mira en qué países y monumentos coincidís.</p>`,[['Comparar','btn',()=>{openSheet('rank');rCompare(u)}],['Ahora no','btn alt',null]])}catch(e){toast('Ese enlace no es válido')}}
@@ -1200,7 +1213,7 @@ async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFl
 function friendsHTML(){const L=Object.entries(S.friends).sort((a,b)=>b[1].at-a[1].at);
  return `<h3>Amigos</h3><p class="mute" style="margin-top:-6px">Mándales tu enlace y compárate: países, monumentos y lo que tenéis en común.</p>
  <div class="acts" style="margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-a="share">Compartir mi mapa</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
- ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${u}"><span class="av" style="border-radius:50%;background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
+ ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${esc(u)}"><span class="av" style="border-radius:50%;background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
 function addFriendModal(){let v='';modal(`<h2>Añadir amigo</h2><p>Pega aquí el enlace que te ha mandado tu amigo.</p><textarea id="fcode" style="width:100%;height:90px" placeholder="Pega aquí el enlace de tu amigo" oninput="window.__fv=this.value"></textarea>`,
  [['Añadir','btn',async()=>{try{const u=await addFriend(window.__fv);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}rCompare(u)}catch(e){toast('Ese enlace no es válido')}}],['Cancelar','btn alt',null]])}
 
@@ -1939,7 +1952,7 @@ function rkRows(){const p=PF(),rows=[{me:1,n:S.name,c:S.color,e:p.em,av:okAv(p.a
 function rkCard(r,i,nf){const c=CI[r.hm],nc=r.cs.length,t=NCT()||197,R=28,C=2*Math.PI*R,frac=Math.max(nc?.02:0,nc/t),pc=nc/t*100,pcs=pc>0&&pc<1?'&lt;1':Math.round(pc);
  const nco=new Set(r.cs.map(k=>CI[k].reg)).size,fl=nc?r.cs.slice(0,5).map(k=>flagImg(k,'wf')).join('')+(nc>5?`<span class="wf wmore">+${nc-5}</span>`:''):'<em>Aún sin países</em>';
  const sub=[r.me?esc(S.name):'',c?flagImg(r.hm,'')+esc(c.n):'',!r.me&&r.t&&ago(r.t)?ago(r.t):''].filter(Boolean).join(' · ');
- return `<button class="rkc${r.me?' rme':''}" style="--paint:${r.c}" ${r.me?'data-a="me"':`data-f="${r.u}"`}>
+ return `<button class="rkc${r.me?' rme':''}" style="--paint:${r.c}" ${r.me?'data-a="me"':`data-f="${esc(r.u)}"`}>
  <span class="rkh">${nf?`<span class="rkp hx${i<3?' p'+(i+1):''}">${i+1}</span>`:''}<span class="rav">${avIn(r)}</span>
   <span class="rkn"><b>${r.me?'Tú':esc(r.n)}</b><small>${sub}</small></span>${r.xp!=null?`<span class="rklv">Nv. ${lvl(r.xp)}</span>`:''}</span>
  <span class="wtop"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
@@ -2020,7 +2033,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   if(a==='copy'){const t=JSON.stringify(S);$('#bk').value=t;$('#bk').select();try{navigator.clipboard.writeText(t).then(()=>toast('Código copiado'),()=>toast('Selecciona el texto y cópialo'))}catch(err){toast('Selecciona el texto y cópialo')}}
   if(a==='rescates'){rescatesModal();return}
   if((a==='load'||a==='reset')&&ST.lock){lockModal(true);return}
-  if(a==='load'){try{const o=JSON.parse($('#bk').value);if(!o||!o.hex)throw 0;modal('<h2>¿Cargar este progreso?</h2><p>Sustituirá al que tienes ahora en este dispositivo.</p>',[['Cargar','btn',()=>{S=fix(o);afterLoad().then(ok=>toast(ok?'Progreso cargado':'Cargado en la app, pero sin guardar'))}],['Cancelar','btn alt',null]])}catch(err){toast('Ese código no es válido')}}
+  if(a==='load'){try{const o=JSON.parse($('#bk').value);if(!o||!o.hex)throw 0;modal('<h2>¿Cargar este progreso?</h2><p>Sustituirá al que tienes ahora en este dispositivo.</p>',[['Cargar','btn',()=>{S=fix(copiaSegura(o,''));afterLoad().then(ok=>toast(ok?'Progreso cargado':'Cargado en la app, pero sin guardar'))}],['Cancelar','btn alt',null]])}catch(err){toast('Ese código no es válido')}}
   if(a==='reset')modal('<h2>¿Borrar todo?</h2><p>Perderás hexágonos, sellos, medallas y nivel. No se puede deshacer.</p>',[['Borrar todo','btn',()=>{S=fix({name:S.name,color:S.color,seen:1});afterLoad().then(ok=>toast(ok?'Progreso borrado':'Borrado en la app, pero sin guardar'))}],['Cancelar','btn alt',null]])}}
 function afterLoad(){migrate();dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);me.setLngLat([S.pos[1],S.pos[0]]);map.jumpTo({center:[S.pos[1],S.pos[0]],zoom:14.5});const ok=saveLocal();if(mapReady){renderMons();renderHex();updVisited()}hud();if(tab!=='map')openSheet(tab);return ok}/* promesa: true si se ha guardado */
 
