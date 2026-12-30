@@ -1,93 +1,144 @@
-# Sube Trace Map a App Store Connect (TestFlight y, desde ahí, la App Store).
-# Se lanza a mano: GitHub > Actions > "Subir a la App Store" > Run workflow.
-# Necesita 4 secretos del repositorio (Settings > Secrets and variables > Actions):
-#   APPLE_TEAM_ID   el Team ID de tu cuenta de desarrollador (10 letras y números)
-#   ASC_KEY_ID      el Key ID de la clave de la API de App Store Connect
-#   ASC_ISSUER_ID   el Issuer ID que sale encima de la lista de claves
-#   ASC_KEY_P8      el contenido entero del archivo AuthKey_XXXX.p8
-#   ESRI_KEY_IOS    la clave de ArcGIS Location Platform para el mapa satélite (opcional)
-# Apple firma la app en la nube con esa clave: no hace falta un Mac ni certificados a mano.
+# Trace Map para TestFlight: la app de verdad (com.tracemapapp.app), con el registro del GPS en Ajustes.
+#
+# Se lanza SOLO a mano, y por defecto NO firma ni sube nada:
+#   subir = false  compila sin firmar y sin secretos, y mira dentro de la app compilada.
+#   subir = true   firma en la nube de Apple y sube a TestFlight, solo para probadores INTERNOS (testFlightInternalTestingOnly):
+#                  Apple no deja pasar esa versión a probadores externos ni a la App Store.
+# Necesita los secretos APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID y ASC_KEY_P8 (clave de la API con acceso Admin) y ESRI_KEY_IOS.
+# El repositorio es PÚBLICO: los registros de la firma salen solo cifrados, 1 día. La .ipa no se guarda en GitHub.
 name: Subir a la App Store
 on:
   workflow_dispatch:
-# shell: bash hace que GitHub ejecute cada paso con "set -eo pipefail": un fallo delante de "| tail" hace fallar el paso
+    inputs:
+      subir:
+        description: 'Firmar y subir a TestFlight (solo pruebas internas)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: testflight
+  cancel-in-progress: false
 defaults:
   run:
     shell: bash
 jobs:
-  upload:
+  testflight:
     runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      COMMIT: e6515263ebb881180c9b2d1ae47106948dbdddc0
+      COMPILACION: ${{ github.run_number }}.${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Usar Xcode 26 y el SDK de iOS 26 (App Store Connect no acepta versiones anteriores)
-        run: bash .github/scripts/usar-xcode26.sh
-      - name: Comprobar que un fallo no puede quedar oculto por una tubería a tail
-        run: source .github/scripts/comprobar-pipefail.sh
-      - name: Instalar
-        working-directory: app
-        run: npm ci || npm install
-      - name: Clave del mapa satélite (secreto ESRI_KEY_IOS; no se guarda en el repositorio)
+      - name: ¿Están los datos para firmar? (solo dice qué falta, nunca los valores)
+        if: ${{ inputs.subir }}
         env:
-          K: ${{ secrets.ESRI_KEY_IOS }}
-        run: node -e "require('fs').writeFileSync('config.js','window.TM_CONFIG='+JSON.stringify({esriKey:process.env.K||''})+';')"
-      - name: Comprobar la clave del iPhone (sin mostrarla)
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: bash .github/scripts/comprobar-datos-firma.sh
+      - name: Comprobar la clave del satélite del iPhone (sin mostrarla)
+        if: ${{ inputs.subir }}
         env:
           K: ${{ secrets.ESRI_KEY_IOS }}
         run: bash .github/scripts/comprobar-esri.sh iPhone
-      - name: Copiar la web dentro de la app
-        working-directory: app
-        run: npm run sync
-      - name: Preparar la clave de Apple
+      - name: Código exacto que se compila (commit fijo), en una carpeta aparte
+        uses: actions/checkout@v4
+        with:
+          ref: e6515263ebb881180c9b2d1ae47106948dbdddc0
+          path: codigo
+      - name: Comprobar el commit
+        run: |
+          SRC="$GITHUB_WORKSPACE/codigo"; echo "SRC=$SRC" >> "$GITHUB_ENV"
+          [ "$(git -C "$SRC" rev-parse HEAD)" = "$COMMIT" ] || { echo "::error::commit inesperado"; exit 1; }
+          echo "Trace Map · commit $COMMIT · compilación $COMPILACION"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Usar Xcode 26
+        run: bash .github/scripts/usar-xcode26.sh
+      - name: Preparar la copia (sin clave del satélite)
+        if: ${{ !inputs.subir }}
+        run: python3 -I .github/scripts/preparar-testflight.py "$SRC" "$COMMIT" "$COMPILACION"
+      - name: Preparar la copia (con la clave del satélite, sin mostrarla)
+        if: ${{ inputs.subir }}
+        env:
+          ESRI_KEY_IOS: ${{ secrets.ESRI_KEY_IOS }}
+        run: python3 -I .github/scripts/preparar-testflight.py "$SRC" "$COMMIT" "$COMPILACION"
+      - name: Instalar y copiar la web dentro de la app
+        working-directory: ${{ env.SRC }}/app
+        run: npm ci && npm run sync   # las versiones exactas de package-lock.json, o nada
+      # Se empaqueta SIN firmar: así Apple no pide un iPhone registrado. La única firma es la de distribución, al exportar.
+      - name: Empaquetar sin firmar y mirar dentro
+        working-directory: ${{ env.SRC }}/app/ios/App
+        env:
+          SAT: ${{ inputs.subir && '--con-satelite' || '' }}
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/TraceMap.xcarchive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$COMPILACION" archive 2>&1 | tail -30
+          python3 -I "$GITHUB_WORKSPACE/.github/scripts/comprobar-testflight.py" "$RUNNER_TEMP/TraceMap.xcarchive/Products/Applications/App.app" \
+            "$COMMIT" "$COMPILACION" "$SRC" --sin-firmar $SAT
+      - name: Instalar age (antes de firmar, por si falla)
+        if: ${{ inputs.subir }}
+        run: brew install age
+      - name: Preparar la clave de Apple (sin mostrarla)
+        if: ${{ inputs.subir }}
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
-      - name: Empaquetar la app (archive)
-        working-directory: app/ios/App
+          umask 077; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+      - name: Firmar, comprobar y subir a TestFlight
+        id: firma
+        if: ${{ inputs.subir }}
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/TraceMap.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" \
-            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            archive 2>&1 | tee "$RUNNER_TEMP/archive.log" | tail -60
-          SDK=$(grep -oE 'iPhoneOS[0-9.]+\.sdk' "$RUNNER_TEMP/archive.log" | sort -u | tr '\n' ' ')
-          echo "SDK usado: $SDK"
-          case "$SDK" in *iPhoneOS2[6-9]*) ;; *) echo "::error::No se ha compilado con el SDK de iOS 26 ($SDK)"; exit 1;; esac
-      - name: Subir a App Store Connect
-        env:
-          TEAM: ${{ secrets.APPLE_TEAM_ID }}
-          KID: ${{ secrets.ASC_KEY_ID }}
-          ISS: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          # los registros de la firma pueden llevar datos de la cuenta: van a un archivo que se cifra
+          mkdir -p "$RUNNER_TEMP/reg"; exec 3>&1; exec > "$RUNNER_TEMP/reg/registro-firma.txt" 2>&1
+          set -E; PASO="firmar"; trap 'echo "Ha fallado al $PASO: el motivo va cifrado en el registro" >&3' ERR
+          opciones() { cat > "$RUNNER_TEMP/$1.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$1</string>
             <key>teamID</key><string>${TEAM}</string>
             <key>signingStyle</key><string>automatic</string>
-            <key>uploadSymbols</key><true/>
+            <key>testFlightInternalTestingOnly</key><true/>
             <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/TraceMap.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" \
-            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" 2>&1 | tail -40
+          }
+          exportar() { opciones "$1"; xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/TraceMap.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/$1.plist" \
+            -exportPath "$RUNNER_TEMP/sale-$1" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${KID}.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS"; }
+          exportar export
+          PASO="comprobar la app firmada"
+          IPA=$(ls "$RUNNER_TEMP/sale-export"/*.ipa); mkdir "$RUNNER_TEMP/ver"; unzip -q "$IPA" -d "$RUNNER_TEMP/ver"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP"/ver/Payload/*.app
+          python3 -I .github/scripts/comprobar-testflight.py "$IPA" "$COMMIT" "$COMPILACION" "$SRC" --con-satelite
+          echo "Firmada y comprobada. Se sube a TestFlight." >&3
+          PASO="subir a TestFlight"
+          exportar upload
+          echo "OK: subida la compilación $COMPILACION, solo para pruebas internas. Apple tarda un rato en procesarla." >&3
       - name: Borrar la clave
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
+      - name: Cifrar los registros
+        if: ${{ always() && (steps.firma.outcome == 'success' || steps.firma.outcome == 'failure') }}
+        run: bash .github/scripts/cifrar-entrega.sh "$RUNNER_TEMP/reg" "$RUNNER_TEMP/registro.age"
+      - name: Guardar solo el registro cifrado (1 día)
+        if: ${{ always() && (steps.firma.outcome == 'success' || steps.firma.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: registro-testflight-cifrado-${{ github.run_number }}
+          path: ${{ runner.temp }}/registro.age
+          if-no-files-found: error
+          retention-days: 1
