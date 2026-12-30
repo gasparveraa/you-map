@@ -601,7 +601,20 @@ let P=[],PI={},CI={},MIDX={},CPOLY=[],FLAGS=null;
 /* ---------- Estado ---------- */
 const KEY='youmap-v1';
 const blank=()=>({v:4,name:'Explorador',color:'#2e5bff',hex:{},mons:{},ci:{},xp:0,km:0,days:{},streak:0,best:0,last:'',ach:{},claimed:{},chests:{},flights:0,pos:[40.4169,-3.7035],seen:0,friends:{},uid:''});
-const fix=o=>{const s=Object.assign(blank(),o&&typeof o==='object'?o:{});if(s.color==='#ff5a3c')s.color='#2e5bff';return s};
+/* Datos que vienen de fuera (enlace de un amigo o copia pegada): solo se acepta lo que tiene la forma esperada.
+   txtO y numO nunca dan error, venga lo que venga: si fix fallase al abrir, la app empezaría vacía */
+const txtO=v=>typeof v==='string'||typeof v==='number'?String(v):'',numO=(v,d)=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(+v)?+v:d;
+const UIDOK=/^[a-z0-9]{1,16}$/i,COLOK=/^#[0-9a-f]{6}$/i,IDOK=/^[\w.:-]{1,64}$/,listaId=(v,n)=>Array.isArray(v)?v.filter(k=>typeof k==='string'&&IDOK.test(k)).slice(0,n):[];
+function limpiaAmigo(u,f){if(!UIDOK.test(u)||!f||typeof f!=='object')return null;const c=txtO(f.c),e=txtO(f.e),hm=txtO(f.hm);
+ return {n:(txtO(f.n)||'Amigo').slice(0,24),c:COLOK.test(c)?c:'#14b8a6',xp:numO(f.xp,null),e:/[<>"'&`]/.test(e)?'':e.slice(0,12),hm:/^[A-Z]{2}$/.test(hm)?hm:'',ci:listaId(f.ci,300),m:listaId(f.m,20000),h:numO(f.h,0),km:numO(f.km,0),cc:numO(f.cc,null),pr:numO(f.pr,null),t:numO(f.t,0),at:numO(f.at,0)}}
+/* Copia pegada: fuera los signos con los que se escribe código. Los nombres de regiones (acentos, espacios, apóstrofos, &) se quedan, y tu nombre también, porque siempre se enseña como texto */
+function copiaSegura(v,k){if(typeof v==='string')return k==='name'||k==='n'?v.slice(0,40):v.replace(/[<>"`]/g,'');if(Array.isArray(v))return v.map(x=>copiaSegura(x,''));
+ if(v&&typeof v==='object'){const o={};for(const q of Object.keys(v))if(!/[<>"`]/.test(q)&&q!=='__proto__')o[q]=copiaSegura(v[q],q);return o}return v}
+const fix=o=>{const s=Object.assign(blank(),o&&typeof o==='object'?o:{});if(s.color==='#ff5a3c')s.color='#2e5bff';
+ if(!COLOK.test(txtO(s.color)))s.color='#2e5bff';if(!UIDOK.test(txtO(s.uid)))s.uid='';
+ for(const k of ['xp','km','streak','best','flights'])s[k]=numO(s[k],0);
+ const F=s.friends&&typeof s.friends==='object'?s.friends:{};s.friends={};for(const u of Object.keys(F)){const f=limpiaAmigo(u,F[u]);if(f)s.friends[u]=f}
+ return s};
 let S;try{S=fix(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=blank()}
 if(!S.uid)S.uid=Math.random().toString(36).slice(2,10);if(!S.friends||typeof S.friends!=='object')S.friends={};
 const RES=9,CELLKM2=0.1053;
@@ -658,7 +671,7 @@ function polColor(d){return d?'#eef1f6':'#ffffff'}
 const POLOP=['interpolate',['linear'],['zoom'],1,.97,4,.92,5.5,.5,6.5,0];
 /* ---------- Mapa ---------- */
 const HASGL=(()=>{try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
-const dataP=Promise.all([getJSON('map/base.json',true),getJSON('places.json',true),getJSON('countries_info.json',true)]);
+const dataP=Promise.all([getJSON('map/base.json',true),getJSON('places.json',true),getJSON('countries_info.json',true),getJSON('map/fronteras.json',true).catch(()=>null)]);
 const STUB={on(){},addControl(){},jumpTo(){},easeTo(){},flyTo(){},fitBounds(){},getZoom:()=>14,getContainer:()=>document.body,project:()=>({x:0,y:0}),getLayer:()=>null,getSource:()=>null,getStyle:()=>({layers:[]}),touchZoomRotate:{disableRotation(){}},getCanvas:()=>({style:{}})};
 maplibregl.addProtocol('yg',async p=>{const m=p.url.match(/^yg:\/\/([^/]+)\/(\d+-\d+)/);if(m&&!/^NotoSans(Regular|Medium|Italic)$/.test(m[1])){try{const r=await fetch(OFM+'fonts/'+m[1]+'/'+m[2]+'.pbf');return {data:await r.arrayBuffer()}}catch(e){return {data:new ArrayBuffer(0)}}}try{const r=await fetch(BASE+'fonts/'+m[1]+'/'+m[2]+'.json');if(!r.ok)throw 0;const b=atob(await r.json()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return {data:u.buffer}}catch(e){return {data:new ArrayBuffer(0)}}});
 const map=!HASGL?STUB:new maplibregl.Map({container:'map',style:{version:8,projection:{type:'globe'},sky:{'sky-color':'#2f6fd6','sky-horizon-blend':.5,'horizon-color':'#cfe3ff','horizon-fog-blend':.5,'fog-color':'#2f6fd6','fog-ground-blend':.5,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,7,1,10,0]},glyphs:'yg://{fontstack}/{range}',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':TH().sea}}]},center:[S.pos[1],Math.max(-60,S.pos[0]-6)],zoom:2,maxZoom:18.5,minZoom:1,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
@@ -779,7 +792,7 @@ function layers(T){const hl={'text-color':T.label,'text-halo-color':T.halo,'text
  return L}
 
 async function initMap(){
- const [base,places,info]=await dataP;
+ const [base,places,info,fron]=await dataP;FRON=fron;
  P=places;CI=info;for(const p of P)PI[p.id]=p;
  if(S.ctry&&Object.keys(S.ctry).length&&!Object.keys(S.ci).length){for(const [n,t] of Object.entries(S.ctry)){const iso=Object.keys(CI).find(k=>norm(CI[k].n)===norm(n));if(iso)S.ci[iso]=t}delete S.ctry;save()}
  const L=k=>topojson.feature(base,base.objects[k]);
@@ -800,7 +813,7 @@ async function initMap(){
   cc.addEventListener('pointerdown',e=>{monTouch.add(e.pointerId);monVis()});
   addEventListener('pointerup',up);addEventListener('pointercancel',up);
   addEventListener('touchend',e=>{if(!e.touches.length&&monTouch.size){monTouch.clear();monVis()}},{passive:true})}map.on('move',skyGlow);map.on('moveend',()=>regView());applySky();const meSz=()=>{const z=map.getZoom();meEl.classList.toggle('me-s',z<4);meEl.classList.toggle('me-m',z>=4&&z<7)};map.on('zoom',meSz);meSz();worldCard();worldVis();setTimeout(()=>{try{const F=P.map(p=>({type:'Feature',geometry:{type:'Polygon',coordinates:[h3.cellToBoundary(h3.latLngToCell(p.y,p.x,RES),true)]},properties:{r:p.r,id:p.id}}));F.sort((a,b)=>a.properties.r-b.properties.r);map.getSource('monhex').setData({type:'FeatureCollection',features:F});applyShow()}catch(e){}},300);ovStyle();if(S.ov==='city')setOv('city');map.on('moveend',satZoom);done();
- for(const c of pending.splice(0))checkCountry(c);
+ for(const q of pending.splice(0))checkCountry(...q);repasaPaises();
  getJSON('map/detail.json',false).then(d=>{for(const k of ['roads','urban','admin1'])map.getSource(k).setData(topojson.feature(d,d.objects[k]))}).catch(()=>{});
  tryOnline();onboarding()}
 window.addEventListener('hashchange',checkFriendHash);
@@ -887,7 +900,21 @@ function applyTheme(){if(!mapReady)return;const T=TH();map.setPaintProperty('bg'
 
 /* ---------- Países ---------- */
 function pip(x,y,r){let ins=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],c=r[j];if((a[1]>y)!=(c[1]>y)&&x<(c[0]-a[0])*(y-a[1])/(c[1]-a[1])+a[0])ins=!ins}return ins}
-function countryAt(lat,lng){for(const c of CPOLY){if(lng<c.b[0]||lng>c.b[2]||lat<c.b[1]||lat>c.b[3])continue;for(const p of c.p){let i=false;for(const r of p)if(pip(lng,lat,r))i=!i;if(i)return c}}
+/* Fronteras: en qué país está un punto. t = casillas de medio grado por las que pasa una frontera, con detalle de unos 100 m
+   ([país que más ocupa, [otro país, contornos…]…]); g = contornos sencillos, con su franja de costa, para el resto del mundo */
+let FRON=null;const FRC=new Map();let FRG=null;
+function frLee(s,x0,y0,q){const o=[];let i=0,x=0,y=0;const n=()=>{let r=0,k=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<k;k+=5}while(b>=32);return r&1?~(r>>1):r>>1};while(i<s.length){x+=n();y+=n();o.push([x0+x/q,y0+y/q])}return o}
+const frEn=(x,y,R)=>{let d=false;for(const r of R)for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])d=!d}return d};
+function paisEn(la,ln){if(!FRON||!Number.isFinite(la)||!Number.isFinite(ln))return null;ln=((ln+180)%360+360)%360-180;const i=Math.floor(ln*2),j=Math.floor(la*2),k=i+','+j,t=FRON.t[k];
+ if(t){let c=FRC.get(k);if(!c){c=t.slice(1).map(a=>[a[0],a.slice(1).map(s=>frLee(s,i/2,j/2,1e4))]);if(FRC.size>300)FRC.clear();FRC.set(k,c)}for(const [n,R] of c)if(frEn(ln,la,R))return n;return t[0]}
+ if(!FRG){FRG=[];for(const n in FRON.g)for(const s of FRON.g[n]){const r=frLee(s,0,0,1e3);let b=[999,99,-999,-99];for(const [x,y] of r){if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y}FRG.push([n,r,b])}}
+ const v={};for(const [n,r,b] of FRG)if(ln>=b[0]&&ln<=b[2]&&la>=b[1]&&la<=b[3]&&frEn(ln,la,[r]))v[n]=!v[n];for(const n in v)if(v[n])return n;return null}
+/* País de un hexágono ya pintado: fuera de las casillas con frontera, toda la casilla es del mismo país */
+const FRM={},frCas=(la,ln)=>Math.floor(ln*2)+','+Math.floor(la*2),frBorde=(la,ln)=>!!(FRON&&FRON.t[frCas(la,ln)]);
+function celPais(la,ln){if(!FRON)return null;if(frBorde(la,ln))return paisEn(la,ln);const k=frCas(la,ln);return FRM[k]||(FRM[k]=paisEn(la,ln))}
+const firme=(c,iso)=>h3.cellToBoundary(c).every(([a,o])=>{const q=paisEn(a,o);return !q||q===iso});
+function countryAt(lat,lng){const q=paisEn(lat,lng);if(q)return CPOLY.find(c=>c.iso===q)||{iso:q};
+ for(const c of CPOLY){if(lng<c.b[0]||lng>c.b[2]||lat<c.b[1]||lat>c.b[3])continue;for(const p of c.p){let i=false;for(const r of p)if(pip(lng,lat,r))i=!i;if(i)return c}}
   let best=null,bd=.35;for(const c of CPOLY){if(lng<c.b[0]-.4||lng>c.b[2]+.4||lat<c.b[1]-.4||lat>c.b[3]+.4)continue;for(const p of c.p)for(const [x,y] of p[0]){const d=Math.hypot(x-lng,y-lat);if(d<bd){bd=d;best=c}}}return best}
 const cname=iso=>(CI[iso]||{}).n||'';
 function updVisited(){if(map.getLayer('visited'))map.setFilter('visited',['in',['get','iso'],['literal',Object.keys(S.ci)]]);ovStyle()}
@@ -976,9 +1003,9 @@ function geoSVG(fs,{W=340,H=250,stroke='var(--card)',sw=.7,defs='',cluster=true,
 const RTYPE={ES:['provincia','provincias'],US:['estado','estados'],DE:['estado','estados'],MX:['estado','estados'],BR:['estado','estados'],AU:['estado','estados'],AR:['provincia','provincias'],CA:['provincia','provincias'],IT:['región','regiones'],FR:['región','regiones'],PT:['distrito','distritos']};
 const rtype=iso=>RTYPE[iso]||['región','regiones'];
 async function regionBlock(iso){const el=$('#creg');if(!el)return;let gj;try{gj=await getJSON('map/regions/'+iso+'.json',false)}catch(e){el.remove();return}if(!$('#creg'))return;
- const pts=[];for(const c of Object.keys(S.hex)){const [la,ln]=h3.cellToLatLng(c);pts.push([ln,la])}for(const p of P)if(S.mons[p.id]&&p.iso===iso)pts.push([p.x,p.y]);
+ await loadReg(iso);const pisa=porPais([iso]);
  const fs=gj.features.map(f=>({polys:polysOf(f.geometry),n:(f.properties&&f.properties.g)||''})).filter(f=>f.polys.length);
- let got=0;for(const f of fs){const b=bboxOf([f]);f.v=pts.some(([x,y])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,f.polys));f.fill=f.v?S.color:'var(--mapgrey)';if(f.v)got++}
+ let got=0;for(const [k,f] of fs.entries()){f.b=bboxOf([f]);f.v=pisa(iso,k,f);f.fill=f.v?S.color:'var(--mapgrey)';if(f.v)got++}
  const t=fs.length,[r1,rN]=rtype(iso),vis=fs.filter(f=>f.v).map(f=>f.n).sort((a,b)=>a.localeCompare(b,'es'));
  el.innerHTML=`<div class="cmap">${geoSVG(fs)}</div><div class="rstats"><div><b>${got&&got/t<.01?'&lt;1':Math.round(got/t*100)}<small>%</small></b><span>del país</span></div><div><b>${got}<small>/${t}</small></b><span>${rN}</span></div></div>${vis.length?`<p class="mute rlist">${esc(vis.join(', '))}</p>`:`<p class="mute rlist">Pinta hexágonos o sella lugares aquí para colorear ${rN}.</p>`}`;
  el.onclick=e=>{const p=e.target.closest('[data-n]');if(p)toast(p.dataset.n)}}
@@ -1006,15 +1033,16 @@ async function rHist(iso,from){if(iso||from==='home')await needFlags();const E=h
 const b64u=a=>{let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function zipStr(str){try{if(window.CompressionStream){const st=new Blob([str]).stream().pipeThrough(new CompressionStream('deflate-raw'));return '1'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}}catch(e){}return '0'+b64u(new TextEncoder().encode(str))}
-async function unzipStr(s){const a=ub64(s.slice(1));if(s[0]==='1'){const st=new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return await new Response(st).text()}return new TextDecoder().decode(a)}
+async function unzipStr(s){const a=ub64(s.slice(1));if(s[0]==='1'){const st=new Blob([a]).stream().pipeThrough(new DecompressionStream('deflate-raw'));const rd=st.getReader(),q=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;if(n>2e6){rd.cancel();throw new Error('code')}q.push(value)}return await new Blob(q).text()}return new TextDecoder().decode(a)}
 async function myLink(){const o={u:S.uid,n:S.name,c:S.color,x:Math.round(S.xp),e:PF().em||'',hm:PF().home||'',ci:Object.keys(S.ci),m:Object.keys(S.mons).filter(id=>PI[id]),h:Object.keys(S.hex).length,km:Math.round(S.km*10)/10,cc:countCities(),pr:regN===Object.keys(S.ci).length?NRV:null,t:Date.now()};
  return (/^https?:$/.test(location.protocol)&&!NATIVE&&!/claude/i.test(location.hostname)?location.origin+location.pathname:'https://gasparveraa.github.io/you-map/')+'#amigo='+await zipStr(JSON.stringify(o))}
 async function shareMe(){const url=await myLink();const txt='Mira mi mapa en Trace Map y compárate conmigo';
  try{if(navigator.share){await navigator.share({title:'Trace Map',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);toast('Enlace copiado. Pégalo en WhatsApp para tus amigos')}catch(e){modal(`<h2>Tu enlace</h2><p>Cópialo y mándaselo a tus amigos.</p><textarea readonly style="width:100%;height:110px">${esc(url)}</textarea>`)}}
 async function addFriend(text){const m=String(text||'').match(/amigo=([A-Za-z0-9_-]+)/)||String(text||'').trim().match(/^([01][A-Za-z0-9_-]{10,})$/);if(!m)throw new Error('code');
- const o=JSON.parse(await unzipStr(m[1]));if(!o||!o.u||!Array.isArray(o.ci))throw new Error('code');if(o.u===S.uid)return 'self';
- S.friends[o.u]={n:String(o.n||'Amigo').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:'#14b8a6',xp:Number.isFinite(+o.x)&&+o.x>=0?+o.x:null,e:EMOS.includes(o.e)?o.e:'',hm:/^[A-Z]{2}$/.test(o.hm||'')?o.hm:'',ci:o.ci.filter(k=>typeof k==='string').slice(0,300),m:(o.m||[]).filter(k=>typeof k==='string').slice(0,20000),h:+o.h||0,km:+o.km||0,cc:Number.isFinite(+o.cc)&&o.cc!==null?+o.cc:null,pr:Number.isFinite(+o.pr)&&o.pr!==null?+o.pr:null,t:+o.t||Date.now(),at:Date.now()};save();return o.u}
+ if(m[1].length>4e5)throw new Error('code');
+ const o=JSON.parse(await unzipStr(m[1]));if(!o||typeof o.u!=='string'||!UIDOK.test(o.u)||!Array.isArray(o.ci))throw new Error('code');if(o.u===S.uid)return 'self';
+ const f=limpiaAmigo(o.u,{...o,xp:o.x,t:numO(o.t,0)||Date.now(),at:Date.now()});if(!(f.xp>=0))f.xp=null;if(!EMOS.includes(f.e))f.e='';S.friends[o.u]=f;save();return o.u}
 async function checkFriendHash(){if(!/amigo=/.test(location.hash))return;const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  try{const u=await addFriend(h);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}
   modal(`<h2>${esc(S.friends[u].n)} ya está en tus amigos</h2><p>Mira en qué países y monumentos coincidís.</p>`,[['Comparar','btn',()=>{openSheet('rank');rCompare(u)}],['Ahora no','btn alt',null]])}catch(e){toast('Ese enlace no es válido')}}
@@ -1061,7 +1089,7 @@ async function rCompare(u){const f=S.friends[u];if(!f){rMe();return}await needFl
 function friendsHTML(){const L=Object.entries(S.friends).sort((a,b)=>b[1].at-a[1].at);
  return `<h3>Amigos</h3><p class="mute" style="margin-top:-6px">Mándales tu enlace y compárate: países, monumentos y lo que tenéis en común.</p>
  <div class="acts" style="margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" data-a="share">Compartir mi mapa</button><button class="btn alt" data-a="addf">Añadir amigo</button></div>
- ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${u}"><span class="av" style="border-radius:50%;background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
+ ${L.map(([u,f])=>{const fc=fColor(f),com=f.ci.filter(k=>S.ci[k]).length;return `<button class="frow" data-f="${esc(u)}"><span class="av" style="border-radius:50%;background:${fc}">${EMOS.includes(f.e)?f.e:initial(f.n)}</span><span><b>${esc(f.n)}</b><small>${f.ci.length} ${f.ci.length===1?'país':'países'} y ${f.m.length} lugares. ${com} ${com===1?'país':'países'} en común</small></span><i>›</i></button>`}).join('')}`}
 function addFriendModal(){let v='';modal(`<h2>Añadir amigo</h2><p>Pega aquí el enlace que te ha mandado tu amigo.</p><textarea id="fcode" style="width:100%;height:90px" placeholder="Pega aquí el enlace de tu amigo" oninput="window.__fv=this.value"></textarea>`,
  [['Añadir','btn',async()=>{try{const u=await addFriend(window.__fv);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}rCompare(u)}catch(e){toast('Ese enlace no es válido')}}],['Cancelar','btn alt',null]])}
 
@@ -1091,8 +1119,8 @@ function renderCities(){if(!CITIES||!mapReady)return;const cells=Object.keys(S.h
 /* Ficha de una provincia o estado al tocarla en el mapa */
 async function regionModal(k){const [c,ix]=k.split('~');await loadReg(c);const r=(RGD[c]||[])[+ix];if(!r)return;const so=map.getSource('rsel');if(so)so.setData({type:'FeatureCollection',features:[{type:'Feature',geometry:r.f.geometry,properties:{}}]});await needFlags();
  const b=r.b,inside=(x,y)=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys),rk=rkey(c,r),nm=r.f.properties.g||'';
- let nh=0;for(const h of Object.keys(S.hex)){const [la,ln]=h3.cellToLatLng(h);if(inside(ln,la))nh++}
- const ps=P.filter(p=>p.iso===c&&inside(p.x,p.y)).sort((a,b)=>(S.mons[b.id]?1:0)-(S.mons[a.id]?1:0)||b.r-a.r),got=ps.filter(p=>S.mons[p.id]).length,gv=nh>0||got>0,man=!gv&&!!MAN().r[rk],v=gv||man,wi=!v&&!!W().r[rk],t=rtype(c)[0];
+ let nh=0;for(const h of Object.keys(S.hex)){const [la,ln]=h3.cellToLatLng(h);const q=celPais(la,ln);if(q?q===c&&(frBorde(la,ln)?regIdx(c,ln,la)===+ix:inside(ln,la)):inside(ln,la))nh++}
+ const ps=P.filter(p=>p.iso===c&&regIdx(c,p.x,p.y)===+ix).sort((a,b)=>(S.mons[b.id]?1:0)-(S.mons[a.id]?1:0)||b.r-a.r),got=ps.filter(p=>S.mons[p.id]).length,gv=nh>0||got>0,man=!gv&&!!MAN().r[rk],v=gv||man,wi=!v&&!!W().r[rk],t=rtype(c)[0];
  const acts=[];
  if(!gv)acts.push(man?['Quitar «Ya he estado»','btn alt',()=>unmarkRegion(rk)]:['Ya he estado','btn',()=>markRegion(c,rk,nm)]);
  if(!v)acts.push([wi?'★ Quitar de deseos':'☆ Quiero ir','btn alt',()=>wishR(rk,nm)]);
@@ -1153,12 +1181,19 @@ function regView(){if(S.ov!=='region'||!mapReady||map.getZoom()<2.6)return;const
 const rkey=(i,r)=>i+'~'+(r.f.properties.g||RGD[i].indexOf(r));
 const loadReg=i=>i in RGD?Promise.resolve():getJSON('map/regions/'+i+'.json',false).then(g=>{RGD[i]=g.features.map(f=>({f,polys:polysOf(f.geometry)})).filter(r=>r.polys.length);for(const r of RGD[i])r.b=bboxOf([r])}).catch(()=>{RGD[i]=[]});
 /* Qué provincia o estado hay en un punto del mapa (de cualquier país) */
+/* Provincia o región de un punto dentro de SU país. Los contornos de las regiones son sencillos: si pegado a la frontera el punto se queda fuera de todas, vale la más cercana */
+const HPR={};function regIdx(iso,x,y){const L=RGD[iso]||[];let k=L.findIndex(r=>x>=r.b[0]&&x<=r.b[2]&&y>=r.b[1]&&y<=r.b[3]&&inPolys(x,y,r.polys));if(k>=0)return k;let bd=.3;const cs=Math.cos(y*Math.PI/180);
+ L.forEach((r,n)=>{if(x<r.b[0]-bd/cs||x>r.b[2]+bd/cs||y<r.b[1]-bd||y>r.b[3]+bd)return;for(const p of r.polys)for(const g of p)for(let i=1;i<g.length;i++){const ax=(g[i-1][0]-x)*cs,ay=g[i-1][1]-y,ux=(g[i][0]-g[i-1][0])*cs,uy=g[i][1]-g[i-1][1],q=Math.max(0,Math.min(1,-(ax*ux+ay*uy)/((ux*ux+uy*uy)||1))),d=Math.hypot(ax+ux*q,ay+uy*q);if(d<bd){bd=d;k=n}}});return k}
+function porPais(cs){const por={},bor={},on=new Set(cs);for(const c of Object.keys(S.hex)){const [la,ln]=h3.cellToLatLng(c),i=celPais(la,ln)||'';if(i&&!on.has(i))continue;
+  if(i&&frBorde(la,ln)){if(!(c in HPR))HPR[c]=regIdx(i,ln,la);(bor[i]||(bor[i]=new Set())).add(HPR[c])}else(por[i]||(por[i]=[])).push([ln,la])}
+ for(const p of P)if(S.mons[p.id]&&on.has(p.iso))(bor[p.iso]||(bor[p.iso]=new Set())).add(regIdx(p.iso,p.x,p.y));
+ return (i,k,r)=>{const b=r.b,T=([x,y])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys);return !!(bor[i]&&bor[i].has(k))||(por[i]||[]).some(T)||(por['']||[]).some(T)}}
 async function regionAt(la,ln){const ct=countryAt(la,ln);if(!ct||!CI[ct.iso])return null;await loadReg(ct.iso);const L=RGD[ct.iso]||[];
- const i=L.findIndex(r=>ln>=r.b[0]&&ln<=r.b[2]&&la>=r.b[1]&&la<=r.b[3]&&inPolys(ln,la,r.polys));return i<0?{iso:ct.iso}:{iso:ct.iso,k:ct.iso+'~'+i}}
+ const i=regIdx(ct.iso,ln,la);return i<0?{iso:ct.iso}:{iso:ct.iso,k:ct.iso+'~'+i}}
 async function renderRegions(){if(regBusy){regAgain=true;return}regBusy=true;try{
  regN=Object.keys(S.ci).length;const wr=Object.keys(W().r),reg=S.ov==='region',cs=[...new Set([...Object.keys(S.ci),...wr.map(k=>k.split('~')[0]),...(reg?RGX:[])])];await Promise.all(cs.map(loadReg));
- const pts=Object.keys(S.hex).map(c=>{const [la,ln]=h3.cellToLatLng(c);return [ln,la]});for(const p of P)if(S.mons[p.id])pts.push([p.x,p.y]);
- const F=[];NRV=0;NRT=0;for(const k in RGC)delete RGC[k];const M=MAN().r,WR=W().r;for(const i of cs){const on=!!S.ci[i];for(const r of RGD[i]||[]){const rk=rkey(i,r),b=r.b,v=on&&(!!M[rk]||pts.some(([x,y])=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]&&inPolys(x,y,r.polys))),w=!v&&!!WR[rk];if(!on&&!w&&!reg)continue;if(on){NRT++;if(v)NRV++;const g=RGC[i]||(RGC[i]=[0,0]);g[1]++;if(v)g[0]++}F.push({type:'Feature',geometry:r.f.geometry,properties:{v,w,o:!on&&!w,n:r.f.properties.g||'',k:i+'~'+RGD[i].indexOf(r)}})}}
+ const pisa=porPais(cs);
+ const F=[];NRV=0;NRT=0;for(const k in RGC)delete RGC[k];const M=MAN().r,WR=W().r;for(const i of cs){const on=!!S.ci[i];for(const r of RGD[i]||[]){const rk=rkey(i,r),v=on&&(!!M[rk]||pisa(i,RGD[i].indexOf(r),r)),w=!v&&!!WR[rk];if(!on&&!w&&!reg)continue;if(on){NRT++;if(v)NRV++;const g=RGC[i]||(RGC[i]=[0,0]);g[1]++;if(v)g[0]++}F.push({type:'Feature',geometry:r.f.geometry,properties:{v,w,o:!on&&!w,n:r.f.properties.g||'',k:i+'~'+RGD[i].indexOf(r)}})}}
  const so=mapReady&&map.getSource('ovreg');so&&so.setData({type:'FeatureCollection',features:F});cstPaint();layPanel()}finally{regBusy=false;if(regAgain){regAgain=false;renderRegions()}}}
 /* Panel "Tu mapa": estilo, qué colorear y qué mostrar */
 const ICZ='<svg viewBox="0 0 24 24"><path d="M7 2.5l4 2.3v4.6l-4 2.3-4-2.3V4.8zm10 0l4 2.3v4.6l-4 2.3-4-2.3V4.8zm-5 9l4 2.3v4.6L12 20.7l-4-2.3v-4.6z"/></svg>',
@@ -1193,14 +1228,26 @@ function drawHud(){const l=lvl(S.xp),a=need(l),b=need(l+1);$('#lvn').textContent
  autoClaim();delete $('#tabMe').dataset.n;
  document.documentElement.style.setProperty('--paint',S.color)}
 function addXP(n){const a=lvl(S.xp);S.xp+=n;if(lvl(S.xp)>a)toast('¡Nivel '+lvl(S.xp)+'!');hud()}
-const C4={},pending=[];
-function checkCountry(c){const p4=h3.cellToParent(c,4);if(C4[p4])return;C4[p4]=1;const [la,ln]=h3.cellToLatLng(c);const ct=countryAt(la,ln);if(!ct||!ct.iso||ct.iso==='-99')return;if(S.ci[ct.iso]){if(MAN().c[ct.iso]){delete MAN().c[ct.iso];addXP(XPC);toast(cname(ct.iso)+' confirmado con GPS',XPC);save()}return}
+/* En qué país estás. Se mira en cada posición del GPS, no una vez por zona. Pegado a una frontera, donde el error del GPS podría cambiarte de país,
+   hacen falta varias posiciones seguidas dentro durante 45 segundos */
+const pending=[];let FQ=null;
+const miraPais=(la,ln,ac,t)=>{if(mapReady)checkCountry(la,ln,ac,t);else if(pending.length<3000)pending.push([la,ln,ac,t])};
+function checkCountry(la,ln,ac,t){const iso=paisEn(la,ln);if(!iso)return;if(S.ci[iso]&&!MAN().c[iso]){FQ=null;return}
+  const m=Math.max(30,Math.min(ac||60,1500))/111320,mo=m/Math.max(.05,Math.cos(la*Math.PI/180));t=t||Date.now();
+  if(![[m,0],[-m,0],[0,mo],[0,-mo]].every(([a,o])=>{const q=paisEn(la+a,ln+o);return !q||q===iso})){if(ac>150)return;if(!FQ||FQ.iso!==iso)FQ={iso,n:0,t};FQ.n++;if(FQ.n<4||t-FQ.t<45000)return}
+  FQ=null;const ct={iso};if(S.ci[iso]){delete MAN().c[iso];addXP(XPC);toast(cname(iso)+' confirmado con GPS',XPC);save();return}
   S.ci[ct.iso]=Date.now();addXP(XPC);updVisited();if(W().c[ct.iso])wishDone('c',cname(ct.iso));
   modal(`${FLAGS&&FLAGS[ct.iso]?flagImg(ct.iso,'fbig'):''}<h2>${esc(cname(ct.iso))}</h2><p>¡País nuevo! Ya has pisado ${Object.keys(S.ci).length}.</p><div class="reward">+300 XP</div>`,[['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(ct.iso)}],['Seguir','btn alt',null]])}
+/* Repaso, una sola vez por progreso: países por los que ya habías pasado y no se marcaron por el fallo de las fronteras. Solo añade; nunca quita */
+async function repasaPaises(){if(!FRON||!mapReady||S.frv===1)return;const s=S,w={};let t0=performance.now();
+  for(const c of Object.keys(S.hex)){const [la,ln]=h3.cellToLatLng(c),i=celPais(la,ln);if(i&&CI[i]&&!S.ci[i]&&paisEn(la,ln)===i)w[i]=(w[i]||0)+(firme(c,i)?2:1);
+    if(performance.now()-t0>12){await new Promise(r=>setTimeout(r,0));if(S!==s)return;t0=performance.now()}}
+  if(S!==s)return;const n=Object.keys(w).filter(i=>w[i]>=2&&!S.ci[i]);for(const i of n){S.ci[i]=Date.now();addXP(XPC);if(W().c[i])wishDone('c',cname(i))}S.frv=1;
+  if(n.length){updVisited();checkAch();toast((n.length>3?n.length+' países':n.map(cname).join(', '))+': ya habías estado y no se había marcado',XPC*n.length)}save()}
 function visit(c){
   const d=day(),n=S.hex[c]||0;S.hex[c]=n+1;d.v++;addHex(c);
   if(n===0){d.h++;addXP(5);
-    if(mapReady)checkCountry(c);else pending.push(c);
+    miraPais(S.pos[0],S.pos[1],60);
     if(isChest(c)&&!S.chests[c]){S.chests[c]=Date.now();d.ch++;const x=50+hsh(c+'x')%101;addXP(x);toast('Cofre abierto',x)}
   }else if(n>=5)d.rv=1;
   let un=0;const [cla,cln]=h3.cellToLatLng(c);for(const p of nearPlaces(cla,cln))if(!S.mons[p.id]&&hav([cla,cln],[p.y,p.x])<=radius(p)+60){S.mons[p.id]=Date.now();d.m++;addXP(RAR[p.r].xp);unlockModal(p);un++;if(W().p[p.id])wishDone('p',p.n)}
@@ -1237,7 +1284,7 @@ const TG=NATIVE&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin
 /* Pintar hexágonos: 'paint' (sí) o 'places' (no: solo se desbloquean lugares y países, casi sin gastar batería) */
 const GPM=()=>{if(S.gpsOff){S.gm='places';delete S.gpsOff}if(S.gm==='off')S.gm='places';if(S.gm!=='places')S.gm='paint';return S.gm};
 /* Sin pintar: solo mira el país y los lugares cercanos */
-function npFix(la,ln){S.pos=[la,ln];me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);if(mapReady)checkCountry(curCell);else pending.push(curCell);
+function npFix(la,ln,ac,t){S.pos=[la,ln];me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);miraPais(la,ln,ac||150,t);
  const d=day();let un=0;for(const p of nearPlaces(la,ln))if(!S.mons[p.id]&&hav([la,ln],[p.y,p.x])<=radius(p)+60){S.mons[p.id]=Date.now();d.m++;addXP(RAR[p.r].xp);unlockModal(p);un++;if(W().p[p.id])wishDone('p',p.n)}
  if(un){renderMons();wishStyle()}checkAch();save();hud()}
 /* En el móvil solo se pinta con el GPS (no se puede ir tocando el mapa). Tocar el mapa para caminar queda solo en el ordenador, para probar */
@@ -1254,7 +1301,7 @@ function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no 
 const AIR_KMH=380,AIR_ALT=6000,AIR_VZ=5,CALM_KMH=150,CALM_MS=180000,GAP_S=300;
 let altH=[],calm=0;
 function onFix(p){const {latitude:la,longitude:ln,accuracy:ac,altitude:al,speed:sp}=p.coords,pt=[la,ln],t=p.timestamp||Date.now();
-  if(GPM()==='places'){if(ac<=1500)npFix(la,ln);return}
+  if(GPM()==='places'){if(ac<=1500)npFix(la,ln,ac,t);return}
   if(ac>80){hint('Buscando mejor señal GPS');return}
   const alt=typeof al==='number'&&isFinite(al)?al:null,rep=typeof sp==='number'&&isFinite(sp)&&sp>=0?sp*3.6:null;
   if(S.air&&t-S.air>12*3600e3)S.air=0;
@@ -1263,15 +1310,15 @@ function onFix(p){const {latitude:la,longitude:ln,accuracy:ac,altitude:al,speed:
   const stay=m=>{S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);hint(m);save()};
   if(!lastFix){lastFix={pt,t};if((rep||0)>AIR_KMH||(alt!==null&&alt>AIR_ALT))S.air=t;if(followMe){document.body.classList.remove('globe');map.easeTo({center:[ln,la],zoom:16,duration:800})}
     if(S.air){stay('En avión no se pinta');return}
-    S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);visit(curCell);hint('Pintando por donde vas',2500);return}
+    S.pos=pt;me.setLngLat([ln,la]);curCell=h3.latLngToCell(la,ln,RES);visit(curCell);miraPais(la,ln,ac,t);hint('Pintando por donde vas',2500);return}
   const d=hav(lastFix.pt,pt),dt=(t-lastFix.t)/1000,comp=dt>0?d/dt*3.6:0,kmh=rep!==null?rep:comp;lastFix={pt,t};
   const air=kmh>AIR_KMH||(dt>=10&&comp>AIR_KMH)||(alt!==null&&alt>AIR_ALT)||(vz!==null&&Math.abs(vz)>AIR_VZ&&kmh>180);
   if(air){S.air=t;calm=0}else if(S.air){if(kmh<CALM_KMH){if(!calm)calm=t;if(t-calm>=CALM_MS){S.air=0;calm=0}}else calm=0}
   if(S.air){stay('En avión: no se pinta hasta que aterrices');return}
   /* Si el GPS ha estado apagado un rato (móvil sin batería, túnel largo), no se pinta la línea recta hasta donde estás ahora */
-  if(dt>GAP_S&&d>1000){S.pos=pt;me.setLngLat([ln,la]);const c=h3.latLngToCell(la,ln,RES);if(c!==curCell){curCell=c;visit(c)}return}
+  if(dt>GAP_S&&d>1000){S.pos=pt;me.setLngLat([ln,la]);const c=h3.latLngToCell(la,ln,RES);if(c!==curCell){curCell=c;visit(c)}miraPais(la,ln,ac,t);return}
   const car=kmh>25;if(car)hint('En coche o en tren: pintando el camino');else if($('#hint').textContent)hint('');
-  const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],d/n/1000)}
+  const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],d/n/1000);miraPais(la,ln,ac,t)}
 /* El botón de abajo a la derecha solo centra el mapa en ti (y enciende la ubicación si estaba apagada) */
 function gpsDenied(loud){gpsStop();if(!loud&&S.gpsNo)return;S.gpsNo=1;save();
  modal('<h2>Sin tu ubicación</h2><p>Sin ubicación el mapa no se pinta solo. Puedes activarla en Ajustes del iPhone, Privacidad, Localización.</p><p>Mientras tanto, marca a mano dónde has estado: toca un país o una provincia en el mapa y pulsa <b>Ya he estado</b>.</p>',TG?[['Abrir Ajustes','btn',()=>TG.openSettings()],['Entendido','btn alt',null]]:[['Entendido','btn',null]])}
@@ -1367,13 +1414,13 @@ async function lifeApply(pts,acts){
  const kmDays=new Set(Object.keys(S.days).filter(k=>S.days[k].km>0));
  const dd=k=>S.days[k]||(S.days[k]={h:0,km:0,ch:0,rv:0,m:0,v:0});
  const r={pts:n,nh:0,nc:[],nm:[],km:0,from:Infinity,to:0,wc:0,wp:0,again};
- const C4L={},done=new Set(),seenCD=new Set(),now=Date.now();let xp=0;
+ const FW={},done=new Set(),seenCD=new Set(),now=Date.now();let xp=0;
  const touch=(c,t)=>{const tt=t>0&&t<=now?t:now,dk=dkey(new Date(tt)),key=c+dk;if(seenCD.has(key))return;seenCD.add(key);
   const n0=S.hex[c]||0;S.hex[c]=n0+1;if(!n0){r.nh++;dd(dk).h++;xp+=5}
   if(t>0&&t<r.from)r.from=t;if(t>0&&t>r.to)r.to=t;
   if(done.has(c))return;done.add(c);const [la,ln]=h3.cellToLatLng(c);
-  const p4=h3.cellToParent(c,4);if(!(p4 in C4L)){const ct=countryAt(la,ln);C4L[p4]=ct&&ct.iso&&ct.iso!=='-99'?ct.iso:null}
-  const iso=C4L[p4];if(iso&&S.man&&S.man.c&&S.man.c[iso]){delete S.man.c[iso];xp+=XPC}if(iso&&(!S.ci[iso]||tt<S.ci[iso])){if(!S.ci[iso]){r.nc.push(iso);xp+=XPC;if(S.wish&&S.wish.c[iso])r.wc++}S.ci[iso]=tt}
+  let iso=celPais(la,ln);if(iso&&(!S.ci[iso]||(S.man&&S.man.c&&S.man.c[iso]))&&(paisEn(la,ln)!==iso||(!firme(c,iso)&&(FW[iso]=(FW[iso]||0)+1)<2)))iso=null;
+  if(iso&&S.man&&S.man.c&&S.man.c[iso]){delete S.man.c[iso];xp+=XPC}if(iso&&(!S.ci[iso]||tt<S.ci[iso])){if(!S.ci[iso]){r.nc.push(iso);xp+=XPC;if(S.wish&&S.wish.c[iso])r.wc++}S.ci[iso]=tt}
   for(const p of nearPlaces(la,ln))if(hav([la,ln],[p.y,p.x])<=radius(p)+60&&(!S.mons[p.id]||tt<S.mons[p.id])){if(!S.mons[p.id]){r.nm.push(p);xp+=RAR[p.r].xp;dd(dkey(new Date(tt))).m++;if(S.wish&&S.wish.p[p.id])r.wp++}S.mons[p.id]=tt}};
  let pv=-1,kmPts={};
  for(let q=0;q<n;q++){const i=sorted[q],la=pts[i*3],ln=pts[i*3+1],t=pts[i*3+2];
@@ -1389,7 +1436,7 @@ async function lifeApply(pts,acts){
  const KM=Object.keys(kmA).length?kmA:kmPts;
  if(!again)for(const dk in KM)if(!kmDays.has(dk)&&KM[dk]>0){dd(dk).km+=KM[dk];S.km+=KM[dk];r.km+=KM[dk]}
  S.imp[fp]=now;S.xp+=xp;r.xp=xp;
- dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];
+ dirtyHex=dirtyTerr=true;FQ=null;
  try{saveLocal()}catch(e){}
  if(mapReady){renderHex();renderMons();updVisited();renderRegions()}checkAch();hud();FC=null;
  return r}
@@ -1745,7 +1792,7 @@ function rkRows(){const p=PF(),rows=[{me:1,n:S.name,c:S.color,e:p.em,av:okAv(p.a
 function rkCard(r,i,nf){const c=CI[r.hm],nc=r.cs.length,t=NCT()||197,R=28,C=2*Math.PI*R,frac=Math.max(nc?.02:0,nc/t),pc=nc/t*100,pcs=pc>0&&pc<1?'&lt;1':Math.round(pc);
  const nco=new Set(r.cs.map(k=>CI[k].reg)).size,fl=nc?r.cs.slice(0,5).map(k=>flagImg(k,'wf')).join('')+(nc>5?`<span class="wf wmore">+${nc-5}</span>`:''):'<em>Aún sin países</em>';
  const sub=[r.me?esc(S.name):'',c?flagImg(r.hm,'')+esc(c.n):'',!r.me&&r.t&&ago(r.t)?ago(r.t):''].filter(Boolean).join(' · ');
- return `<button class="rkc${r.me?' rme':''}" style="--paint:${r.c}" ${r.me?'data-a="me"':`data-f="${r.u}"`}>
+ return `<button class="rkc${r.me?' rme':''}" style="--paint:${r.c}" ${r.me?'data-a="me"':`data-f="${esc(r.u)}"`}>
  <span class="rkh">${nf?`<span class="rkp hx${i<3?' p'+(i+1):''}">${i+1}</span>`:''}<span class="rav">${avIn(r)}</span>
   <span class="rkn"><b>${r.me?'Tú':esc(r.n)}</b><small>${sub}</small></span>${r.xp!=null?`<span class="rklv">Nv. ${lvl(r.xp)}</span>`:''}</span>
  <span class="wtop"><span class="dn"><svg class="donut" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" class="dbg"/>${frac?`<circle cx="33" cy="33" r="${R}" class="dfg" stroke-dasharray="${(frac*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 33 33)"/>`:''}</svg><b>${pcs}%</b><small>del mundo</small></span>
@@ -1803,7 +1850,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   ${canWalk()?`<div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>`:''}
   <div class="set"><b>Empezar de cero</b><div><button class="btn alt" data-a="reset" style="color:#e5484d">Borrar mi progreso</button></div></div>
  </details>
- <p class="mute" style="font-size:13px;margin-top:24px">Mapa: Natural Earth y OpenStreetMap. Lugares: UNESCO y Wikidata. Fotos: Wikimedia Commons, cada una con su autor y licencia en su página. Banderas: flag-icons.</p>`;
+ <p class="mute" style="font-size:13px;margin-top:24px">Mapa: Natural Earth y © colaboradores de OpenStreetMap (ODbL). Fronteras: OpenStreetMap y country-coder. Lugares: UNESCO y Wikidata. Fotos: Wikimedia Commons, cada una con su autor y licencia en su página. Banderas: flag-icons.</p>`;
  $('#sheetIn').onclick=e=>{const cl=e.target.closest('[data-claim]');if(cl){claim(cl.dataset.claim);return}
   const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}
@@ -1822,9 +1869,9 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   if(a==='share'){shareMe();return}
   if(a==='addf'){addFriendModal();return}
   if(a==='copy'){const t=JSON.stringify(S);$('#bk').value=t;$('#bk').select();try{navigator.clipboard.writeText(t).then(()=>toast('Código copiado'),()=>toast('Selecciona el texto y cópialo'))}catch(err){toast('Selecciona el texto y cópialo')}}
-  if(a==='load'){try{const o=JSON.parse($('#bk').value);if(!o||!o.hex)throw 0;modal('<h2>¿Cargar este progreso?</h2><p>Sustituirá al que tienes ahora en este dispositivo.</p>',[['Cargar','btn',()=>{S=fix(o);afterLoad();toast('Progreso cargado')}],['Cancelar','btn alt',null]])}catch(err){toast('Ese código no es válido')}}
+  if(a==='load'){try{const o=JSON.parse($('#bk').value);if(!o||!o.hex)throw 0;modal('<h2>¿Cargar este progreso?</h2><p>Sustituirá al que tienes ahora en este dispositivo.</p>',[['Cargar','btn',()=>{S=fix(copiaSegura(o,''));afterLoad();toast('Progreso cargado')}],['Cancelar','btn alt',null]])}catch(err){toast('Ese código no es válido')}}
   if(a==='reset')modal('<h2>¿Borrar todo?</h2><p>Perderás hexágonos, sellos, medallas y nivel. No se puede deshacer.</p>',[['Borrar todo','btn',()=>{S=fix({name:S.name,color:S.color,seen:1});afterLoad();toast('Progreso borrado')}],['Cancelar','btn alt',null]])}}
-function afterLoad(){migrate();dirtyHex=dirtyTerr=true;for(const k in C4)delete C4[k];curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);me.setLngLat([S.pos[1],S.pos[0]]);map.jumpTo({center:[S.pos[1],S.pos[0]],zoom:14.5});saveLocal();if(mapReady){renderMons();renderHex();updVisited()}hud();if(tab!=='map')openSheet(tab)}
+function afterLoad(){setTimeout(repasaPaises,900);migrate();dirtyHex=dirtyTerr=true;FQ=null;curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);me.setLngLat([S.pos[1],S.pos[0]]);map.jumpTo({center:[S.pos[1],S.pos[0]],zoom:14.5});saveLocal();if(mapReady){renderMons();renderHex();updVisited()}hud();if(tab!=='map')openSheet(tab)}
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(mOpen)nextModal();else if(tab!=='map')closeSheet()}});
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
