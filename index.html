@@ -613,6 +613,8 @@ ol.steps{text-align:left;padding-left:20px;margin:10px 0 14px;display:grid;gap:8
 <script src="config.js" onerror="window.TM_CONFIG=window.TM_CONFIG||{}"></script>
 <!-- Solo en la compilación de pruebas para iPhone (config.js con «pruebas: true»): franja «PRUEBAS» y panel de pruebas -->
 <script>if((window.TM_CONFIG||{}).pruebas)document.write('<script src="lib/pruebas.js"><\/script>')</script>
+<!-- Solo en las versiones de TestFlight (config.js con «diagnostico: true»): apartado «Prueba» dentro de Ajustes, con el registro del GPS -->
+<script>if((window.TM_CONFIG||{}).diagnostico)document.write('<script src="lib/diagnostico.js"><\/script>')</script>
 <script src="lib/almacen.js?v=2"></script>
 <!-- Código de la app. No se ejecuta aquí: lo arranca el script de abajo cuando ya ha leído los datos -->
 <script type="text/plain" id="tm-app">
@@ -637,17 +639,18 @@ let P=[],PI={},CI={},MIDX={},CPOLY=[],FLAGS=null;
 /* ---------- Estado ---------- */
 const KEY='youmap-v1';
 const blank=()=>({v:4,name:'Explorador',color:'#2e5bff',hex:{},mons:{},ci:{},xp:0,km:0,days:{},streak:0,best:0,last:'',ach:{},claimed:{},chests:{},flights:0,pos:[40.4169,-3.7035],seen:0,friends:{},uid:''});
-/* Datos que vienen de fuera (enlace de un amigo o copia pegada): solo se acepta lo que tiene la forma esperada, para que no puedan colar código */
-const UIDOK=/^[a-z0-9]{1,16}$/i,numO=(v,d)=>v!==null&&v!==''&&typeof v!=='boolean'&&Number.isFinite(+v)?+v:d;
-const IDOK=/^[\w.:-]{1,64}$/,listaId=(v,n)=>Array.isArray(v)?v.filter(k=>typeof k==='string'&&IDOK.test(k)).slice(0,n):[];
-function limpiaAmigo(u,f){if(!UIDOK.test(u)||!f||typeof f!=='object')return null;
- return {n:String(f.n||'Amigo').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(f.c)?f.c:'#14b8a6',xp:numO(f.xp,null),e:typeof f.e==='string'&&!/[<>"'&]/.test(f.e)?f.e.slice(0,12):'',hm:/^[A-Z]{2}$/.test(f.hm||'')?f.hm:'',ci:listaId(f.ci,300),m:listaId(f.m,20000),h:numO(f.h,0),km:numO(f.km,0),cc:numO(f.cc,null),pr:numO(f.pr,null),t:numO(f.t,0),at:numO(f.at,0)}}
-/* Copia pegada: fuera los signos con los que se escribe código (los nombres de regiones, con acentos, espacios o apóstrofos, se quedan). El nombre se deja igual, porque siempre se enseña como texto */
+/* Datos que vienen de fuera (enlace de un amigo o copia pegada): solo se acepta lo que tiene la forma esperada.
+   txtO y numO nunca dan error, venga lo que venga: si fix fallase al abrir, la app empezaría vacía */
+const txtO=v=>typeof v==='string'||typeof v==='number'?String(v):'',numO=(v,d)=>(typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(+v)?+v:d;
+const UIDOK=/^[a-z0-9]{1,16}$/i,COLOK=/^#[0-9a-f]{6}$/i,IDOK=/^[\w.:-]{1,64}$/,listaId=(v,n)=>Array.isArray(v)?v.filter(k=>typeof k==='string'&&IDOK.test(k)).slice(0,n):[];
+function limpiaAmigo(u,f){if(!UIDOK.test(u)||!f||typeof f!=='object')return null;const c=txtO(f.c),e=txtO(f.e),hm=txtO(f.hm);
+ return {n:(txtO(f.n)||'Amigo').slice(0,24),c:COLOK.test(c)?c:'#14b8a6',xp:numO(f.xp,null),e:/[<>"'&`]/.test(e)?'':e.slice(0,12),hm:/^[A-Z]{2}$/.test(hm)?hm:'',ci:listaId(f.ci,300),m:listaId(f.m,20000),h:numO(f.h,0),km:numO(f.km,0),cc:numO(f.cc,null),pr:numO(f.pr,null),t:numO(f.t,0),at:numO(f.at,0)}}
+/* Copia pegada: fuera los signos con los que se escribe código. Los nombres de regiones (acentos, espacios, apóstrofos, &) se quedan, y tu nombre también, porque siempre se enseña como texto */
 function copiaSegura(v,k){if(typeof v==='string')return k==='name'||k==='n'?v.slice(0,40):v.replace(/[<>"`]/g,'');if(Array.isArray(v))return v.map(x=>copiaSegura(x,''));
  if(v&&typeof v==='object'){const o={};for(const q of Object.keys(v))if(!/[<>"`]/.test(q)&&q!=='__proto__')o[q]=copiaSegura(v[q],q);return o}return v}
 const fix=o=>{const s=Object.assign(blank(),o&&typeof o==='object'?o:{});if(s.color==='#ff5a3c')s.color='#2e5bff';
- if(!/^#[0-9a-f]{6}$/i.test(s.color))s.color='#2e5bff';if(!UIDOK.test(s.uid))s.uid='';
- for(const k of ['xp','km','streak','best','flights'])if(typeof s[k]!=='number'||!Number.isFinite(s[k]))s[k]=+s[k]||0;
+ if(!COLOK.test(txtO(s.color)))s.color='#2e5bff';if(!UIDOK.test(txtO(s.uid)))s.uid='';
+ for(const k of ['xp','km','streak','best','flights'])s[k]=numO(s[k],0);
  const F=s.friends&&typeof s.friends==='object'?s.friends:{};s.friends={};for(const u of Object.keys(F)){const f=limpiaAmigo(u,F[u]);if(f)s.friends[u]=f}
  return s};
 /* Arranque seguro. Si lo guardado no se puede leer o está dañado NO se empieza como usuario nuevo: se trabaja solo en
@@ -1181,7 +1184,7 @@ async function shareMe(){const url=await myLink();const txt='Mira mi mapa en Tra
 async function addFriend(text){const m=String(text||'').match(/amigo=([A-Za-z0-9_-]+)/)||String(text||'').trim().match(/^([01][A-Za-z0-9_-]{10,})$/);if(!m)throw new Error('code');
  if(m[1].length>4e5)throw new Error('code');
  const o=JSON.parse(await unzipStr(m[1]));if(!o||typeof o.u!=='string'||!UIDOK.test(o.u)||!Array.isArray(o.ci))throw new Error('code');if(o.u===S.uid)return 'self';
- const f=limpiaAmigo(o.u,{...o,xp:o.x,t:+o.t||Date.now(),at:Date.now()});if(!(f.xp>=0))f.xp=null;if(!EMOS.includes(f.e))f.e='';S.friends[o.u]=f;save();return o.u}
+ const f=limpiaAmigo(o.u,{...o,xp:o.x,t:numO(o.t,0)||Date.now(),at:Date.now()});if(!(f.xp>=0))f.xp=null;if(!EMOS.includes(f.e))f.e='';S.friends[o.u]=f;save();return o.u}
 async function checkFriendHash(){if(!/amigo=/.test(location.hash))return;const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
  try{const u=await addFriend(h);if(u==='self'){toast('Ese enlace es de tu propio mapa');return}
   modal(`<h2>${esc(S.friends[u].n)} ya está en tus amigos</h2><p>Mira en qué países y monumentos coincidís.</p>`,[['Comparar','btn',()=>{openSheet('rank');rCompare(u)}],['Ahora no','btn alt',null]])}catch(e){toast('Ese enlace no es válido')}}
@@ -1504,7 +1507,7 @@ async function tgLote(){const g=S.gq||{};let r;
  if(r.more){tgMas=true;await espera(0)}
  return true}
 function tgPunto(p){const h=Date.now();FIXT=p.t>0&&p.t<=h+60000?p.t:h;
- try{if(p.np)npFix(p.la,p.ln);else onFix({coords:{latitude:p.la,longitude:p.ln,accuracy:p.ac,altitude:p.al==null?null:p.al,speed:p.sp==null?null:p.sp},timestamp:p.t});
+ try{if(p.np)npFix(p.la,p.ln,p.ac,p.t);else onFix({coords:{latitude:p.la,longitude:p.ln,accuracy:p.ac,altitude:p.al==null?null:p.al,speed:p.sp==null?null:p.sp},timestamp:p.t});
   if(today()!==dkey(new Date(h)))autoClaim()}                      /* misiones de los días con la app cerrada */
  finally{FIXT=0}}
 /* plugin anterior, sin acuse de recibo */

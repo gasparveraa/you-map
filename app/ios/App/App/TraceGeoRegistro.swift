@@ -91,8 +91,8 @@ final class TraceGeoCuaderno {
 #if canImport(UIKit)
 
 /*
- Registro de lo que hace el GPS. SOLO en la compilación de pruebas (identificador que termina en «.pruebas»):
- en la app normal no escribe ni guarda nada.
+ Registro de lo que hace el GPS. SOLO en la compilación de pruebas (identificador que termina en «.pruebas») y en las
+ versiones de TestFlight (su receta pone TMDiagnostico en Info.plist): en la app de la App Store no escribe ni guarda nada.
 
  Apunta cuándo se abre la app, si iOS la ha despertado, cuándo se enciende y se apaga el GPS, el permiso, si el
  móvil está bloqueado y la batería. NO guarda coordenadas ni nombres: solo cuántos puntos llegan.
@@ -104,6 +104,7 @@ final class TraceGeoRegistro {
     static let shared = TraceGeoRegistro()
 
     let activo = (Bundle.main.bundleIdentifier ?? "").hasSuffix(".pruebas")
+        || (Bundle.main.object(forInfoDictionaryKey: "TMDiagnostico") as? Bool) == true
     private lazy var cuaderno = TraceGeoCuaderno(carpeta: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0])
     private var ultimoPunto: Date?
     private var observadores: [NSObjectProtocol] = []
