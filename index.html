@@ -623,7 +623,7 @@ const BOOT=window.__TM_BOOT;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=0)=>Number(n).toLocaleString('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d});
-const BASE=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
+const BASE=new URL('.',location.href).href; /* en el iPhone la dirección es capacitor://localhost, sin barra al final */
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 
 /* ---------- Catálogo ---------- */
