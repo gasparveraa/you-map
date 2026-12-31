@@ -37,7 +37,7 @@
 </style>
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
-:root{color-scheme:light dark;--sea:light-dark(#bcd5f2,#0e1622);--card:light-dark(#fff,#1b1e26);--soft:light-dark(#f1f3f6,#262a33);--ink:light-dark(#1a1c22,#f2f3f6);--mute:light-dark(#6b7385,#9aa2b1);--line:light-dark(#e6e9ee,#2f3440);--paint:#2e5bff;--sun:#ffd60a;--sunink:#2a2300;--hd:Unbounded,system-ui,sans-serif;--sh:0 8px 28px light-dark(rgba(26,28,34,.16),rgba(0,0,0,.5));--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--nb:max(calc(var(--sb) - 20px),8px)}
+:root{color-scheme:light dark;--sea:light-dark(#bcd5f2,#0e1622);--card:light-dark(#fff,#1b1e26);--soft:light-dark(#f1f3f6,#262a33);--ink:light-dark(#1a1c22,#f2f3f6);--mute:light-dark(#6b7385,#9aa2b1);--line:light-dark(#e6e9ee,#2f3440);--paint:#2e5bff;--sun:#ffd60a;--sunink:#2a2300;--hd:Unbounded,system-ui,sans-serif;--sh:0 8px 28px light-dark(rgba(26,28,34,.16),rgba(0,0,0,.5));--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--nb:max(calc(var(--sb) - 7px),20px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -195,9 +195,9 @@ body.globe #loc{opacity:0;pointer-events:none}
 #cpan .rbadge{margin:0 2px 10px}#cpan .rnums{margin-bottom:12px}
 .cpb{display:grid;grid-template-columns:1fr auto;gap:8px}.cpb.c2{grid-template-columns:1fr 1fr}.cpn{margin:10px 2px 0;font-size:13px;color:var(--mute);font-weight:600}.cpb .btn{margin:0;height:48px;white-space:nowrap;font-size:15px;padding:0 12px}.cpb .btn.alt{padding:0 16px}
 #world{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--nb));z-index:790;width:min(calc(100% - 28px),420px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px;align-items:center;background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:12px;animation:up .35s}
-/* Créditos del mapa: siempre a la vista, justo encima de lo que haya abajo (tarjeta, botones o barra) */
-#mcred{position:fixed;left:14px;width:max-content;bottom:calc(84px + var(--nb));z-index:785;max-width:calc(100% - 90px);display:flex;align-items:center;gap:4px;color:#fff;font:600 8px/1.2 Figtree,system-ui,sans-serif;text-shadow:0 0 3px rgba(0,0,0,.9),0 0 1px #000}
-#mcred[hidden]{display:none}#mcred span{order:2}#mcred b{font-weight:inherit}#mcred.min b{display:none}#mcred i{font-style:normal;white-space:nowrap}#mcred a{color:#fff;text-decoration:none}
+/* Créditos del mapa: una sola línea fija en el borde de abajo, entre la barra y el final de la pantalla */
+#mcred{position:fixed;left:0;right:0;bottom:calc(var(--nb) - 14px);z-index:785;height:12px;display:flex;justify-content:center;align-items:center;white-space:nowrap;pointer-events:none;gap:4px;color:#fff;font:600 8px/1.2 Figtree,system-ui,sans-serif;text-shadow:0 0 3px rgba(0,0,0,.9),0 0 1px #000}
+#mcred[hidden]{display:none}#mcred span{order:2}#mcred a,#mcred button{pointer-events:auto}#mcred b{font-weight:inherit}#mcred.min b{display:none}#mcred i{font-style:normal;white-space:nowrap}#mcred a{color:#fff;text-decoration:none}
 #mcred .mci{order:1;position:relative;flex:none;width:12px;height:12px;border-radius:50%;border:0;padding:0;background:rgba(10,14,26,.45);color:#fff;font:800 8px/12px Figtree,system-ui,sans-serif;cursor:pointer}#mcred .mci::after{content:'';position:absolute;inset:-14px}
 .legal{margin-top:12px;font-size:15px;line-height:1.5}.legal a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}
 #world[hidden]{display:none}
@@ -791,15 +791,12 @@ function mapCred(){if(!mapReady)return '';const a=(u,t)=>`<a href="${u}" target=
  if(ofm){if(!sat)o.push(a('https://openfreemap.org','OpenFreeMap'));o.push(a('https://openmaptiles.org','© OpenMapTiles'),a(OSMC,'© OpenStreetMap'))}
  return o.map((x,i)=>x[0]==='!'?`<i>${x.slice(1)}</i>`:`<b>${i?' · ':''}<i>${x}</i></b>`).join('')}
 /* Los créditos se ven enteros 5 segundos y se pliegan en la ⓘ (abre Créditos, que también está en Perfil). En satélite queda siempre a la
-   vista quién hace las imágenes: Esri lo exige en el propio mapa; «Powered by Esri» y OpenStreetMap sí pueden ir tras el botón.
-   Se coloca justo encima de lo que tenga debajo (barra, tarjeta, paneles, botones o avisos) */
+   vista quién hace las imágenes: Esri lo exige en el propio mapa; «Powered by Esri» y OpenStreetMap sí pueden ir tras el botón. */
 let mcLast=null,mcT=0;
 function credTick(){const el=$('#mcred');if(!el||$('#load'))return;const h=mapCred();
  if(h!==mcLast){mcLast=h;el.firstChild.innerHTML=h;el.hidden=!h;mcT=Date.now()}if(el.hidden)return;
- el.classList.toggle('min',Date.now()-mcT>5000);
- const w=el.getBoundingClientRect();let y=innerHeight;for(const q of ['#nav','#world','#cpan','#loc','#hint']){const e=$(q);if(!e||e.hidden)continue;const cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)continue;const r=e.getBoundingClientRect();if(r.height<1||r.top>=innerHeight||r.bottom<=0||r.right<w.left||r.left>w.right)continue;y=Math.min(y,r.top)}
- const b=Math.round(Math.max(0,innerHeight-y+2))+'px';if(el.style.bottom!==b)el.style.bottom=b}
-$('#mcred .mci').onclick=()=>credits();setInterval(credTick,400);addEventListener('resize',credTick);
+ el.classList.toggle('min',Date.now()-mcT>5000);}
+$('#mcred .mci').onclick=()=>credits();setInterval(credTick,400);
 let mapReady=false,online=false,curCell=h3.latLngToCell(S.pos[0],S.pos[1],RES);
 const meEl=document.createElement('div');meEl.className='me';
 const me=HASGL?new maplibregl.Marker({element:meEl}).setLngLat([S.pos[1],S.pos[0]]).addTo(map):{setLngLat(){return this}};
