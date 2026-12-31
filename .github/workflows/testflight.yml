@@ -27,7 +27,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     env:
-      COMMIT: 1eb71cc71c4bfe3fc1991e9c0c3f4be456a9a4b5
+      COMMIT: d903a1233679829a7ae2af920f1a62de453d5ef9
       COMPILACION: ${{ github.run_number }}.${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +47,7 @@ jobs:
       - name: Código exacto que se compila (commit fijo), en una carpeta aparte
         uses: actions/checkout@v4
         with:
-          ref: 1eb71cc71c4bfe3fc1991e9c0c3f4be456a9a4b5
+          ref: d903a1233679829a7ae2af920f1a62de453d5ef9
           path: codigo
       - name: Comprobar el commit
         run: |
