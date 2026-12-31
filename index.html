@@ -1414,7 +1414,8 @@ for(const m of MONS){map.on('mouseenter',m,()=>map.getCanvas().style.cursor='poi
 let gpsId=null,lastFix=null;
 /* Dentro de la app de iPhone (Capacitor) se usa el GPS nativo, que sigue pintando con la app cerrada o el móvil bloqueado */
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
-const TG=NATIVE&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('TraceGeo'):null,BGGEO=TG;
+/* El iPhone deja el GPS nativo en Capacitor.Plugins. registerPlugin solo existe si se carga @capacitor/core, y esta app no lo lleva */
+const TG=NATIVE?((window.Capacitor.Plugins||{}).TraceGeo||(window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('TraceGeo'):null)):null,BGGEO=TG;
 /* Pintar hexágonos: 'paint' (sí) o 'places' (no: solo se desbloquean lugares y países, casi sin gastar batería) */
 const GPM=()=>{if(S.gpsOff){S.gm='places';delete S.gpsOff}if(S.gm==='off')S.gm='places';if(S.gm!=='places')S.gm='paint';return S.gm};
 /* Sin pintar: solo mira el país y los lugares cercanos */

@@ -8,9 +8,10 @@ import Capacitor
 
  - Si te mueves: GPS con precisión de unos 10 m y una posición cada 30 m andando
    (cada 120 m en coche o tren). Los hexágonos miden unos 170 m de lado, así que no hace falta más.
- - Si llevas 3 minutos sin moverte: el GPS se apaga. El iPhone vigila un círculo de 150 m
-   a tu alrededor con las antenas de móvil y wifi (casi no gasta) y, al salir de él, vuelve a encender el GPS.
- - Con el modo ahorro de energía del iPhone, las posiciones se piden aún más espaciadas.
+ - Si llevas 3 minutos sin moverte: pasa a vigilar con precisión de 100 m (sobre todo wifi y antenas), sin dormirse del todo.
+   Vuelve al GPS con el primer aviso de que te has movido, venga de donde venga: esa vigilancia, un círculo de 150 m
+   o el aviso de iOS de cambio grande de sitio. Un aviso poco preciso también vale para despertar, pero no se pinta.
+ - Con el modo ahorro de energía del iPhone, las posiciones se piden más espaciadas, pero igual de precisas.
  - Las posiciones se guardan aquí, en el móvil, aunque la web de dentro de la app esté dormida
    o la app cerrada. Al abrir la app, la web las recoge todas y pinta los hexágonos.
 
@@ -220,10 +221,11 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     // MARK: - Moverse y estar quieto
 
     private func goMoving() {
+        let vigilaba = still
         still = false
         for r in lm.monitoredRegions where r.identifier == stillRegionId { lm.stopMonitoring(for: r) }
         applyAccuracy()
-        if !updating {
+        if !updating || vigilaba {
             lm.startUpdatingLocation(); updating = true
             TraceGeoRegistro.shared.apunta("GPS ENCENDIDO")
         }
@@ -235,9 +237,12 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         // Solo con permiso "Siempre": la vigilancia del círculo necesita ese permiso para despertar la app
         guard mode == "paint", lm.authorizationStatus == .authorizedAlways else { return }
         still = true
+        fast = false
+        anchor = loc
         stillTimer?.invalidate(); stillTimer = nil
-        lm.stopUpdatingLocation(); updating = false
-        TraceGeoRegistro.shared.apunta("GPS APAGADO: 3 minutos quieto; vigila un círculo de 150 m")
+        // No se para del todo: si se parase, iOS dormiría la app y todo dependería de que avisara a tiempo
+        applyAccuracy()
+        TraceGeoRegistro.shared.apunta("GPS EN REPOSO: 3 minutos quieto; vigila con poca precisión y un círculo de 150 m")
         let region = CLCircularRegion(center: loc.coordinate, radius: 150, identifier: stillRegionId)
         region.notifyOnExit = true
         region.notifyOnEntry = false
@@ -256,13 +261,14 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
 
     private func applyAccuracy() {
         let low = ProcessInfo.processInfo.isLowPowerModeEnabled
-        if fast {
+        if still {
             lm.desiredAccuracy = kCLLocationAccuracyHundredMeters
-            lm.distanceFilter = low ? 250 : 120
-        } else {
-            lm.desiredAccuracy = low ? kCLLocationAccuracyHundredMeters : kCLLocationAccuracyNearestTenMeters
-            lm.distanceFilter = low ? 60 : 30
+            lm.distanceFilter = 50
+            return
         }
+        // Con menos precisión llegan puntos de más de 80 m de error, que la app no pinta
+        lm.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        lm.distanceFilter = fast ? (low ? 250 : 120) : (low ? 60 : 30)
     }
 
     @objc private func powerChanged() {
@@ -285,8 +291,16 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         var added: [[String: Any]] = []
         for loc in locations {
             let acc = loc.horizontalAccuracy
-            guard acc >= 0, acc <= 100 else { continue }
-            if still && mode != "off" { goMoving() }
+            guard acc >= 0 else { continue }
+            if still {
+                // En reposo cualquier posición sirve para saber si te has movido, aunque no sea precisa
+                guard mode != "off", abs(loc.timestamp.timeIntervalSinceNow) < 120, let a = anchor else { continue }
+                let d = loc.distance(from: a)
+                guard d > max(100, min(acc, 500)) else { continue }
+                TraceGeoRegistro.shared.apunta("te has movido (precisión \(Int(acc)) m)")
+                goMoving()
+            }
+            guard acc <= 100 else { continue }
             let jitter = max(50, acc)
             if let a = anchor, loc.distance(from: a) < jitter {
                 // quieto: el GPS baila unos metros, no cuenta como moverse
