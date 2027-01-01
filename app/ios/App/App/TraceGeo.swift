@@ -6,8 +6,11 @@ import Capacitor
 /*
  GPS de Trace Map que gasta poca batería.
 
- - Si te mueves: GPS con precisión de unos 10 m y una posición cada 30 m andando
+ - Si te mueves: GPS con precisión de unos 10 m. Se guarda una posición cada 30 m andando
    (cada 120 m en coche o tren). Los hexágonos miden unos 170 m de lado, así que no hace falta más.
+ - El iPhone NO filtra por distancia (distanceFilter): desde iOS 16.4, con ese filtro y los avisos de cambio grande de
+   sitio a la vez, iOS duerme la app en segundo plano y el camino sale a trozos. El filtro se hace aquí (tocaGuardar).
+   https://developer.apple.com/forums/thread/726945
  - Si llevas 3 minutos sin moverte: pasa a vigilar con precisión de 100 m (sobre todo wifi y antenas), sin dormirse del todo.
    Vuelve al GPS con el primer aviso de que te has movido, venga de donde venga: esa vigilancia, un círculo de 150 m
    o el aviso de iOS de cambio grande de sitio. Un aviso poco preciso también vale para despertar, pero no se pinta.
@@ -33,6 +36,9 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     private var still = false
     private var fast = false
     private var anchor: CLLocation?
+    private var guardado: CLLocation?       // último punto guardado
+    private var enFondo = false             // las posiciones se pidieron con la app en segundo plano
+    private var recibidas = 0, pulso = Date()
     private var anchorTime = Date()
     private var stillTimer: Timer?
     private let lista: TraceGeoLista
@@ -59,6 +65,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         lm.pausesLocationUpdatesAutomatically = false
         loadPlaces()
         NotificationCenter.default.addObserver(self, selector: #selector(powerChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(enPantalla), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(unlocked), name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
     }
 
@@ -69,6 +76,20 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         guard mode == "off", let m = defaults.string(forKey: "tracegeo.mode"), m != "off" else { return }
         TraceGeoRegistro.shared.apunta("GPS: se recupera tras el primer desbloqueo")
         start(mode: m)
+    }
+
+    // iOS solo mantiene sin cortes las posiciones pedidas con la app en pantalla: si se pidieron en segundo plano, se piden otra vez
+    @objc private func enPantalla() {
+        guard enFondo, updating, mode == "paint" else { return }
+        lm.stopUpdatingLocation()
+        enciende()
+    }
+
+    private func enciende() {
+        enFondo = UIApplication.shared.applicationState != .active
+        // Si la app la ha despertado iOS, sin este indicador las posiciones se cortan a los pocos segundos. Se quita al abrir la app
+        lm.showsBackgroundLocationIndicator = enFondo
+        lm.startUpdatingLocation(); updating = true
     }
 
     // Al arrancar la app (también cuando iOS la despierta en segundo plano) se sigue donde se quedó
@@ -95,7 +116,6 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
             onAuth?(authString())
             return
         }
-        lm.showsBackgroundLocationIndicator = false
         if st == .authorizedAlways {
             // Despierta la app cuando te mueves bastante, aunque esté cerrada
             lm.startMonitoringSignificantLocationChanges()
@@ -103,6 +123,7 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
             lm.stopMonitoringSignificantLocationChanges()
         }
         if m == "places" {
+            lm.showsBackgroundLocationIndicator = false
             // Sin GPS: solo antenas (cambios grandes de sitio y círculos alrededor de los lugares)
             stillTimer?.invalidate(); stillTimer = nil
             for r in lm.monitoredRegions where r.identifier == stillRegionId { lm.stopMonitoring(for: r) }
@@ -225,10 +246,8 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
         still = false
         for r in lm.monitoredRegions where r.identifier == stillRegionId { lm.stopMonitoring(for: r) }
         applyAccuracy()
-        if !updating || vigilaba {
-            lm.startUpdatingLocation(); updating = true
-            TraceGeoRegistro.shared.apunta("GPS ENCENDIDO")
-        }
+        if !updating { enciende(); TraceGeoRegistro.shared.apunta("GPS ENCENDIDO") }
+        else if vigilaba { TraceGeoRegistro.shared.apunta("GPS a toda precisión") }
         anchorTime = Date()
         scheduleStillCheck()
     }
@@ -260,15 +279,17 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     }
 
     private func applyAccuracy() {
+        // Nunca menos de 100 m de precisión ni con filtro de distancia: iOS dormiría la app (ver arriba)
+        lm.distanceFilter = kCLDistanceFilterNone
+        lm.desiredAccuracy = still ? kCLLocationAccuracyHundredMeters : kCLLocationAccuracyNearestTenMeters
+    }
+
+    // Guarda un punto solo si te has alejado bastante del anterior. Cuanto peor es la señal, más lejos tiene que estar
+    private func tocaGuardar(_ loc: CLLocation) -> Bool {
+        guard let g = guardado else { return true }
         let low = ProcessInfo.processInfo.isLowPowerModeEnabled
-        if still {
-            lm.desiredAccuracy = kCLLocationAccuracyHundredMeters
-            lm.distanceFilter = 50
-            return
-        }
-        // Con menos precisión llegan puntos de más de 80 m de error, que la app no pinta
-        lm.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-        lm.distanceFilter = fast ? (low ? 250 : 120) : (low ? 60 : 30)
+        let paso: Double = fast ? (low ? 250 : 120) : (low ? 60 : 30)
+        return loc.distance(from: g) >= max(paso, loc.horizontalAccuracy)
     }
 
     @objc private func powerChanged() {
@@ -287,6 +308,11 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
             }
             refreshPlaceRegions(around: loc)
             return
+        }
+        recibidas += locations.count
+        if Date().timeIntervalSince(pulso) >= 600 {
+            TraceGeoRegistro.shared.apunta("sigue despierta: \(recibidas) posiciones del iPhone en \(Int(Date().timeIntervalSince(pulso) / 60)) min\(still ? ", en reposo" : "")")
+            pulso = Date(); recibidas = 0
         }
         var added: [[String: Any]] = []
         for loc in locations {
@@ -310,7 +336,9 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
             }
             let kmh = loc.speed >= 0 ? loc.speed * 3.6 : -1
             let nowFast = kmh > 30
-            if nowFast != fast { fast = nowFast; applyAccuracy() }
+            fast = nowFast
+            guard tocaGuardar(loc) else { continue }
+            guardado = loc
             var p: [String: Any] = [
                 "la": loc.coordinate.latitude,
                 "ln": loc.coordinate.longitude,

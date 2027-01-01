@@ -1415,7 +1415,7 @@ let gpsId=null,lastFix=null;
 /* Dentro de la app de iPhone (Capacitor) se usa el GPS nativo, que sigue pintando con la app cerrada o el móvil bloqueado */
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 /* El iPhone deja el GPS nativo en Capacitor.Plugins. registerPlugin solo existe si se carga @capacitor/core, y esta app no lo lleva */
-const TG=NATIVE?((window.Capacitor.Plugins||{}).TraceGeo||(window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('TraceGeo'):null)):null,BGGEO=TG;
+const TG=NATIVE?((window.Capacitor.Plugins||{}).TraceGeo||(window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('TraceGeo'):null)):null,BGGEO=TG;window.TM_GPS=TG?'nativo':'web';
 /* Pintar hexágonos: 'paint' (sí) o 'places' (no: solo se desbloquean lugares y países, casi sin gastar batería) */
 const GPM=()=>{if(S.gpsOff){S.gm='places';delete S.gpsOff}if(S.gm==='off')S.gm='places';if(S.gm!=='places')S.gm='paint';return S.gm};
 /* Sin pintar: solo mira el país y los lugares cercanos */
@@ -1433,7 +1433,7 @@ function gpsFail(){gpsStop();modal('<h2>No hay GPS aquí</h2><p>Esta ventana no 
    - o sube o baja muy rápido (más de 5 m/s) yendo a más de 180 km/h, como al despegar.
    Al detectar un avión no pinta hasta que lleva 3 minutos por debajo de 150 km/h: así tampoco pinta la bajada al aeropuerto.
    Sin internet el GPS sigue funcionando y todo se guarda en el móvil */
-const AIR_KMH=380,AIR_ALT=6000,AIR_VZ=5,CALM_KMH=150,CALM_MS=180000,GAP_S=300;
+const AIR_KMH=380,AIR_ALT=6000,AIR_VZ=5,CALM_KMH=150,CALM_MS=180000,GAP_S=90,GAP_M=400;
 let altH=[],calm=0;
 function onFix(p){if(ST.imp){(ST.fixCola=ST.fixCola||[]).push(p);if(ST.fixCola.length>2000)ST.fixCola.shift();return}const {latitude:la,longitude:ln,accuracy:ac,altitude:al,speed:sp}=p.coords,pt=[la,ln],t=p.timestamp||Date.now();
   if(GPM()==='places'){if(ac<=1500)npFix(la,ln,ac,t);return}
@@ -1450,8 +1450,8 @@ function onFix(p){if(ST.imp){(ST.fixCola=ST.fixCola||[]).push(p);if(ST.fixCola.l
   const air=kmh>AIR_KMH||(dt>=10&&comp>AIR_KMH)||(alt!==null&&alt>AIR_ALT)||(vz!==null&&Math.abs(vz)>AIR_VZ&&kmh>180);
   if(air){S.air=t;calm=0}else if(S.air){if(kmh<CALM_KMH){if(!calm)calm=t;if(t-calm>=CALM_MS){S.air=0;calm=0}}else calm=0}
   if(S.air){stay('En avión: no se pinta hasta que aterrices');return}
-  /* Si el GPS ha estado apagado un rato (móvil sin batería, túnel largo), no se pinta la línea recta hasta donde estás ahora */
-  if(dt>GAP_S&&d>1000){S.pos=pt;me.setLngLat([ln,la]);const c=h3.latLngToCell(la,ln,RES);if(c!==curCell){curCell=c;visit(c)}miraPais(la,ln,ac,t);return}
+  /* Si faltan puntos (móvil sin batería, túnel, app dormida), no se pinta una línea recta inventada hasta donde estás ahora */
+  if(dt>GAP_S&&d>GAP_M){S.pos=pt;me.setLngLat([ln,la]);const c=h3.latLngToCell(la,ln,RES);if(c!==curCell){curCell=c;visit(c)}miraPais(la,ln,ac,t);return}
   const car=kmh>25;if(car)hint('En coche o en tren: pintando el camino');else if($('#hint').textContent)hint('');
   const from=S.pos.slice(),n=Math.max(1,Math.ceil(d/15));for(let i=1;i<=n;i++)moveTo([from[0]+(la-from[0])*i/n,from[1]+(ln-from[1])*i/n],d/n/1000);miraPais(la,ln,ac,t)}
 /* El botón de abajo a la derecha solo centra el mapa en ti (y enciende la ubicación si estaba apagada) */
