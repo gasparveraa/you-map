@@ -128,7 +128,7 @@ SIN_IDB = "Object.defineProperty(window, 'indexedDB', { value: undefined, config
 
 # Campos que la propia app cambia al arrancar o al ver que no hay GPS, igual que antes de esta etapa
 # (no los cambia la migración: M2 comprueba que la copia migrada es idéntica al original)
-AJUSTES_APP = {'ov', 'lf', 'clean', 'cst', 'sky', 'skyk', 'ctry', 'ci', 'gpsOff', 'gm', 'hr', 'gps'}
+AJUSTES_APP = {'ov', 'lf', 'clean', 'cst', 'sky', 'skyk', 'ctry', 'ci', 'gpsOff', 'gm', 'hr', 'gps', 'frv', 'cer', 'av'}   # frv: repaso de fronteras hecho; cer y av: explicación vista y aviso al cerrar
 
 def C(nombre, esperado, obtenido, ok):
     return {'comprobacion': nombre, 'esperado': esperado, 'obtenido': obtenido, 'estado': 'CORRECTO' if ok else 'FALLA'}
@@ -142,7 +142,7 @@ def estado_rico(base):
         'mons': {'Q1': t, 'Q2': t + 1, 'sagradafamilia': t + 2}, 'ci': {'ES': t, 'FR': t + 5, 'PT': t + 9},
         'ach': {'k1': t, 'h100': t + 3}, 'claimed': {'2026-12-20': ['m1', 'm2'], '2026-12-21': ['m3']}, 'chests': {list(o['hex'])[0]: t},
         'days': {'2026-12-19': {'h': 10, 'km': 3.2, 'ch': 1, 'rv': 2, 'm': 1, 'v': 12}, '2026-12-20': {'h': 5, 'km': 1.1, 'ch': 0, 'rv': 0, 'm': 0, 'v': 5}},
-        'friends': {'abc123': {'n': 'Ana ñ', 'c': '#14b8a6', 'xp': 500, 'e': '', 'hm': 'ES', 'ci': ['ES', 'IT'], 'm': ['Q1'], 'h': 40, 'km': 12, 'cc': None, 'pr': None}},
+        'friends': {'abc123': {'n': 'Ana ñ', 'c': '#14b8a6', 'xp': 500, 'e': '', 'hm': 'ES', 'ci': ['ES', 'IT'], 'm': ['Q1'], 'h': 40, 'km': 12, 'cc': None, 'pr': None, 't': 0, 'at': 0}},
         'imp': {'1200~1700000000000~1700500000000': t}, 'wish': {'c': {'JP': 1}, 'p': {'Q9': 1}, 'r': {'ES-B': 1}}, 'man': {'c': {'IT': t}, 'r': {'ES-M': t}},
         'pf': {'em': '🦊', 'home': 'ES', 'av': 'data:image/png;base64,' + 'iVBORw0KGgo' * 400},
         'ms': 'sat', 'gm': 'places', 'skyk': 'atardecer', 'ov': 'region', 'gps': 1, 'gpsNo': 1, 'air': 0, 'pos': [40.42, -3.70],
