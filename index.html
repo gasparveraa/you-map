@@ -506,6 +506,10 @@ textarea{width:100%;min-height:80px;background:var(--soft);border:0;border-radiu
 .desc{color:var(--ink)!important;font-size:15px;margin-top:-4px!important}
 .more-link{display:inline-block;font-weight:700;color:var(--paint);margin:-8px 0 18px;text-decoration:none}
 .mhex svg{width:42px;height:42px;fill:#fff}
+.lgl{max-height:38vh;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left;margin:0 0 22px}.lgl>div{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--soft)}.lgl>small{display:block;padding:10px 0;color:var(--mute)}
+.lgl span b{display:block;font-size:15px;line-height:1.25}.lgl span small{color:var(--mute);font-size:13px}.lgl .lgf{width:34px;height:25px;border-radius:5px;object-fit:cover;flex:none}.lgl i{width:34px;height:38px;flex:none;display:grid;place-items:center}.lgl i svg{width:17px;height:17px;fill:#fff}
+.cie{display:flex;justify-content:center;gap:14px;margin:0 0 16px}.cie figure{margin:0;flex:1;max-width:150px;text-align:center}.cie svg{width:84px;height:112px;fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.cie .ph{fill:var(--soft);stroke:var(--ink);stroke-width:4}.cie .ok{fill:#16a34a}.cie .ln{stroke:#16a34a}.cie .tk{stroke:#fff;stroke-width:4}.cie .no{fill:#e5484d;opacity:.28}.cie .up{stroke:#e5484d}
+.cie figcaption{font-size:13px;line-height:1.3;color:var(--mute)}.cie figcaption b{display:block;color:var(--ink);font-size:14px}
 .reward{display:inline-block;font:600 15px var(--hd);background:var(--sun);color:var(--sunink);border-radius:999px;padding:6px 16px;margin:-6px 0 20px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 #toasts{position:fixed;top:calc(78px + var(--st));left:50%;transform:translateX(-50%);z-index:1900;display:grid;gap:8px;justify-items:center;width:min(92vw,420px);pointer-events:none}
@@ -723,7 +727,7 @@ const big=n=>n>=1e9?fmt(n/1e9,1)+' mil millones':n>=1e6?fmt(n/1e6,n>=1e7?0:1)+' 
 /* ---------- Avisos ---------- */
 function toast(t,x){const d=document.createElement('div');d.className='toast';d.innerHTML=esc(t)+(x?`<em>+${x} XP</em>`:'');$('#toasts').append(d);setTimeout(()=>d.remove(),3000);while($('#toasts').children.length>2)$('#toasts').firstChild.remove()}
 let hintT;function hint(t,ms){$('#hint').textContent=t||'';clearTimeout(hintT);if(t&&ms)hintT=setTimeout(()=>$('#hint').textContent='',ms)}
-const MQ=[];let mOpen=false;
+const MQ=[];let mOpen=false,mEsp=false;
 /* Créditos y licencias: de dónde sale cada cosa que muestra Trace Map */
 const LIC=[['MapLibre GL JS','BSD 3 cláusulas','maplibre-gl-js'],['h3-js (Uber)','Apache 2.0','h3-js'],['topojson-client','ISC','topojson-client'],['fflate','MIT','fflate'],['Capacitor (Ionic)','MIT','capacitor'],['Apache Cordova (dentro de Capacitor iOS)','Apache 2.0','apache-cordova'],['flag-icons','MIT','flag-icons'],['Unbounded','SIL Open Font License 1.1','ofl-unbounded'],['Figtree','SIL Open Font License 1.1','ofl-figtree'],['Noto Sans','SIL Open Font License 1.1','ofl-noto-sans'],['world-countries','Open Database License 1.0','world-countries-odbl']];
 const L_=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
@@ -741,10 +745,17 @@ function credits(){modal(`<div class="crd"><h2 style="text-align:center">Crédit
 ${LIC.map(([n,l,f])=>`<details data-lic="${f}"><summary>${esc(n)} · ${esc(l)}</summary><pre>Cargando…</pre></details>`).join('')}
 </div>`,[['Cerrar','btn',null]]);
  $('#mbox').querySelectorAll('details[data-lic]').forEach(d=>d.addEventListener('toggle',async()=>{if(!d.open||d.dataset.ok)return;d.dataset.ok=1;const pre=d.querySelector('pre');try{pre.textContent=await (await fetch('licenses/'+d.dataset.lic+'.txt')).text()}catch(e){pre.textContent='No se ha podido cargar. Necesitas conexión la primera vez.'}}))}
-function modal(html,acts){MQ.push([html,acts]);if(!mOpen)nextModal()}
+/* lg: logro (país o lugar nuevo). Con tres o más esperando salen juntos en un resumen, no uno detrás de otro.
+   mEsp: se están recogiendo los puntos hechos sin la app abierta; los logros esperan a tenerlos todos */
+function modal(html,acts,lg){MQ.push([html,acts,lg]);if(!mOpen)nextModal()}
+function juntaLogros(){const L=MQ.filter(q=>q[2]);if(mEsp||L.length<3)return;const c=L.filter(q=>q[2].iso).map(q=>q[2].iso),p=L.filter(q=>q[2].p).map(q=>q[2].p),xp=c.length*XPC+p.reduce((s,x)=>s+RAR[x.r].xp,0),
+  n=(k,a,b)=>k?[`${fmt(k)} ${k===1?a:b}`]:[],T=30;
+ const html=`<h2>${[...n(c.length,'país nuevo','países nuevos'),...n(p.length,'lugar nuevo','lugares nuevos')].join(' y ')}</h2><p>Esto es lo que has descubierto desde la última vez.</p>
+ <div class="lgl" tabindex="0">${c.map(i=>`<div>${flagImg(i,'lgf')}<span><b>${esc(cname(i))}</b><small>País nuevo</small></span></div>`).join('')}${p.slice(0,T).map(x=>`<div><i class="hx" style="background:${RAR[x.r].c}"><svg viewBox="0 0 24 24"><path d="${G[x.cat]}"/></svg></i><span><b>${esc(x.n)}</b><small>${where(x)}</small></span></div>`).join('')}${p.length>T?`<small>Y ${fmt(p.length-T)} más en tu pasaporte</small>`:''}</div><div class="reward">+${fmt(xp)} XP</div>`;
+ const q=[html,[['Ver mi pasaporte','btn',()=>{pv='land';openSheet('pass')}],['Seguir','btn alt',null]]];MQ.splice(MQ.indexOf(L[0]),0,q);for(const x of L)MQ.splice(MQ.indexOf(x),1)}
 /* Al cerrar las fichas se quita el contorno amarillo de la provincia tocada */
 const clearSel=()=>{try{const so=mapReady&&map.getSource('rsel');if(so)so.setData(EMPTY)}catch(e){}};
-function nextModal(){const q=MQ.shift();if(!q){$('#modal').classList.remove('open');mOpen=false;clearSel();return}mOpen=true;const [html,acts=[['Seguir','btn',null]]]=q;$('#mbox').innerHTML=html+'<div class="acts">'+acts.map((a,i)=>`<button class="${a[1]}" data-m="${i}">${esc(a[0])}</button>`).join('')+'</div>';$('#modal').classList.add('open');$('#mbox').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const f=acts[+b.dataset.m][2];nextModal();f&&f()};const f=$('#mbox [data-m]');f&&f.focus()}
+function nextModal(){juntaLogros();const k=MQ.findIndex(x=>!(mEsp&&x[2])),q=k<0?null:MQ.splice(k,1)[0];if(!q){$('#modal').classList.remove('open');mOpen=false;clearSel();return}mOpen=true;const [html,acts=[['Seguir','btn',null]]]=q;$('#mbox').innerHTML=html+'<div class="acts">'+acts.map((a,i)=>`<button class="${a[1]}" data-m="${i}">${esc(a[0])}</button>`).join('')+'</div>';$('#modal').classList.add('open');$('#mbox').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const f=acts[+b.dataset.m][2];nextModal();f&&f()};const f=$('#mbox [data-m]');f&&f.focus()}
 $('#modal').onclick=e=>{if(e.target.id==='modal')nextModal()};
 const hexIcon=(bg,path,im)=>`<div class="hx" style="background:${bg}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${im?`<img class="pi" alt="" loading="lazy" src="${esc('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(im)+'?width=250')}" onerror="this.remove()">`:''}</div>`;
 const flagImg=(iso,cls)=>{const s=FLAGS&&FLAGS[iso];return s?`<img class="${cls}" alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}">`:`<span class="${cls}"></span>`};
@@ -1371,7 +1382,7 @@ function checkCountry(la,ln,ac,t){const iso=paisEn(la,ln);if(!iso)return;if(S.ci
   if(![[m,0],[-m,0],[0,mo],[0,-mo]].every(([a,o])=>{const q=paisEn(la+a,ln+o);return !q||q===iso})){if(ac>150)return;if(!FQ||FQ.iso!==iso)FQ={iso,n:0,t};FQ.n++;if(FQ.n<4||t-FQ.t<45000)return}
   FQ=null;const ct={iso};if(S.ci[iso]){delete MAN().c[iso];addXP(XPC);toast(cname(iso)+' confirmado con GPS',XPC);save();return}
   S.ci[ct.iso]=ahora();addXP(XPC);updVisited();if(W().c[ct.iso])wishDone('c',cname(ct.iso));
-  modal(`${FLAGS&&FLAGS[ct.iso]?flagImg(ct.iso,'fbig'):''}<h2>${esc(cname(ct.iso))}</h2><p>¡País nuevo! Ya has pisado ${Object.keys(S.ci).length}.</p><div class="reward">+300 XP</div>`,[['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(ct.iso)}],['Seguir','btn alt',null]])}
+  modal(`${FLAGS&&FLAGS[ct.iso]?flagImg(ct.iso,'fbig'):''}<h2>${esc(cname(ct.iso))}</h2><p>¡País nuevo! Ya has pisado ${Object.keys(S.ci).length}.</p><div class="reward">+300 XP</div>`,[['Ver el país','btn',()=>{pv='land';openSheet('pass');countryView(ct.iso)}],['Seguir','btn alt',null]],{iso:ct.iso})}
 /* Repaso, una sola vez por progreso: países por los que ya habías pasado y no se marcaron por el fallo de las fronteras. Solo añade; nunca quita */
 async function repasaPaises(){if(!FRON||!mapReady||S.frv===1)return;const s=S,w={};let t0=performance.now();
   for(const c of Object.keys(S.hex)){const [la,ln]=h3.cellToLatLng(c),i=celPais(la,ln);if(i&&CI[i]&&!S.ci[i]&&paisEn(la,ln)===i)w[i]=(w[i]||0)+(firme(c,i)?2:1);
@@ -1480,8 +1491,8 @@ let tgMas=false,tgListo=false,tgRe=0;
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
 async function tgDrain(){if(!TG||ST.lock||ST.imp)return;if(tgBusy){tgMas=true;return}tgBusy=true;
  try{if(!tgListo){for(let i=0;i<150&&!(P.length&&mapReady);i++)await espera(100);tgListo=true}   /* sin la lista de lugares no se sellaría nada */
-  do{tgMas=false;if(!await tgLote()){if(!tgRe)tgRe=setTimeout(()=>{tgRe=0;tgDrain()},10000);break}}while(tgMas)}catch(e){}   /* si no se ha podido, se reintenta solo */
- tgBusy=false;tgPlaces()}
+  mEsp=true;do{tgMas=false;if(!await tgLote()){if(!tgRe)tgRe=setTimeout(()=>{tgRe=0;tgDrain()},10000);break}}while(tgMas)}catch(e){}   /* si no se ha podido, se reintenta solo */
+ tgBusy=false;mEsp=false;if(!mOpen&&MQ.length)nextModal();tgPlaces()}
 async function tgLote(){const g=S.gq||{};let r;
  if(typeof TG.take!=='function')return tgViejo();
  try{r=await TG.take({b:g.b||'',after:g.n||0,max:400})}catch(e){return false}   /* ahora no se puede leer: siguen en el móvil */
@@ -1505,9 +1516,17 @@ function tgPunto(p){const h=Date.now();FIXT=p.t>0&&p.t<=h+60000?p.t:h;
  finally{FIXT=0}}
 /* plugin anterior, sin acuse de recibo */
 async function tgViejo(){const r=await TG.drain();for(const p of (r&&r.points)||[])tgPunto(p);return true}
+/* Una vez: qué pasa si se cierra la app del todo, y el aviso para cuando ocurra (TraceAviso, en el iPhone) */
+const CIERRE=`<div class="cie"><figure><svg viewBox="0 0 90 120"><rect x="17" y="8" width="56" height="104" rx="13" class="ph"/><path d="M36 56v-7a9 9 0 0118 0v7" class="ln"/><rect x="31" y="56" width="28" height="22" rx="6" class="ok"/><path d="M38 67l5 5 9-10" class="tk"/></svg><figcaption><b>Bloquéala</b>Sigue pintando</figcaption></figure>
+<figure><svg viewBox="0 0 90 120"><rect x="17" y="8" width="56" height="104" rx="13" class="ph"/><rect x="27" y="40" width="36" height="52" rx="7" class="no"/><path d="M45 78V22M34 33l11-11 11 11" class="up"/></svg><figcaption><b>No la tires hacia arriba</b>Deja de pintar</figcaption></figure></div>`;
+function cuentaCierre(auth){if(!TG||S.cer||ST.lock||GPM()!=='paint'||!/^(always|inuse)$/.test(auth||''))return;S.cer=1;save();
+ setTimeout(()=>modal(CIERRE+'<h2>No hace falta tenerla abierta</h2><p>Bloquea el móvil o usa otras apps: tu camino se guarda igual. Pero si la cierras del todo, el iPhone deja de guardarlo.</p>',[['Avísame si la cierro','btn',()=>ponAviso(true)],['Entendido','btn alt',null]]),1200)}
+async function ponAviso(on){let r=null;try{r=await TG.avisoPoner({on})}catch(e){}S.av=r&&r.on?1:0;save();
+ if(on&&!S.av)modal('<h2>Faltan las notificaciones</h2><p>Para avisarte, activa las notificaciones de Trace Map en los Ajustes del iPhone y vuelve a probar.</p>',[['Abrir Ajustes','btn',()=>TG.openSettings()],['Ahora no','btn alt',null]]);
+ else toast(on?'Te avisaremos si la cierras':'Ya no te avisaremos');if(tab==='me'&&$('#avi')){rMe();$('#sheetIn details').open=true}}
 function gpsNative(loud){gpsId='native';S.gps=1;save();
- if(!tgL){tgL=true;TG.addListener('points',tgDrain);TG.addListener('auth',a=>{if(a&&a.status==='denied'&&gpsId!==null)gpsDenied(false)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tgDrain()})}
- TG.start({mode:GPM()}).then(r=>{if(r&&r.auth==='denied')gpsDenied(loud);tgDrain()}).catch(()=>gpsFail())}
+ if(!tgL){tgL=true;TG.addListener('points',tgDrain);TG.addListener('auth',a=>{if(a&&a.status==='denied'&&gpsId!==null)gpsDenied(false);cuentaCierre(a&&a.status)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tgDrain()})}
+ TG.start({mode:GPM()}).then(r=>{if(r&&r.auth==='denied')gpsDenied(loud);cuentaCierre(r&&r.auth);tgDrain()}).catch(()=>gpsFail())}
 /* Al abrir la app se pide la ubicación para ir pintando solo (salvo que la hayas apagado en Ajustes) */
 setTimeout(()=>{if(TG)tgDrain();if(GPM()!=='off'&&canGPS())gpsStart(false)},1500);
 const DEMO=[[40.4169,-3.7035],[40.4155,-3.7074],[40.4163,-3.7112],[40.418,-3.7143],[40.4215,-3.7155],[40.424,-3.7177],[40.4232,-3.7121],[40.4195,-3.7015],[40.42,-3.6887]];
@@ -1526,7 +1545,7 @@ const credHTML=f=>{const fp=esc('https://commons.wikimedia.org/wiki/File:'+encod
 function fillCred(){document.querySelectorAll('.cred[data-phc]').forEach(e=>{e.innerHTML=credHTML(e.dataset.phc)})}
 const photoBox=(p,u)=>p.im?`<div class="phw${u?'':' lock'}"><img alt="" ${imgSrc(p,960)} onerror="imgAlt(this,e=>e.parentNode.classList.add('noimg'))"><div class="badge hx" style="background:${RAR[p.r].c}"><svg viewBox="0 0 24 24"><path d="${G[p.cat]}"/></svg></div><span class="cred" data-phc="${esc(p.im)}">${(loadPHC(),credHTML(p.im))}</span></div>`:'';
 const learn=p=>p.q?`<a class="more-link" href="https://www.wikidata.org/wiki/Special:GoToLinkedPage/eswiki/${esc(p.q)}" target="_blank" rel="noopener">Saber más</a><br>`:'';
-function unlockModal(p){modal(`${photoBox(p,1)}${monHex(p,1)}<h2>${esc(p.n)}</h2><p>${where(p)}<br>Sellado en tu pasaporte.</p><div class="reward">+${RAR[p.r].xp} XP</div>`)}
+function unlockModal(p){modal(`${photoBox(p,1)}${monHex(p,1)}<h2>${esc(p.n)}</h2><p>${where(p)}<br>Sellado en tu pasaporte.</p><div class="reward">+${RAR[p.r].xp} XP</div>`,undefined,{p})}
 function placeModal(p){const u=S.mons[p.id],d=hav(S.pos,[p.y,p.x]);
   const go=u||gpsId!==null||!canWalk()?[]:d<30000?[['Ir caminando','btn',()=>{closeSheet();walkTo([p.y,p.x])}]]:[['Volar cerca','btn',()=>{closeSheet();flyTo([p.y-.012,p.x],p.city||p.n)}]];
   modal(`${photoBox(p,u)}${monHex(p,u)}<h2>${esc(p.n)}</h2>${p.d?`<p class="desc">${esc(p.d[0].toUpperCase()+p.d.slice(1))}.</p>`:''}<p>${where(p)}<br>${u?'Ya lo tienes sellado.':'A '+dist(d)+' de ti. Vale '+RAR[p.r].xp+' XP.'}</p>${learn(p)}`,[...go,['Ver en el mapa',go.length?'btn alt':'btn',()=>{closeSheet();map.flyTo({center:[p.x,p.y],zoom:15})}],...(u?[]:[[W().p[p.id]?'★ Quitar de mis deseos':'☆ Quiero ir','btn alt',()=>{wishP(p.id);if(tab==='pass'&&pv!=='land')rPass()}]]),['Cerrar','btn alt',null]])}
@@ -1561,7 +1580,7 @@ function busy(t){let b=$('#busy');if(!t){if(b)b.remove();return}if(!b){b=documen
 async function lifeFiles(files){const texts=[];
  for(const f of files){
   if(/\.zip$/i.test(f.name)||f.type==='application/zip'){busy('Abriendo el archivo zip…');await yieldUI();
-   const {unzipSync,strFromU8}=await import(BASE+'lib/fflate-0.8.2.js');
+   const {unzipSync,strFromU8}=await import(BASE+'lib/fflate-0.8.4.js');
    const all=unzipSync(new Uint8Array(await f.arrayBuffer()),{filter:x=>/\.json$/i.test(x.name)});
    let ks=Object.keys(all).filter(k=>/location history|historial de ubicaciones|timeline|cronolog|records\.json|semantic|ubicaci/i.test(k));if(!ks.length)ks=Object.keys(all);
    for(const k of ks)texts.push([k,strFromU8(all[k])])}
@@ -2035,7 +2054,8 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   <div class="set"><b>Color de tus hexágonos</b><div class="sw">${COLORS.map(c=>`<button data-col="${c}" class="hx${S.color===c?' on':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
   <div class="set"><b>Estilo del mapa</b><div class="pills" id="msty" style="margin:0"><button data-ms="sat" class="${MODE()==='sat'?'on':''}"${SATOK?'':' disabled'}>Satélite</button><button data-ms="map" class="${MODE()==='map'?'on':''}">Mapa</button></div></div>
   <div class="set"><b>Pintar hexágonos</b><div class="pills" id="gmode" style="margin:0"><button data-gm="paint" class="${GPM()==='paint'?'on':''}">Sí</button><button data-gm="places" class="${GPM()==='places'?'on':''}">No</button></div>
-   <p>${GPM()==='paint'?'Se pintan los hexágonos por donde vas, también con la app cerrada. Para ahorrar batería, el GPS se apaga solo cuando llevas un rato quieto.':'No se pintan hexágonos, pero los lugares y los países se siguen desbloqueando al pasar por ellos. Gasta muchísimo menos batería: no usa el GPS, solo las antenas del móvil.'}${TG?' Da permiso de ubicación «Siempre» al iPhone.':' En la web solo funciona con la página abierta; con la app del iPhone, también cerrada.'}</p></div>
+   <p>${GPM()==='paint'?'Se pintan los hexágonos por donde vas'+(TG?', también con el móvil bloqueado o usando otras apps. Si cierras la app deslizándola hacia arriba, el iPhone deja de guardar el camino. Para ahorrar batería, el GPS baja de potencia cuando llevas un rato quieto.':'.'):'No se pintan hexágonos, pero los lugares y los países se siguen desbloqueando al pasar por ellos. Gasta muchísimo menos batería: no usa el GPS, solo las antenas del móvil.'}${TG?' Da permiso de ubicación «Siempre» al iPhone.':' En la web solo funciona con la página abierta.'}</p></div>
+  ${TG&&GPM()==='paint'?`<div class="set"><b>Avisarme si cierro la app</b><div class="pills" id="avi" style="margin:0"><button data-av="1" class="${S.av?'on':''}">Sí</button><button data-av="0" class="${S.av?'':'on'}">No</button></div><p>Una notificación en el momento, para que la vuelvas a abrir y no se pierda el camino.</p></div>`:''}
   <div class="set"><b>Pasar tu progreso a otro móvil</b><p>Copia el código, pégalo aquí mismo en el otro dispositivo y pulsa Cargar.</p><textarea id="bk" aria-label="Código de progreso"></textarea><div class="acts"><button class="btn alt" data-a="copy">Copiar</button><button class="btn alt" data-a="load">Cargar</button></div></div>
   ${canWalk()?`<div class="set"><b>Paseo de prueba</b><p>Mira cómo funciona con un paseo automático por el centro de Madrid.</p><div><button class="btn alt" data-a="demo">Empezar paseo</button></div></div>`:''}
   <div class="set"><b>Copias de rescate</b><p>Copias aparte guardadas antes de recuperar datos o de añadir progreso de una versión anterior.</p><div><button class="btn alt" data-a="rescates">Ver copias de rescate</button></div></div>
@@ -2046,6 +2066,7 @@ function rMe(){const s=stats(),l=lvl(S.xp),a=need(l),b=need(l+1),ms=missions(),n
   const fr=e.target.closest('[data-f]');if(fr){rCompare(fr.dataset.f);return}
   const c=e.target.closest('[data-col]');if(c){S.color=c.dataset.col;save();hud();setPaintColor();rMe();$('#sheetIn details').open=true;return}
   const gm=e.target.closest('[data-gm]');if(gm){S.gm=gm.dataset.gm;save();gpsStop();if(S.gm!=='off')gpsStart(true);toast(S.gm==='places'?'Ya no se pintan hexágonos; los lugares se siguen desbloqueando':'Se pintan los hexágonos por donde vas');rMe();$('#sheetIn details').open=true;return}
+  const av=e.target.closest('[data-av]');if(av){ponAviso(av.dataset.av==='1');return}
   const ms=e.target.closest('[data-ms]');if(ms&&!ms.disabled){S.ms=ms.dataset.ms;wantSat();save();applyMapMode();$('#msty').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===ms));return}
   const rr=e.target.closest('[data-rr]');if(rr){pv=-1;openSheet('pass');pf={...pf,v:'list',f:rr.dataset.rr,show:'all',lim:24,lq:''};rList();$('#sheet').scrollTop=0;return}
   const a=(e.target.closest('[data-a]')||{}).dataset?.a;if(!a)return;

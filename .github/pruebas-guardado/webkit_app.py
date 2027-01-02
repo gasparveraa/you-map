@@ -34,7 +34,7 @@ const cie=async()=>{for(let k=0;k<40&&q('#modal.open');k++){q('#mbox [data-m]:la
 try{const n=document.querySelectorAll('#nav button');for(let i=0;i<n.length;i++){n[i].click();await z(1200);C('Pestaña '+n[i].innerText.trim(),i===0||((q('#sheetIn')||{}).innerText||'').length>20)}
  q('#sheetIn details').open=true;await z(400);q('#tmD [data-d=ver]').click();await z(1200);C('El registro dice que usa el GPS del iPhone',/GPS que usa la app: el del iPhone/.test((q('#tmDtxt')||{}).innerText));C('Apartado de la prueba y registro',((q('#tmDtxt')||{}).innerText||'').split('\n')[0])}catch(e){C('Pestañas: '+e.message,false)}
 for(const u of['photos.json','licenses/fflate.txt','map/detail.json','map/regions/ES.json','fonts/NotoSansRegular/0-255.json'])try{const r=await fetch(u);C('Lee '+u,(await r.arrayBuffer()).byteLength>10)}catch(e){C('Lee '+u,false)}
-try{const m=await import(new URL('lib/fflate-0.8.2.js',new URL('.',location.href)).href);C('Carga el lector de ZIP',m.unzipSync&&true)}catch(e){C('Carga el lector de ZIP',false)}
+try{const m=await import(new URL('lib/fflate-0.8.4.js',new URL('.',location.href)).href);C('Carga el lector de ZIP',m.unzipSync&&true)}catch(e){C('Carga el lector de ZIP',false)}
 try{const o=JSON.parse(await TMStore.leerGuardado()||'{}');C('Guarda y lee con el almacén del iPhone (imitado)',TMStore.motor==='nativo'&&Object.keys(o).length+' campos')}catch(e){C('Guardado: '+e.message,false)}
 window.__fin=1})()"""
 SWIFT = os.path.join(AQUI, '..', '..', 'app', 'ios', 'App', 'App')

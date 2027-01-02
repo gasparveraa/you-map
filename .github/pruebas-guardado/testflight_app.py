@@ -57,9 +57,30 @@ async def main():
                 k = max(1, int(((a2 - a) ** 2 + (o2 - o1) ** 2) ** .5 * 111000 / 60))
                 for i in range(k): P.append({'la': a + (a2 - a) * i / k, 'ln': o1 + (o2 - o1) * i / k, 'ac': 12, 't': t, 'sp': 5}); t += 12000
             t += 86400000
-        await pg.evaluate('p => window.__tgMeter(p, true)', P); await pg.wait_for_timeout(9000); v = await cierra(pg); o = await lee(pg)
+        await pg.evaluate('p => window.__tgMeter(p, true)', P); await pg.wait_for_timeout(9000); res = await pg.inner_text('#mbox'); await pg.wait_for_timeout(300)
+        if FOTO: await pg.screenshot(path=FOTO.replace('.png', '-resumen.png'))
+        v = await cierra(pg); o = await lee(pg)
         C('Tres días sin abrirla: marca Francia, Andorra y España, cada una en su día', sorted(o['ci']) == ['AD', 'ES', 'FR'] and o['ci']['FR'] < o['ci']['AD'] < o['ci']['ES'] < t0 - 86400000 / 4, sorted(o['ci'])); C('No queda nada sin recoger ni hay errores', await pg.evaluate('window.__tgQuedan()') == 0 and not pg.err, pg.err[:2])
-        print(f'          (dato: al abrirla salen {v} ventanas seguidas, una por país o lugar nuevo: {len(o["mons"])} lugares)'); await ctx.close()
+        nom = await pg.evaluate("ids => { window.__ids = ids; return __E('P.filter(p=>window.__ids.includes(p.id)).map(p=>p.n)'); }", list(o['mons'])); falta = [x for x in nom if x not in res] + ([] if len(nom) == len(o['mons']) else ['?'])
+        C('Lo descubierto sale en un solo resumen, sin faltar ninguno', v == 1 and not falta and all(x in res for x in ['Francia', 'Andorra', 'España']), f'{v} ventana; {len(o["mons"])} lugares y {len(o["ci"])} países; faltan {falta}')
+        await ctx.close()
+        # uno o dos: cada uno con su ventana, como siempre
+        ctx, pg = await abrir(); await cierra(pg); await pg.evaluate('p => window.__tgMeter(p, true)', g.paseo(40.4168, -3.655, 5)); await pg.wait_for_timeout(4000); k = await pg.inner_text('#mbox') if await pg.is_visible('#modal.open') else ''
+        C('Con menos de tres, cada uno con su propia ventana', 'país nuevo' in k.lower() and 'desde la última vez' not in k, k[:60].replace('\n', ' ')); await ctx.close()
+        # explicación de no cerrarla y aviso
+        ctx, pg = await abrir()
+        for _ in range(8):
+            if 'No hace falta tenerla abierta' in await pg.inner_text('#mbox'): break
+            if await pg.is_visible('#modal.open'): await pg.evaluate("document.querySelector('#mbox [data-m]:last-child').click()")
+            await pg.wait_for_timeout(500)
+        x = await pg.inner_text('#mbox')
+        if FOTO: await pg.screenshot(path=FOTO.replace('.png', '-cierre.png'))
+        await pg.click('#mbox [data-m="0"]'); await pg.wait_for_timeout(900); o = await lee(pg)
+        C('Explica que no hay que cerrarla y activa el aviso', 'No hace falta tenerla abierta' in x and await pg.evaluate('window.__aviso') is True and o.get('av') == 1 and o.get('cer') == 1)
+        await cierra(pg); await pg.click('#nav button:last-child'); await pg.wait_for_timeout(900); await pg.evaluate("document.querySelector('#sheetIn details').open = true"); await pg.locator('#avi').scroll_into_view_if_needed(); await pg.wait_for_timeout(300)
+        if FOTO: await pg.screenshot(path=FOTO.replace('.png', '-ajuste.png'))
+        on = await pg.get_attribute('#avi [data-av="1"]', 'class'); await pg.click('#avi [data-av="0"]'); await pg.wait_for_timeout(3000); a0 = (await lee(pg)).get('av'); await pg.evaluate('window.__sinNotis = true'); await pg.click('#avi [data-av="1"]'); await pg.wait_for_timeout(3000)
+        C('Se puede quitar en Ajustes; sin permiso de notificaciones lo dice y no finge', on == 'on' and a0 == 0 and 'Faltan las notificaciones' in await pg.inner_text('#mbox') and (await lee(pg)).get('av') == 0, [on, a0, (await pg.inner_text('#mbox'))[:40], (await lee(pg)).get('av')]); await ctx.close()
         # solo lugares: una posición con mucho error cerca de la frontera no regala país; una buena sí
         ctx, pg = await abrir(); await cierra(pg); await pg.evaluate("__E(\"S.gm='places'\")"); q = lambda ac: pg.evaluate("a => window.__tgMeter([{la:42.5427,ln:1.7336,ac:a,np:1,t:Date.now()}], true)", ac)
         await q(1200); await pg.wait_for_timeout(2500); a = sorted((await lee(pg)).get('ci') or {}); await pg.evaluate("a => window.__tgMeter([{la:42.5063,ln:1.5218,ac:400,np:1,t:Date.now()}], true)"); await pg.wait_for_timeout(2500); await cierra(pg); z = sorted((await lee(pg)).get('ci') or {})

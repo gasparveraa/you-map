@@ -2,6 +2,7 @@ import Foundation
 import CoreLocation
 import UIKit
 import Capacitor
+import UserNotifications
 
 /*
  GPS de Trace Map que gasta poca batería.
@@ -378,6 +379,51 @@ final class TraceGeo: NSObject, CLLocationManagerDelegate {
     }
 }
 
+/*
+ Aviso al cerrar la app del todo (deslizarla hacia arriba). iOS deja de guardar el camino y el usuario no se entera:
+ en ese momento se deja puesta una notificación del propio móvil. Solo si la persona lo ha pedido y se están pintando hexágonos.
+ iOS avisa del cierre si la app está despierta, que es lo normal mientras pinta; si la tenía dormida, no hay aviso.
+*/
+final class TraceAviso {
+    static let shared = TraceAviso()
+    private let id = "tracemap.cerrada", clave = "tracegeo.aviso"
+    private var puesto = false
+
+    func arranca() {
+        guard !puesto else { return }
+        puesto = true
+        NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: nil) { [weak self] _ in self?.alCerrar() }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: nil) { [weak self] _ in self?.quitar() }
+        // Si iOS la ha vuelto a abrir sola y ya está guardando, el aviso sobra
+        if TraceGeo.shared.mode == "paint" { quitar() }
+    }
+
+    func poner(_ on: Bool, _ fin: @escaping (Bool) -> Void) {
+        guard on else { UserDefaults.standard.set(false, forKey: clave); quitar(); fin(false); return }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { ok, _ in
+            DispatchQueue.main.async { UserDefaults.standard.set(ok, forKey: self.clave); fin(ok) }
+        }
+    }
+
+    private func quitar() {
+        let c = UNUserNotificationCenter.current()
+        c.removePendingNotificationRequests(withIdentifiers: [id])
+        c.removeDeliveredNotifications(withIdentifiers: [id])
+    }
+
+    private func alCerrar() {
+        guard UserDefaults.standard.bool(forKey: clave), TraceGeo.shared.mode == "paint" else { return }
+        let m = UNMutableNotificationContent()
+        m.title = "Trace Map ha dejado de guardar tu camino"
+        m.body = "Toca aquí para seguir. No hace falta cerrarla: basta con bloquear el móvil."
+        m.sound = .default
+        let hecho = DispatchSemaphore(value: 0)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: m, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))) { _ in hecho.signal() }
+        _ = hecho.wait(timeout: .now() + 2)   // iOS da unos segundos antes de cerrar: se espera a que quede puesta
+        TraceGeoRegistro.shared.apunta("aviso de cierre puesto")
+    }
+}
+
 /* Puente para que la web de dentro de la app hable con el GPS */
 @objc(TraceGeoPlugin)
 public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -392,6 +438,7 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "registroBorrar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "avisoPoner", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setPlaces", returnType: CAPPluginReturnPromise)
     ]
 
@@ -460,6 +507,11 @@ public class TraceGeoPlugin: CAPPlugin, CAPBridgedPlugin {
             TraceGeo.shared.setPlaces(rows)
             call.resolve()
         }
+    }
+
+    @objc func avisoPoner(_ call: CAPPluginCall) {
+        let on = call.getBool("on") ?? false
+        DispatchQueue.main.async { TraceAviso.shared.poner(on) { ok in call.resolve(["on": ok]) } }
     }
 
     @objc func openSettings(_ call: CAPPluginCall) {

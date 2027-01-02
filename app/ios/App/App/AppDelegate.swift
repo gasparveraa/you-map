@@ -6,6 +6,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         // El GPS de Trace Map arranca aquí, también cuando iOS despierta la app en segundo plano al moverte
         TraceGeoRegistro.shared.arranque(porUbicacion: launchOptions?[.location] != nil)   // solo en la compilación de pruebas
         TraceGeo.shared.resume()
+        TraceAviso.shared.arranca()
         return true
     }
 

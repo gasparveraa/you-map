@@ -17,7 +17,7 @@ JS_TG = r"""
   const K = '__tgLista', lee = () => JSON.parse(localStorage.getItem(K) || '{"b":"lista-1","s":0,"a":0,"p":[]}'), pon = l => localStorage.setItem(K, JSON.stringify(l));
   const L = {}; window.__tg = { tomas: 0, acks: 0 };
   const tg = {
-    start: async () => ({ auth: 'always' }), stop: async () => {}, status: async () => ({ auth: 'always', mode: 'paint', still: false }), setPlaces: async () => {}, openSettings: async () => {},
+    start: async () => ({ auth: 'always' }), stop: async () => {}, status: async () => ({ auth: 'always', mode: 'paint', still: false }), setPlaces: async () => {}, openSettings: async () => {}, avisoPoner: async o => { window.__aviso = o.on; return { on: o.on && !window.__sinNotis }; },
     take: async o => { window.__tg.tomas++; const l = lee(), d = o.b === l.b ? o.after : 0, q = l.p.filter(p => p.n > d); if (window.__tgTarda) await new Promise(r => setTimeout(r, window.__tgTarda)); return { b: l.b, ack: l.a, points: q.slice(0, o.max), more: q.length > o.max }; },
     ack: async o => { if (window.__tgSinAck) throw new Error('corte antes del ack'); const l = lee(); if (o.b !== l.b) return; l.p = l.p.filter(p => p.n > o.n); l.a = Math.max(l.a, o.n); pon(l); window.__tg.acks++; },
     drain: async () => { if (!window.__tgAntes) throw new Error('no se debe usar'); window.__tg.tomas++; const l = lee(), q = l.p; l.p = []; pon(l); return { points: q }; },
